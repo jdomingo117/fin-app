@@ -202,16 +202,18 @@ test('a fresh profile opens Console and keeps an explicit Classic choice', async
   expect(errors).toEqual([])
 })
 
-test('signed-out entry keeps the Classic sign-in screen on a fresh profile', async ({ page }) => {
+test('signed-out entry opens the Console sign-in screen on a fresh profile', async ({ page }) => {
   await signInForConsole(page, true, undefined, undefined, 'fresh')
   await page.locator('.console-topbar').getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Sign out', exact: true }).click()
   await expect(page).toHaveURL(/\/login$/)
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'console')
+  // Sign-in is always drawn in the Console look, whatever appearance is saved.
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'console')
   await expect(page.locator('input[type="email"]')).toBeVisible()
   await page.goto(new URL('/accounts', dashboard).href)
   await expect(page).toHaveURL(/\/login$/)
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'console')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'console')
+  await expect(page.locator('input[type="email"]')).toBeVisible()
 })
 
 test('a tab can switch appearance when preference storage is unavailable', async ({ page }) => {

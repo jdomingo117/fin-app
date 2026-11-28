@@ -9,7 +9,7 @@ tags:
 type: handoff
 status: current
 project: Halcyon
-updated: 2026-11-28
+updated: 2026-11-29
 related:
   - "[[README]]"
   - "[[INDEX]]"
@@ -19,13 +19,14 @@ related:
 
 # Halcyon — Current status
 
-## Resume here — 28 November 2026
+## Resume here — 29 November 2026
 
 Console is the default appearance on `main`. The owner approved the switch on
 26 November 2026, and PR #12 merged it as `c2fd2a0`. A profile with no saved
 appearance opens Console. Saved Classic and Console choices are kept, and
-Classic stays selectable in Settings. Sign-in, recovery and onboarding still use
-the Classic screens. Tags `console-default-switch` and
+Classic stays selectable in Settings. Sign-in is drawn in the Console design
+whatever appearance is saved; recovery and onboarding still use the Classic
+screens. Tags `console-default-switch` and
 `console-pre-default-switch` mark the rollback releases.
 
 **Observation** runs from 26 November to 10 December 2026, including the
@@ -69,6 +70,12 @@ Classic removal needs separate owner approval after the window.
   (it had thrown on load since the initial import, so goal saves failed).
   See the [6C review](docs/design/console-phase-6c-review.md); Ingestion's
   owner review is still to come. The merge is in the observation log.
+- **Entry loader and entry sound are on `console-entry-loader`.** On 29
+  November 2026 the Classic boot was replaced by the Console loader from the
+  prototype. It plays once per tab after sign-in, over the real account load,
+  and offers Continue after 8s. Sign-in, the loader and the start screen play
+  Console sound through one shared engine, and sign-in has a speaker toggle.
+  Pushed for review; not merged into `main`.
 - **Next.** The owner will decide what follows Phase 6, expecting more
   prototype integration until they're happy with it, then Classic removal and
   the scoped features. Nothing beyond 6C has started.

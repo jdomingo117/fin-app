@@ -168,7 +168,14 @@ test('signed-in Landing starts Home once and preserves direct entry', async ({ p
 
 test('a new device opens on the start screen with sound on', async ({ page }) => {
   await signInForConsole(page, true, undefined, undefined, 'fresh', 'defaults')
-  // Sign-in keeps direct entry. A later visit in a new tab opens on the start screen.
+  // Signing in to Home opens on the start screen, through the remount when the tenant loads.
+  await expect(start(page)).toBeVisible()
+  await start(page).getByRole('button', { name: 'Start Halcyon' }).click()
+  await expect(sections(page)).toBeVisible()
+  await page.reload()
+  await expect(sections(page)).toBeVisible()
+  await expect(start(page)).toHaveCount(0)
+  // A later visit in a new tab opens on the start screen again.
   await page.evaluate(() => sessionStorage.clear())
   await page.goto(new URL('/', dashboard).href)
   await expect(start(page)).toBeVisible()

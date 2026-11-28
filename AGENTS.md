@@ -83,6 +83,8 @@ hand to find the transfer-linker gap.
 
 ## Recent changes
 
+- 2026-11-28 — Signing in to Console Home shows the start screen; the tab is marked when Start is pressed.
+
 - 2026-11-28 — Sign-in uses the Console design from the prototype, with the ambient scene, inline errors and the existing auth paths.
 
 - 2026-11-28 — `ledger-session.spec.ts` passes again on an in-memory fixture for the paged Ledger.
@@ -99,7 +101,6 @@ hand to find the transfer-linker gap.
 
 - 2026-11-28 — Console Home hover no longer selects tiles, the previous tile peeks, arrows work before focus, and manage-planning loads again.
 
-- 2026-11-27 — Console Phase 6C gates Money, Plan and Import rows with Goals and Bills hubs.
 
 - 2026-11-27 — Dialog focus return skips inert route layers, so closing the Overview editor focuses the edited row.
 

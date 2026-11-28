@@ -104,11 +104,13 @@ function ConsoleViewportContent({ visible, startEntrySeen }: { visible: boolean;
     return () => { delete root.dataset.consoleEffects }
   }, [effectsTier])
 
-  useLayoutEffect(() => {
-    if (!startupVisible) return
+  // Mark the tab when Start is pressed, not when the screen first paints. Signing in
+  // remounts the app once the tenant loads, and that remount must still show it.
+  function beginStart() {
     startEntrySeen.current = true
     writeConsoleStartSeen(true)
-  }, [startEntrySeen, startupVisible])
+    audio.playFromGesture('start')
+  }
 
   const finishStartup = useCallback(() => {
     setFinishedStart(true)
@@ -268,7 +270,7 @@ function ConsoleViewportContent({ visible, startEntrySeen }: { visible: boolean;
           </AnimatePresence>
         </LayoutGroup>}
       </main>
-      {startupVisible && <ConsoleStartScreen reduced={reduce} onFinish={finishStartup} onStart={() => audio.playFromGesture('start')} />}
+      {startupVisible && <ConsoleStartScreen reduced={reduce} onFinish={finishStartup} onStart={beginStart} />}
     </div>
   )
 }

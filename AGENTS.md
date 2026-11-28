@@ -83,6 +83,10 @@ hand to find the transfer-linker gap.
 
 ## Recent changes
 
+- 2026-11-29 — Sign-in, the loader and the start screen play Console sound through one shared engine, with a speaker toggle on sign-in.
+
+- 2026-11-29 — The Console loader replaces the legacy boot. It plays once per tab after sign-in, over the real account load.
+
 - 2026-11-28 — Signing in to Console Home shows the start screen; the tab is marked when Start is pressed.
 
 - 2026-11-28 — Sign-in uses the Console design from the prototype, with the ambient scene, inline errors and the existing auth paths.
@@ -99,8 +103,5 @@ hand to find the transfer-linker gap.
 
 - 2026-11-28 — Console Phase 6C merges during observation after the owner's review fixes.
 
-- 2026-11-28 — Console Home hover no longer selects tiles, the previous tile peeks, arrows work before focus, and manage-planning loads again.
 
-
-- 2026-11-27 — Dialog focus return skips inert route layers, so closing the Overview editor focuses the edited row.
 

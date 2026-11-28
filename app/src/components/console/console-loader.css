@@ -1,0 +1,214 @@
+/* Console loader. The root also carries `.console-viewport`, so the ambient
+   scene and the Console tokens match the sign-in screen and the start screen.
+   Intro timings follow the prototype. Burst timings start at `data-phase="burst"`. */
+.console-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: block;
+  block-size: auto;
+  font-family: var(--font-display);
+}
+
+.console-loader-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  overflow: hidden;
+  pointer-events: none;
+}
+@media (max-height: 520px) {
+  .console-loader-stage { scale: .72; }
+}
+
+.console-loader-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  inline-size: 640px;
+  block-size: 640px;
+  margin: -320px 0 0 -320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(120 170 255 / .34) 0%, rgb(60 110 255 / .1) 38%, transparent 66%);
+  animation: console-loader-glow 1.2s ease-out both;
+}
+
+.console-loader-mark {
+  position: relative;
+  inline-size: 300px;
+  block-size: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.console-loader-ring { position: absolute; inset: 0; }
+.console-loader-draw {
+  stroke-dasharray: 848.23;
+  filter: drop-shadow(0 0 8px rgb(255 255 255 / .85));
+  animation: console-loader-draw .8s cubic-bezier(.65, 0, .35, 1) .6s both;
+}
+.console-loader-orbit {
+  transform-origin: 150px 150px;
+  animation: console-loader-orbit 1.4s cubic-bezier(.65, 0, .35, 1) .6s both;
+}
+.console-loader-orbit circle { filter: drop-shadow(0 0 8px #fff); }
+/* The single turn ends at 360deg, so a long wait carries on from the same angle. */
+.console-loader[data-waiting="true"] .console-loader-orbit { animation: console-loader-spin 1.4s linear infinite; }
+
+.console-loader-stack {
+  position: relative;
+  inline-size: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  align-items: center;
+  animation: console-loader-squash .5s cubic-bezier(.3, 1.6, .4, 1) .95s both;
+}
+.console-loader-bar {
+  --from: -260px;
+  position: relative;
+  block-size: 20px;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .35), inset 0 1px 0 rgb(255 255 255 / .45);
+  animation: console-loader-bar .7s cubic-bezier(.2, 1.4, .35, 1) calc(var(--i) * .09s) both;
+}
+.console-loader-bar[data-side="right"] { --from: 260px; }
+.console-loader-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .85) 50%, transparent 65%);
+  transform: translateX(-130%);
+  animation: console-loader-shine .8s cubic-bezier(.4, 0, .2, 1) calc(1.5s + var(--i) * .04s) both;
+}
+
+.console-loader-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px 3px rgb(190 215 255 / .8);
+  opacity: 0;
+}
+
+.console-loader-count {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  min-inline-size: 3.4ch;
+  font-size: 56px;
+  font-weight: 200;
+  line-height: 1;
+  letter-spacing: -.03em;
+  text-shadow: 0 0 30px rgb(140 180 255 / .65);
+  animation: console-loader-count .5s cubic-bezier(.2, 1.2, .3, 1) both;
+}
+.console-loader-sign { margin-inline-start: .06em; font-size: .45em; opacity: .75; }
+
+.console-loader-track {
+  inline-size: 220px;
+  block-size: 3px;
+  margin-block-start: -12px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / .16);
+  overflow: hidden;
+}
+.console-loader-track span {
+  display: block;
+  inline-size: 0;
+  block-size: 100%;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 0 10px rgb(255 255 255 / .85);
+}
+
+.console-loader-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(45% 45% at 50% 46%, rgb(255 255 255 / .7) 0%, transparent 70%);
+  opacity: 0;
+}
+
+.console-loader[data-phase="burst"] .console-loader-ring { animation: console-loader-ring-out .7s cubic-bezier(.2, .8, .2, 1) both; }
+.console-loader[data-phase="burst"] .console-loader-spark { animation: console-loader-spark .9s cubic-bezier(.1, .8, .2, 1) both; }
+.console-loader[data-phase="burst"] .console-loader-flash { animation: console-loader-flash .9s ease-out both; }
+.console-loader[data-phase="burst"] .console-loader-track { animation: console-loader-fade .5s ease .25s both; }
+
+/* A stalled load offers the prototype's Continue control, bottom right. */
+.console-loader-slow {
+  position: absolute;
+  inset-inline-end: clamp(20px, 4vw, 56px);
+  inset-block-end: max(32px, env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--font-body);
+  animation: console-loader-show .4s ease both;
+}
+.console-loader-slow p { margin: 0; font-size: 14px; color: rgb(255 255 255 / .78); }
+.console-loader-slow button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  block-size: 46px;
+  padding-inline: 22px;
+  border: 1px solid rgb(255 255 255 / .22);
+  border-radius: 23px;
+  background: rgb(255 255 255 / .08);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform .25s cubic-bezier(.16, .9, .2, 1), background .2s, box-shadow .25s;
+}
+.console-loader-slow button:is(:hover, :focus-visible) {
+  outline: none;
+  background: rgb(255 255 255 / .16);
+  transform: scale(1.06);
+  box-shadow: 0 0 0 2px #fff, 0 0 18px 4px rgb(255 255 255 / .22);
+}
+.console-loader-slow svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.console-loader[data-reduced="true"] .console-loader-slow,
+.console-loader[data-reduced="true"] .console-loader-slow button { animation: none; transition: none; }
+
+/* Reduced motion shows the finished mark and no counter. */
+.console-loader[data-reduced="true"] :is(.console-loader-stage *, .console-loader-stage *::after) { animation: none !important; }
+.console-loader[data-reduced="true"] :is(.console-loader-count, .console-loader-track) { display: none; }
+
+@keyframes console-loader-glow { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
+@keyframes console-loader-squash { 0% { transform: none; } 40% { transform: scaleY(.86) scaleX(1.06); } 100% { transform: none; } }
+@keyframes console-loader-bar {
+  0% { opacity: 0; transform: translateX(var(--from)) scaleX(.4); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes console-loader-shine { to { transform: translateX(130%); } }
+@keyframes console-loader-draw { from { stroke-dashoffset: 848.23; } to { stroke-dashoffset: 0; } }
+@keyframes console-loader-orbit {
+  from { transform: rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  to { transform: rotate(360deg); opacity: 1; }
+}
+@keyframes console-loader-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes console-loader-ring-out { 0% { transform: none; opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes console-loader-count {
+  from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes console-loader-spark {
+  0% { opacity: 1; transform: rotate(var(--a)) translateX(40px) scale(1.2); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--dist)) scale(.2); }
+}
+@keyframes console-loader-flash { 0% { opacity: 0; } 15% { opacity: .9; } 100% { opacity: 0; } }
+@keyframes console-loader-fade { to { opacity: 0; } }
+@keyframes console-loader-show { from { opacity: 0; } to { opacity: 1; } }

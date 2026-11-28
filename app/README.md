@@ -93,12 +93,12 @@ Porting `card3d.js` and cross-fading it remains an *option*, not a requirement.
 ```
 src/
   main.tsx            no StrictMode (avoids double WebGL context)
-  App.tsx             boot gate · view state · dark state · toast · AnimatePresence
+  App.tsx             entry loader gate · view state · dark state · toast
   router.tsx          View type, NAV, ViewContext / useView
   data.ts             typed mock dataset + formatters
   index.css           Tailwind v4 @theme tokens + .glass / .micro + base
   components/
-    Shell  Boot  Tile  Stat  CapacityMeter  Ledger
+    Shell  Tile  Stat  CapacityMeter  Ledger
     AllocationDonut  HeroCard  MilestoneToast  ThemeToggle
     Controls (Button/Chip/Select/DateInput/MultiSelect/DateRangePicker/Switch)
     SegmentedTabs  Screen (Screen/ViewHeader/Grid)  motion.ts
@@ -119,8 +119,8 @@ src/
   in `App.tsx`; views are `absolute inset-0` so the morph doesn't cause layout shift.
 - **Animated colors are `rgba`/hex**, never Tailwind utilities — Tailwind v4 emits `oklab`, which
   Framer Motion can't interpolate.
-- **Boot has a `setTimeout` safety net** — FM's rAF pauses on backgrounded tabs, so the boot tween
-  is never the only path forward (same lesson as the vanilla build, kept).
+- **The Console loader (`console/ConsoleLoader.tsx`) moves on by timers** — rAF pauses on backgrounded
+  tabs, so animation frames only paint the counter. It plays once per tab after sign-in, over the real account load.
 - **Scene is imperative** (`useRef` + `useEffect` init/cleanup) with a double-mount guard.
 - **Accent retint** works live because Tailwind v4 utilities reference `var(--color-accent)` — the
   Settings swatch just sets that CSS variable.

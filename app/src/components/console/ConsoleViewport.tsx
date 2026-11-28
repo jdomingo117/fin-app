@@ -1,5 +1,5 @@
 import { DashboardReportsProvider } from './DashboardReports'
-import { ConsolePreferencesProvider, useConsolePreferences } from './ConsolePreferences'
+import { ConsolePreferencesProvider, ConsoleSoundButton, consoleSoundEvents, useConsolePreferences } from './ConsolePreferences'
 import { hasCoveringOverlay, isEditableShortcutTarget, useCoveringOverlay, useDocumentVisible } from './useScenePause'
 import { AmbientBackground } from './AmbientBackground'
 import { AnimatePresence, LayoutGroup, motion, PresenceContext, useIsPresent } from 'framer-motion'
@@ -145,6 +145,11 @@ function ConsoleViewportContent({ visible, startEntrySeen }: { visible: boolean;
     }
   }
 
+  // The start screen's swell plays only on a context a gesture already started, such as the sign-in click.
+  useEffect(() => {
+    if (startupVisible) audio.playWhenUnlocked('intro')
+  }, [startupVisible, audio.playWhenUnlocked])
+
   useEffect(() => {
     const clockTimer = window.setInterval(() => setClock(new Date()), 15000)
     return () => window.clearInterval(clockTimer)
@@ -221,16 +226,7 @@ function ConsoleViewportContent({ visible, startEntrySeen }: { visible: boolean;
 
   return (
     <div ref={root} className="console-viewport" data-reduced={reduce} data-reduce-effects={effectsTier === 'reduce'} data-effects-tier={effectsTier} data-paused={paused} data-snap-hue={snapHue}
-      style={consoleMotionStyle}
-      onClickCapture={event => { if (event.isTrusted && navigator.userActivation.isActive) audio.unlock() }}
-      onKeyDownCapture={event => { if (event.isTrusted && navigator.userActivation.isActive && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey) audio.unlock() }}
-      onPointerOver={event => {
-        if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return
-        const control = event.target.closest('button:not(:disabled), a[href], summary')
-        if (!control || control.classList.contains('console-section')) return
-        if (event.relatedTarget instanceof Node && control.contains(event.relatedTarget)) return
-        audio.play('hover')
-      }}>
+      style={consoleMotionStyle} {...consoleSoundEvents(audio)}>
       <AmbientBackground section={ambient} paused={paused} reduced={reduce} tier={effectsTier} />
       <header className="console-topbar" style={startupVisible ? { visibility: 'hidden' } : undefined}>
         <button type="button" className="console-brand" aria-label="Halcyon Home" onClick={() => { if (!home) requestBack() }}>
@@ -238,11 +234,7 @@ function ConsoleViewportContent({ visible, startEntrySeen }: { visible: boolean;
         </button>
         <div className="console-utilities">
           <button type="button" className="console-toggle" aria-pressed="true" onClick={() => setTheme('classic')}>Console</button>
-          <button type="button" className="console-utility console-sound"
-            aria-label={!audio.soundAllowed ? 'Enable Console sound' : audio.preferences.muted ? 'Unmute Console sound' : 'Mute Console sound'}
-            onClick={audio.toggleTopbarSound}>
-            <VolumeIcon on={audio.soundAllowed && !audio.preferences.muted} />
-          </button>
+          <ConsoleSoundButton audio={audio} />
           <ControlCentre onOpenChange={centreChanged} onRest={audio.preferences.startScreen ? rest : undefined} />
           <button type="button" className="console-utility" aria-label="Settings" onClick={() => go('settings')}>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.2 2.2m8.4 8.4 2.2 2.2m0-12.8-2.2 2.2m-8.4 8.4-2.2 2.2" /></svg>
@@ -273,11 +265,4 @@ function ConsoleViewportContent({ visible, startEntrySeen }: { visible: boolean;
       {startupVisible && <ConsoleStartScreen reduced={reduce} onFinish={finishStartup} onStart={beginStart} />}
     </div>
   )
-}
-
-function VolumeIcon({ on }: { on: boolean }) {
-  return <svg aria-hidden="true" viewBox="0 0 24 24">
-    <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-    {on ? <path d="M15 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12" /> : <path d="m16 10 5 5m0-5-5 5" />}
-  </svg>
 }

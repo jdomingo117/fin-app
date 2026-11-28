@@ -46,13 +46,14 @@ async function enter(page: Page, path: string, options?: Parameters<typeof workf
   }
   await page.addInitScript(() => {
     const watch = new MutationObserver(() => {
-      if (document.querySelector('[data-classic-boot]')) document.documentElement.dataset.classicBootSeen = 'true'
+      if (document.querySelector('[data-console-loader]')) document.documentElement.dataset.consoleLoaderSeen = 'true'
     })
     watch.observe(document, { childList: true, subtree: true })
   })
   await page.goto(new URL(path, dashboard).href)
   await expect(page.locator('.console-viewport')).toHaveCount(1)
-  await expect(page.locator('html')).not.toHaveAttribute('data-classic-boot-seen', 'true')
+  // A direct entry in a tab that already signed in plays no loader.
+  await expect(page.locator('html')).not.toHaveAttribute('data-console-loader-seen', 'true')
   await expect(page.locator('.console-workflow-dock')).toHaveAttribute('data-initial-hero', 'compact')
   await expect(page.locator('.console-workflow-hub')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   return data

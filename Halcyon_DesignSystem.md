@@ -861,7 +861,7 @@ morph or the blur-focus entrance.
 
 | Moment | Behaviour | Timing |
 |---|---|---|
-| Boot | percentage 0→100, mint bar fill, status scrambles through init steps | ~2.0s |
+| Entry loader (Console, after sign-in) | ring draws, bars fly in, counter holds at 90% until accounts load, then burst | 2.2s minimum, plus 0.85s burst |
 | Letterbox reveal | top/bottom bars spring in from off-screen | spring |
 | View enter | viewport fade/translate | ~0.35s |
 | **Card → tile morph** | shared-element `layoutId="hero"` spring | spring (210 / 28) |
@@ -881,8 +881,8 @@ morph or the blur-focus entrance.
 - **Gotcha — animated colours must be `rgba`/hex, not Tailwind utilities.** Tailwind v4 emits
   `oklab()`, which Framer Motion cannot interpolate (it warns and skips). Any colour inside a
   Framer `animate`/variant uses explicit `rgba()`/hex.
-- **Boot robustness:** the boot launch is idempotent with a `setTimeout` safety net — rAF-based
-  tickers pause on backgrounded tabs, so the timed sequence is never the only path forward.
+- **Entry loader robustness:** timers, not rAF, move the loader's phases on. rAF-based tickers pause
+  on backgrounded tabs, so animation frames only paint the counter and track.
 - **No `StrictMode`** ([`main.tsx`](app/src/main.tsx)) — it double-invokes effects, and the
   imperative scene must initialise once.
 
@@ -939,12 +939,12 @@ app/
   vite.config.ts        react + @tailwindcss/vite, port 5300
   src/
     main.tsx            createRoot — no StrictMode (single scene init)
-    App.tsx             boot gate · view state · dark state · toast · AnimatePresence
+    App.tsx             entry loader gate · view state · dark state · toast
     router.tsx          View type · NAV order · ViewContext / useView
     data.ts             typed mock dataset + formatters (fmt)
     index.css           ★ tokens: @theme (light) + :root vars + .dark + .glass/.micro/.scene-wash
     components/
-      Shell  Boot  Tile  Stat  CapacityMeter  Ledger
+      Shell  Tile  Stat  CapacityMeter  Ledger
       AllocationDonut  HeroCard  MilestoneToast  ThemeToggle
       Controls (Button/Chip/Select/DateInput/MultiSelect/DateRangePicker/Switch)
       SegmentedTabs  Screen (Screen/ViewHeader/Grid)  motion.ts

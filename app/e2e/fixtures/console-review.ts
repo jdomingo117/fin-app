@@ -93,6 +93,13 @@ type FixtureResponse = { json: unknown; status?: number; headers?: Record<string
  */
 export type FixtureAppearance = 'classic' | 'fresh'
 
+/** Fills and submits the sign-in form with the fixture account. */
+export async function submitSignIn(page: Page) {
+  await page.locator('input[type="email"]').fill(fixtureEmail)
+  await page.locator('input[type="password"]').fill(fixturePassword)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+}
+
 export async function signInForConsole(page: Page, controlledClock = true, beforeRead?: (resource: string) => void | Promise<void>,
   override?: (resource: string, request: Request, body: unknown) => FixtureResponse | undefined,
   appearance: FixtureAppearance = 'classic', consolePreferences: 'baseline' | 'defaults' = 'baseline') {
@@ -196,9 +203,7 @@ export async function signInForConsole(page: Page, controlledClock = true, befor
     })
   }, Date.parse('2026-11-22T08:04:00Z'))
   await page.goto(dashboard)
-  await page.locator('input[type="email"]').fill(fixtureEmail)
-  await page.locator('input[type="password"]').fill(fixturePassword)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await submitSignIn(page)
   await page.waitForURL(dashboard)
   if (appearance === 'classic') await page.getByRole('button', { name: 'Console', exact: true }).waitFor()
   else await page.locator('.console-viewport').waitFor()

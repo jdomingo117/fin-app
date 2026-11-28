@@ -1,11 +1,10 @@
 import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence } from 'framer-motion'
 import {
   BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate,
 } from 'react-router-dom'
 import { ViewContext, VIEW_PATHS, pathToView, navNumber, useView, type Appearance, type View } from './router'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
-import { DataProvider } from './contexts/DataContext'
+import { DataProvider, useData } from './contexts/DataContext'
 import { BudgetProvider } from './contexts/BudgetContext'
 import { RequireAnon, RequireAuth, RequireOnboarded } from './components/Guards'
 import ViewDataBoundary, { ViewLoadingState } from './components/ViewDataBoundary'
@@ -13,11 +12,12 @@ import SceneBackground from './three/SceneBackground'
 import ConsoleViewport from './components/console/ConsoleViewport'
 import { noticeState } from './lib/consoleNotices'
 import { readConsoleStartSeen, writeConsoleStartSeen } from './components/console/ConsoleStartScreen'
+import { ConsoleLoader, readConsoleLoaderSeen, writeConsoleLoaderSeen } from './components/console/ConsoleLoader'
+import { ConsoleSoundProvider } from './components/console/ConsoleSound'
 import { useAppearanceDocument, useAppearancePreferences } from './components/console/appearance'
 import { supabase } from './lib/supabaseClient'
 import Shell from './components/Shell'
 import ThemeToggle from './components/ThemeToggle'
-import Boot from './components/Boot'
 import MilestoneToast, { type ToastData, type ToastInput } from './components/MilestoneToast'
 import ProviderSyncNotice from './components/ProviderSyncNotice'
 import Login from './views/Login'
@@ -93,10 +93,41 @@ function ViewBridge({
   )
 }
 
+/**
+ * Plays the Console loader over the first account load after sign-in, once per tab.
+ * It sits above BudgetProvider, whose identity key remounts AppFrame when the
+ * tenant arrives after the session, so that remount cannot restart the loader.
+ */
+function EntryGate({ children }: { children: (entryLoading: boolean) => ReactNode }) {
+  const location = useLocation()
+  const { session, recoveryError } = useAuth()
+  const { loadState } = useData()
+  const [seen, setSeen] = useState(readConsoleLoaderSeen)
+  useLayoutEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(event => {
+      if (event !== 'SIGNED_OUT') return
+      setSeen(false)
+      writeConsoleLoaderSeen(false)
+    })
+    return () => subscription.unsubscribe()
+  }, [])
+  const finish = useCallback(() => {
+    setSeen(true)
+    writeConsoleLoaderSeen(true)
+  }, [])
+  // Never over the auth callbacks: unmounting them breaks the exchange they perform.
+  const entryLoading = !seen && !!session && !location.pathname.startsWith('/auth/')
+  return <>
+    {/* AppFrame leaves its routes unmounted meanwhile, so no route dialog can rise above the loader. */}
+    {entryLoading && <ConsoleLoader ready={loadState !== 'loading' || !!recoveryError} onDone={finish} />}
+    {children(entryLoading)}
+  </>
+}
+
 function AppFrame({
-  booted, setBooted, theme, setTheme, dark, setDark, motionOn, setMotionOn, toast, fireToast, quiet,
+  entryLoading, theme, setTheme, dark, setDark, motionOn, setMotionOn, toast, fireToast, quiet,
 }: {
-  booted: boolean; setBooted: (b: boolean) => void
+  entryLoading: boolean
   theme: Appearance; setTheme: (theme: Appearance) => void
   dark: boolean; setDark: (on: boolean) => void
   motionOn: boolean; setMotionOn: (on: boolean) => void
@@ -121,15 +152,9 @@ function AppFrame({
     && view !== 'login' && view !== 'onboarding' && view !== 'operation-status'
     && !location.pathname.startsWith('/auth/')
   const consoleViewport = consoleEntry && !!session && !recoveryError
-  // Sign-in is always drawn in the Console look, whatever appearance is saved.
-  const consoleDocument = consoleViewport || view === 'login'
+  // Sign-in and the loader are always drawn in the Console look, whatever appearance is saved.
+  const consoleDocument = consoleViewport || view === 'login' || entryLoading
   const effectiveDark = consoleDocument || dark
-  // A signed-in Console reload can enter routing while the session resolves.
-  // The protected routes still wait to show their content inside RequireAuth.
-  const ready = booted || consoleEntry
-  useLayoutEffect(() => {
-    if (consoleViewport && !booted) setBooted(true)
-  }, [consoleViewport, booted, setBooted])
 
   useAppearanceDocument(consoleDocument ? 'console' : 'classic', effectiveDark)
 
@@ -143,11 +168,7 @@ function AppFrame({
     >
       {!consoleDocument && <SceneBackground view={view} motionOn={motionOn} dark={dark} />}
 
-      <AnimatePresence>
-        {!ready && <Boot key="boot" onDone={() => setBooted(true)} />}
-      </AnimatePresence>
-
-      {ready && recoveryError ? (
+      {!entryLoading && recoveryError ? (
         <div className="absolute inset-0 flex items-center justify-center p-6">
           <div className="max-w-sm text-center">
             <p className="text-[15px] font-medium">Account recovery needs attention</p>
@@ -157,7 +178,7 @@ function AppFrame({
             </button>
           </div>
         </div>
-      ) : ready && (
+      ) : !entryLoading && (
         <Routes location={location} key={consoleViewport ? 'console-viewport' : location.pathname}>
           {/* Pre-auth */}
           <Route element={<BareLayout />}>
@@ -204,17 +225,16 @@ function AppFrame({
         </Routes>
       )}
 
-      {ready && view!=='budget' && !consoleDocument && (
+      {!entryLoading && view!=='budget' && !consoleDocument && (
         <ThemeToggle onConsole={view === 'dashboard' && session ? () => setTheme('console') : undefined} />
       )}
-      {ready && session && <ProviderSyncNotice />}
+      {!entryLoading && session && <ProviderSyncNotice />}
       <MilestoneToast toast={toast} />
     </ViewBridge>
   )
 }
 
 export default function App() {
-  const [booted, setBooted] = useState(false)
   const [motionOn, setMotionOn] = useState(true)
   const { theme, setTheme, dark, setDark } = useAppearancePreferences()
   const [toast, setToast] = useState<ToastData | null>(null)
@@ -247,15 +267,21 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <DataProvider>
-          <BudgetProvider>
-            <AppFrame
-              booted={booted} setBooted={setBooted}
-              theme={theme} setTheme={setTheme}
-              dark={dark} setDark={setDark}
-              motionOn={motionOn} setMotionOn={setMotionOn}
-              toast={toast} fireToast={fireToast} quiet={quiet}
-            />
-          </BudgetProvider>
+          <ConsoleSoundProvider>
+            <EntryGate>
+              {entryLoading => (
+                <BudgetProvider>
+                  <AppFrame
+                    entryLoading={entryLoading}
+                    theme={theme} setTheme={setTheme}
+                    dark={dark} setDark={setDark}
+                    motionOn={motionOn} setMotionOn={setMotionOn}
+                    toast={toast} fireToast={fireToast} quiet={quiet}
+                  />
+                </BudgetProvider>
+              )}
+            </EntryGate>
+          </ConsoleSoundProvider>
         </DataProvider>
       </AuthProvider>
     </BrowserRouter>

@@ -1,0 +1,239 @@
+/* Sign-in screen. The root also carries `.console-viewport`, so the ambient
+   scene, the dashboard hue and the Console tokens come from the Console. */
+.login-screen {
+  --login-field-height: 58px;
+  --login-error-ink: var(--color-console-neg);
+  --login-caps-ink: oklch(.88 .12 85);
+  font-family: var(--font-body);
+}
+
+.login-scroll {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.login-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: max(30px, env(safe-area-inset-top)) var(--console-gutter) 0;
+}
+.login-wordmark {
+  font: 200 22px/1 var(--font-display);
+  letter-spacing: .42em;
+  text-shadow: 0 0 30px rgb(140 180 255 / .6);
+  animation: login-wordmark 2s var(--ease-glide) both;
+}
+.login-clock { font-size: 22px; font-weight: 300; }
+
+.login-main {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 48px;
+  padding: 40px clamp(20px, 6vw, 112px) 56px;
+}
+
+.login-welcome {
+  flex: 1 1 460px;
+  min-inline-size: 0;
+  max-inline-size: 620px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.login-eyebrow { font-size: 14px; color: rgb(255 255 255 / .8); letter-spacing: .04em; }
+.login-title {
+  margin: 0;
+  font: 200 clamp(48px, 6vw, 88px)/.98 var(--font-display);
+  letter-spacing: -.025em;
+  text-shadow: 0 6px 40px rgb(0 0 0 / .35);
+  animation: login-title 1s var(--ease-settle) 50ms both;
+}
+.login-lede {
+  margin: 0;
+  max-inline-size: 500px;
+  font-size: 18px;
+  font-weight: 300;
+  line-height: 1.55;
+  color: rgb(255 255 255 / .84);
+}
+.login-claims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.login-claims li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: rgb(255 255 255 / .86); }
+
+.login-card {
+  flex: 0 1 460px;
+  inline-size: 100%;
+  max-inline-size: 460px;
+  padding: 38px 36px 32px;
+  border: 1px solid var(--console-line);
+  border-radius: 22px;
+  background: var(--console-fill);
+  backdrop-filter: var(--console-glass-filter);
+  -webkit-backdrop-filter: var(--console-glass-filter);
+  box-shadow: 0 30px 80px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .2);
+  animation: login-card .9s var(--ease-settle) .15s both;
+}
+.login-screen:is([data-effects-tier="balanced"], [data-reduce-effects="true"]) .login-card {
+  background: var(--console-sheet-fill);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.login-form { display: flex; flex-direction: column; gap: 20px; }
+.login-card-heading { display: flex; flex-direction: column; gap: 6px; }
+.login-card-heading h2 { margin: 0; font: 300 28px/1.2 var(--font-display); letter-spacing: -.01em; }
+.login-card-heading p { margin: 0; font-size: 14px; color: rgb(255 255 255 / .78); }
+
+.login-notice-slot:empty { display: none; }
+.login-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.login-notice svg { flex-shrink: 0; margin-top: 1px; }
+.login-notice > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.login-notice[data-tone="error"] { background: oklch(.45 .13 25 / .45); border: 1px solid oklch(.75 .13 25 / .7); }
+.login-notice[data-tone="info"] { background: rgb(255 255 255 / .1); border: 1px solid var(--console-line); }
+
+.login-group { display: flex; flex-direction: column; gap: 8px; }
+.login-group label { font-size: 14px; font-weight: 500; }
+.login-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+
+.login-field {
+  display: flex;
+  align-items: center;
+  block-size: var(--login-field-height);
+  padding-inline-start: 18px;
+  border: 1px solid rgb(255 255 255 / .22);
+  border-radius: var(--console-button-radius);
+  background: rgb(255 255 255 / .07);
+  color: rgb(255 255 255 / .75);
+  transition: border-color .2s, box-shadow .25s, background-color .2s;
+}
+.login-field:focus-within {
+  border-color: var(--console-ink);
+  background: rgb(255 255 255 / .11);
+  box-shadow: var(--console-ring), var(--console-glow-low);
+}
+.login-field[data-invalid="true"] { border-color: oklch(.78 .13 25); }
+.login-field > svg { flex-shrink: 0; }
+/* Outranks the Console input rule: the field box draws the border and fill. */
+.login-screen .login-field .login-input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  block-size: 100%;
+  padding: 0 18px 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--console-ink);
+  font: 300 17px var(--font-body);
+  outline: none;
+  box-shadow: none;
+}
+.login-input::placeholder { color: rgb(255 255 255 / .55); }
+.login-input:-webkit-autofill { -webkit-text-fill-color: #fff; transition: background-color 9999s; }
+
+.login-error { font-size: 13px; color: var(--login-error-ink); }
+.login-caps { font-size: 13px; color: var(--login-caps-ink); }
+.login-rules { display: grid; gap: 4px; margin: 0; padding-inline-start: 18px; font-size: 13px; color: rgb(255 255 255 / .78); }
+
+.login-eye {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-inline-end: 7px;
+  border-radius: 9px;
+  color: var(--console-ink);
+  cursor: pointer;
+  transition: background-color .2s;
+}
+.login-eye:is(:hover, :focus-visible) { background: rgb(255 255 255 / .14); }
+
+.login-link {
+  padding: 0;
+  border-radius: 4px;
+  color: #cfe0ff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.login-link:hover:not(:disabled) { color: var(--console-ink); text-decoration: underline; }
+.login-link:disabled { cursor: progress; opacity: .7; }
+
+.login-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: var(--console-button-radius);
+  cursor: pointer;
+  transition: transform .25s var(--ease-settle), background-color .2s, box-shadow .25s;
+}
+.login-button:is(:hover, :focus-visible):not(:disabled) { transform: scale(1.03); outline: none; }
+.login-button:disabled { cursor: progress; }
+.login-primary {
+  block-size: var(--login-field-height);
+  background: var(--console-ink);
+  color: var(--console-base);
+  font: 500 18px var(--font-body);
+}
+.login-primary:is(:hover, :focus-visible):not(:disabled) { box-shadow: var(--console-ring), var(--console-glow-high); }
+.login-ghost {
+  block-size: 52px;
+  border: 1px solid rgb(255 255 255 / .2);
+  background: rgb(255 255 255 / .08);
+  color: var(--console-ink);
+  font: 400 15px var(--font-body);
+}
+.login-ghost:is(:hover, :focus-visible):not(:disabled) {
+  background: rgb(255 255 255 / .16);
+  box-shadow: 0 0 0 2px var(--console-ink), var(--console-glow-low);
+}
+.login-ghost:disabled { opacity: .6; }
+
+.login-divider { display: flex; align-items: center; gap: 14px; font-size: 13px; color: rgb(255 255 255 / .72); }
+.login-divider span { flex: 1; block-size: 1px; background: rgb(255 255 255 / .18); }
+.login-providers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.login-rise { animation: login-rise .8s var(--ease-settle) both; }
+.login-spin { animation: login-spin .9s linear infinite; }
+
+.login-screen[data-reduced="true"] :is(.login-wordmark, .login-title, .login-rise, .login-card) { animation: none; }
+.login-screen[data-reduced="true"] .login-button { transition: none; }
+.login-screen[data-reduced="true"] .login-button:is(:hover, :focus-visible) { transform: none; }
+
+@media (max-width: 520px) {
+  .login-topbar { padding-block-start: max(20px, env(safe-area-inset-top)); }
+  .login-main { padding-block: 28px 40px; gap: 32px; }
+  .login-card { padding: 28px 20px 24px; }
+}
+
+@keyframes login-rise { from { opacity: 0; transform: translateY(26px); } }
+@keyframes login-title { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } }
+@keyframes login-wordmark { from { opacity: 0; letter-spacing: .8em; filter: blur(10px); } }
+@keyframes login-card { from { opacity: 0; transform: translateY(30px) scale(.98); filter: blur(8px); } }
+@keyframes login-spin { to { transform: rotate(360deg); } }

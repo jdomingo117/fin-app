@@ -83,6 +83,8 @@ hand to find the transfer-linker gap.
 
 ## Recent changes
 
+- 2026-11-28 — Sign-in uses the Console design from the prototype, with the ambient scene, inline errors and the existing auth paths.
+
 - 2026-11-28 — `ledger-session.spec.ts` passes again on an in-memory fixture for the paged Ledger.
 
 - 2026-11-28 — `npm run test:browser:ledger` runs the Ledger specs on a disposable stack; bulk corrections keep their result and Undo after saving.
@@ -101,4 +103,3 @@ hand to find the transfer-linker gap.
 
 - 2026-11-27 — Dialog focus return skips inert route layers, so closing the Overview editor focuses the edited row.
 
-- 2026-11-27 — Console Phase 6B merges during observation; Quiet alerts lets error toasts through.

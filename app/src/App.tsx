@@ -121,7 +121,9 @@ function AppFrame({
     && view !== 'login' && view !== 'onboarding' && view !== 'operation-status'
     && !location.pathname.startsWith('/auth/')
   const consoleViewport = consoleEntry && !!session && !recoveryError
-  const effectiveDark = consoleViewport || dark
+  // Sign-in is always drawn in the Console look, whatever appearance is saved.
+  const consoleDocument = consoleViewport || view === 'login'
+  const effectiveDark = consoleDocument || dark
   // A signed-in Console reload can enter routing while the session resolves.
   // The protected routes still wait to show their content inside RequireAuth.
   const ready = booted || consoleEntry
@@ -129,7 +131,7 @@ function AppFrame({
     if (consoleViewport && !booted) setBooted(true)
   }, [consoleViewport, booted, setBooted])
 
-  useAppearanceDocument(consoleViewport ? 'console' : 'classic', effectiveDark)
+  useAppearanceDocument(consoleDocument ? 'console' : 'classic', effectiveDark)
 
   return (
     <ViewBridge
@@ -139,7 +141,7 @@ function AppFrame({
       fireToast={fireToast}
       quiet={quiet}
     >
-      {!consoleViewport && <SceneBackground view={view} motionOn={motionOn} dark={dark} />}
+      {!consoleDocument && <SceneBackground view={view} motionOn={motionOn} dark={dark} />}
 
       <AnimatePresence>
         {!ready && <Boot key="boot" onDone={() => setBooted(true)} />}
@@ -202,7 +204,7 @@ function AppFrame({
         </Routes>
       )}
 
-      {ready && view!=='budget' && !consoleViewport && (
+      {ready && view!=='budget' && !consoleDocument && (
         <ThemeToggle onConsole={view === 'dashboard' && session ? () => setTheme('console') : undefined} />
       )}
       {ready && session && <ProviderSyncNotice />}

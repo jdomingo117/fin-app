@@ -70,12 +70,11 @@ Classic removal needs separate owner approval after the window.
   (it had thrown on load since the initial import, so goal saves failed).
   See the [6C review](docs/design/console-phase-6c-review.md); Ingestion's
   owner review is still to come. The merge is in the observation log.
-- **Entry loader and entry sound are on `console-entry-loader`.** On 29
-  November 2026 the Classic boot was replaced by the Console loader from the
+- **Entry loader and entry sound are merged.** PR #20 merged them into `main`
+  as `6f2e249` on 29 November 2026. The Classic boot was replaced by the Console loader from the
   prototype. It plays once per tab after sign-in, over the real account load,
   and offers Continue after 8s. Sign-in, the loader and the start screen play
   Console sound through one shared engine, and sign-in has a speaker toggle.
-  Pushed for review; not merged into `main`.
 - **Next.** The owner will decide what follows Phase 6, expecting more
   prototype integration until they're happy with it, then Classic removal and
   the scoped features. Nothing beyond 6C has started.

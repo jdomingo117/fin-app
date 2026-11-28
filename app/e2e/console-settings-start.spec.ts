@@ -3,13 +3,14 @@ import { expect, test, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { auditConsoleChrome } from './fixtures/console-leftovers'
-import { dashboard, signInForConsole } from './fixtures/console-review'
+import { dashboard, signInForConsole, submitSignIn } from './fixtures/console-review'
 
 const layer = (page: Page) => page.locator('.console-route-layer:not([inert])')
 const topbar = (page: Page) => page.locator('.console-topbar')
 const sections = (page: Page) => page.getByRole('toolbar', { name: 'Money sections' })
 const settings = (page: Page) => topbar(page).getByRole('button', { name: 'Settings' })
 const start = (page: Page) => page.getByRole('dialog', { name: 'Halcyon start screen' })
+const loader = (page: Page) => page.locator('[data-console-loader]')
 
 async function capture(page: Page, name: string) {
   const directory = process.env.CONSOLE_WORKFLOW_CAPTURE_DIR
@@ -185,4 +186,61 @@ test('a new device opens on the start screen with sound on', async ({ page }) =>
   await settings(page).click()
   await expect(page.getByRole('switch', { name: 'Show start screen' })).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByRole('switch', { name: 'Console sound', exact: true })).toHaveAttribute('aria-checked', 'true')
+})
+
+test('the loader plays after each sign-in, never over the sign-in form or a reload', async ({ page }) => {
+  // Record the order in which the sign-in form and the loader first appear in each document,
+  // and how many times the loader mounts.
+  await page.addInitScript(() => {
+    const order: string[] = []
+    let mounts = 0
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node instanceof Element && (node.matches('[data-console-loader]') || node.querySelector('[data-console-loader]'))) mounts++
+      }
+      for (const [name, selector] of [['form', 'input[type="password"]'], ['loader', '[data-console-loader]']]) {
+        if (!order.includes(name) && document.querySelector(selector)) order.push(name)
+      }
+      document.documentElement.dataset.entryOrder = order.join(' ')
+      document.documentElement.dataset.loaderMounts = String(mounts)
+    }).observe(document, { childList: true, subtree: true })
+  })
+  // The tenant arrives after the session, as it does over a real network.
+  const slowTenant = (resource: string) => resource === 'tenant_members' ? new Promise<void>(done => setTimeout(done, 800)) : undefined
+  await signInForConsole(page, true, slowTenant, undefined, 'fresh', 'defaults')
+  await expect(page.locator('html')).toHaveAttribute('data-entry-order', 'form loader')
+  // One continuous run through the tenant load, not a restart.
+  await expect(page.locator('html')).toHaveAttribute('data-loader-mounts', '1')
+  await expect(loader(page)).toHaveCount(0)
+  await expect(start(page)).toBeVisible()
+  await start(page).getByRole('button', { name: 'Start Halcyon' }).click()
+  await expect(sections(page)).toBeVisible()
+
+  await page.reload()
+  await expect(sections(page)).toBeVisible()
+  await expect(page.locator('html')).not.toHaveAttribute('data-entry-order', /loader/)
+
+  await settings(page).click()
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await expect(page).toHaveURL(/\/login$/)
+  await expect(page.locator('input[type="password"]')).toBeVisible()
+  await expect(loader(page)).toHaveCount(0)
+  await submitSignIn(page)
+  await expect(loader(page)).toBeVisible()
+  await expect(loader(page).getByRole('status')).toHaveText(/Loading your accounts|Ready/)
+  await expect(loader(page)).toHaveCount(0)
+  // Sign-in returns to Settings, where the sign-out happened.
+  await expect(page).toHaveURL(/\/settings$/)
+  await expect(layer(page).getByRole('heading', { name: 'Settings', exact: true })).toHaveCount(1)
+})
+
+test('a stalled account load offers Continue instead of holding the loader', async ({ page }) => {
+  // The tenant takes longer than the loader's patience, so the loader must let the user through.
+  const stalledTenant = (resource: string) => resource === 'tenant_members' ? new Promise<void>(done => setTimeout(done, 12_000)) : undefined
+  const signedIn = signInForConsole(page, true, stalledTenant, undefined, 'fresh', 'defaults')
+  await expect(loader(page)).toBeVisible()
+  await expect(loader(page).getByRole('button', { name: 'Continue' })).toHaveCount(0)
+  await loader(page).getByRole('button', { name: 'Continue' }).click({ timeout: 10_000 })
+  await expect(loader(page)).toHaveCount(0)
+  await signedIn
 })

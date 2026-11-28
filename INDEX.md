@@ -634,6 +634,7 @@ implemented but the remaining M6 verification gates are still open.
   `AmbientBackground.tsx` owns the six-material scene, particle cutouts behind figures, effects tiers and suspension rules.
   `SoundEngine.ts` synthesizes cues and music from user gestures. `ConsolePreferences.tsx`
   owns the local preferences and the Console Settings modules for appearance, effects, navigation and sound.
+  `ConsoleLoader.tsx` plays after sign-in, never before the sign-in form, and covers the first account load once per tab. `App.tsx`'s `EntryGate` sits above `BudgetProvider` so the tenant remount cannot restart it. The counter holds at 90% until `loadState` settles, then bursts. Timers move the phases on, because background tabs stop animation frames. The shown marker stays in session storage until Auth sends `SIGNED_OUT`. After 8s of waiting it offers Continue, so a stalled load (such as a session without a tenant) never traps the user.
   `ConsoleStartScreen.tsx` gates signed-in Home entry at `/` and `/dashboard` when enabled. The app retains the shown marker in session storage until Auth sends `SIGNED_OUT` and puts focus on Overview after the dissolve. [Owner fixes](docs/design/console-phase-5-owner-fixes.md).
   The signed-in
   `/dashboard?demo=foundation` route shows the foundation states in development.

@@ -3,6 +3,7 @@ import { motion, useAnimationControls } from 'framer-motion'
 import { AmbientBackground } from '../components/console/AmbientBackground'
 import { useDefaultEffectsTier } from '../components/console/effectsTier'
 import { consoleMotionStyle } from '../components/console/motion'
+import { ConsoleSoundButton, consoleSoundEvents, useConsoleControls } from '../components/console/ConsolePreferences'
 import { useSystemReducedMotion } from '../components/console/systemMotion'
 import { useDocumentVisible } from '../components/console/useScenePause'
 import {
@@ -64,6 +65,8 @@ export default function Login() {
   const visible = useDocumentVisible()
   const shake = useAnimationControls()
   const emailInput = useRef<HTMLInputElement>(null)
+  const audio = useConsoleControls(visible, { music: false })
+  const { playFromGesture } = audio
 
   const [mode, setMode] = useState<Mode>('sign-in')
   const [email, setEmail] = useState('')
@@ -90,8 +93,14 @@ export default function Login() {
     capsLock && 'login-caps',
   ].filter(Boolean).join(' ')
 
+  const inform = (text: string) => {
+    setNotice({ tone: 'info', text })
+    playFromGesture('toggleOn')
+  }
+
   const fail = (next: NonNullable<Notice>) => {
     setNotice(next)
+    playFromGesture('error')
     if (!reduced) void shake.start({ x: [0, -6, 6, -6, 6, -3, 3, 0], transition: { duration: 0.45 } })
   }
 
@@ -104,12 +113,13 @@ export default function Login() {
       return
     }
     setNotice(null)
+    playFromGesture('select')
     setBusy('password')
     const result = mode === 'sign-up' ? await signUp(email, password) : await signIn(email, password)
     setBusy(null)
     // A successful sign-in lands a session, and the route guard leaves this screen.
     if (result.ok) {
-      if (mode === 'sign-up') setNotice({ tone: 'info', text: result.message })
+      if (mode === 'sign-up') inform(result.message)
       return
     }
     // Offer the link after any failure. Offering it only for some errors would
@@ -128,7 +138,7 @@ export default function Login() {
     setBusy(kind)
     const result = await send(email)
     setBusy(null)
-    if (result.ok) setNotice({ tone: 'info', text: result.message })
+    if (result.ok) inform(result.message)
     else fail({ tone: 'error', text: result.message })
   }
 
@@ -148,6 +158,7 @@ export default function Login() {
     setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')
     setTried(false)
     setNotice(null)
+    playFromGesture('tab')
   }
 
   const readCaps = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -158,15 +169,18 @@ export default function Login() {
   return (
     <motion.div className="absolute inset-0" exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
       <div className="console-viewport login-screen" data-reduced={reduced} data-effects-tier={tier}
-        data-reduce-effects={tier === 'reduce'} style={consoleMotionStyle}>
+        data-reduce-effects={tier === 'reduce'} style={consoleMotionStyle} {...consoleSoundEvents(audio)}>
         <AmbientBackground section="dashboard" paused={!visible} reduced={reduced} tier={tier} />
 
         <div className="login-scroll">
           <header className="login-topbar">
             <span className="login-wordmark">HALCYON</span>
-            <time className="login-clock tabular-nums">
-              {clock.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' })}
-            </time>
+            <div className="login-utilities">
+              <ConsoleSoundButton audio={audio} />
+              <time className="login-clock tabular-nums">
+                {clock.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' })}
+              </time>
+            </div>
           </header>
 
           <main className="login-main">
@@ -238,7 +252,10 @@ export default function Login() {
                       aria-describedby={passwordHints || undefined} />
                     <button type="button" className="login-eye" aria-pressed={showPassword}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      onClick={() => setShowPassword(!showPassword)}>
+                      onClick={() => {
+                        setShowPassword(!showPassword)
+                        playFromGesture(showPassword ? 'toggleOff' : 'toggleOn')
+                      }}>
                       <Icon d={showPassword ? icons.eyeOff : icons.eye} />
                     </button>
                   </Field>

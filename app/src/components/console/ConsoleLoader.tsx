@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { AmbientBackground } from './AmbientBackground'
 import { useDefaultEffectsTier } from './effectsTier'
 import { consoleMotionStyle } from './motion'
+import { consoleSoundEvents, useConsoleControls } from './ConsolePreferences'
 import { useSystemReducedMotion } from './systemMotion'
 import { useDocumentVisible } from './useScenePause'
 import './console-loader.css'
@@ -77,6 +78,19 @@ export function ConsoleLoader({ ready, onDone }: { ready: boolean; onDone: () =>
   const track = useRef<HTMLSpanElement>(null)
   const done = useRef(onDone)
   done.current = onDone
+  const audio = useConsoleControls(visible, { music: false })
+  const { playWhenUnlocked, play } = audio
+
+  // Sound follows the animation, so the reduced loader, which never animates, stays silent.
+  // The intro plays once, on mount, and waits for the sign-in click's unlock. A reload has none, so nothing plays.
+  const [animatedIntro] = useState(() => !reduced)
+  useEffect(() => {
+    if (animatedIntro) playWhenUnlocked('loaderIntro')
+  }, [animatedIntro, playWhenUnlocked])
+
+  useEffect(() => {
+    if (phase === 'burst') play('loaderBurst')
+  }, [phase, play])
 
   // Readiness latches. A later refresh that reloads the data does not restart the wait.
   useLayoutEffect(() => {
@@ -127,7 +141,7 @@ export function ConsoleLoader({ ready, onDone }: { ready: boolean; onDone: () =>
 
   return <div className="console-viewport console-loader" data-console-loader data-phase={phase} data-waiting={waiting}
     data-reduced={reduced} data-effects-tier={tier} data-reduce-effects={tier === 'reduce'} style={consoleMotionStyle}
-    aria-busy={readyAt === null}>
+    aria-busy={readyAt === null} {...consoleSoundEvents(audio)}>
     <AmbientBackground section="dashboard" paused={!visible} reduced={reduced} tier={tier} />
     <p className="sr-only" role="status" aria-live="polite">{readyAt === null ? 'Loading your accounts' : 'Ready'}</p>
     <div className="console-loader-stage" aria-hidden="true">
@@ -150,7 +164,10 @@ export function ConsoleLoader({ ready, onDone }: { ready: boolean; onDone: () =>
     </div>
     {slow && readyAt === null && <div className="console-loader-slow">
       <p>Still loading your accounts</p>
-      <button type="button" onClick={() => done.current()}>
+      <button type="button" onClick={() => {
+        audio.playFromGesture('select')
+        done.current()
+      }}>
         Continue
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
       </button>

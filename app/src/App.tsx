@@ -13,6 +13,7 @@ import ConsoleViewport from './components/console/ConsoleViewport'
 import { noticeState } from './lib/consoleNotices'
 import { readConsoleStartSeen, writeConsoleStartSeen } from './components/console/ConsoleStartScreen'
 import { ConsoleLoader, readConsoleLoaderSeen, writeConsoleLoaderSeen } from './components/console/ConsoleLoader'
+import { ConsoleSoundProvider } from './components/console/ConsoleSound'
 import { useAppearanceDocument, useAppearancePreferences } from './components/console/appearance'
 import { supabase } from './lib/supabaseClient'
 import Shell from './components/Shell'
@@ -266,19 +267,21 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <DataProvider>
-          <EntryGate>
-            {entryLoading => (
-              <BudgetProvider>
-                <AppFrame
-                  entryLoading={entryLoading}
-                  theme={theme} setTheme={setTheme}
-                  dark={dark} setDark={setDark}
-                  motionOn={motionOn} setMotionOn={setMotionOn}
-                  toast={toast} fireToast={fireToast} quiet={quiet}
-                />
-              </BudgetProvider>
-            )}
-          </EntryGate>
+          <ConsoleSoundProvider>
+            <EntryGate>
+              {entryLoading => (
+                <BudgetProvider>
+                  <AppFrame
+                    entryLoading={entryLoading}
+                    theme={theme} setTheme={setTheme}
+                    dark={dark} setDark={setDark}
+                    motionOn={motionOn} setMotionOn={setMotionOn}
+                    toast={toast} fireToast={fireToast} quiet={quiet}
+                  />
+                </BudgetProvider>
+              )}
+            </EntryGate>
+          </ConsoleSoundProvider>
         </DataProvider>
       </AuthProvider>
     </BrowserRouter>

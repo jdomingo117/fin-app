@@ -1,8 +1,9 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type SyntheticEvent } from 'react'
 import { Chip, Select, Switch } from '../Controls'
 import { useView } from '../../router'
 import { ConsoleModule } from './ConsoleHub'
-import { SoundEngine, type ConsoleCue } from './SoundEngine'
+import { type ConsoleCue } from './SoundEngine'
+import { useConsoleSound } from './ConsoleSound'
 import { effectsTiers, useDefaultEffectsTier, type EffectsTier } from './effectsTier'
 import { useSystemReducedMotion } from './systemMotion'
 import { usePlanning } from '../../hooks/usePlanning'
@@ -47,10 +48,15 @@ function readPreferences(): Preferences {
   }
 }
 
-function useConsoleControls(visible: boolean) {
+/**
+ * Console sound and preferences for one surface: sign-in, the loader or the signed-in Console.
+ * Each surface registers with the shared engine while mounted. Ambient music belongs to
+ * Console Home, so sign-in and the loader pass `music: false`.
+ */
+export function useConsoleControls(visible: boolean, { music = true }: { music?: boolean } = {}) {
   const [preferences, setPreferences] = useState(readPreferences)
   const latest = useRef(preferences)
-  const [engine] = useState(() => new SoundEngine())
+  const { engine, register } = useConsoleSound()
   const defaultTier = useDefaultEffectsTier()
   const effectsTier = preferences.effectsTier ?? defaultTier
   const systemReduced = useSystemReducedMotion()
@@ -59,15 +65,16 @@ function useConsoleControls(visible: boolean) {
   const apply = useCallback((next: Preferences) => {
     engine.setConfig({
       enabled: next.sound && (!systemReduced || next.reducedSound), muted: next.muted,
-      music: next.music, volume: next.volume / 100, visible,
+      music: music && next.music, volume: next.volume / 100, visible,
     })
-  }, [engine, systemReduced, visible])
+  }, [engine, systemReduced, visible, music])
 
+  useLayoutEffect(register, [register])
   useLayoutEffect(() => apply(latest.current), [apply])
-  useLayoutEffect(() => () => engine.dispose(), [engine])
 
   const unlock = useCallback(() => { void engine.unlockFromGesture() }, [engine])
   const play = useCallback((cue: ConsoleCue, position?: number) => engine.play(cue, position), [engine])
+  const playWhenUnlocked = useCallback((cue: ConsoleCue) => engine.playWhenUnlocked(cue), [engine])
   const playFromGesture = useCallback((cue: ConsoleCue) => {
     if (!navigator.userActivation.isActive) return engine.play(cue)
     void engine.unlockFromGesture().then(ready => { if (ready) engine.play(cue) })
@@ -105,10 +112,43 @@ function useConsoleControls(visible: boolean) {
     if (!muted) playFromGesture('toggleOn')
   }
 
-  return { preferences, defaultTier, effectsTier, soundAllowed, unlock, play, playFromGesture, toggle, setSound, toggleTopbarSound, update }
+  return { preferences, defaultTier, effectsTier, soundAllowed, unlock, play, playWhenUnlocked, playFromGesture, toggle, setSound, toggleTopbarSound, update }
 }
 
-const ConsoleContext = createContext<ReturnType<typeof useConsoleControls> | null>(null)
+export type ConsoleControls = ReturnType<typeof useConsoleControls>
+
+/** Root handlers for a sound surface. A trusted gesture unlocks audio, and a mouse entering a control plays the hover cue. */
+export function consoleSoundEvents({ unlock, play }: Pick<ConsoleControls, 'unlock' | 'play'>) {
+  return {
+    onClickCapture: (event: SyntheticEvent) => { if (event.isTrusted && navigator.userActivation.isActive) unlock() },
+    onKeyDownCapture: (event: KeyboardEvent) => {
+      if (event.isTrusted && navigator.userActivation.isActive && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey) unlock()
+    },
+    onPointerOver: (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return
+      // Home tiles play their own move cue.
+      const control = event.target.closest('button:not(:disabled), a[href], summary')
+      if (!control || control.classList.contains('console-section')) return
+      if (event.relatedTarget instanceof Node && control.contains(event.relatedTarget)) return
+      play('hover')
+    },
+  }
+}
+
+/** The top-bar speaker. It enables sound when it is off, and otherwise mutes and unmutes it. */
+export function ConsoleSoundButton({ audio }: { audio: ConsoleControls }) {
+  const on = audio.soundAllowed && !audio.preferences.muted
+  return <button type="button" className="console-utility console-sound"
+    aria-label={!audio.soundAllowed ? 'Enable Console sound' : audio.preferences.muted ? 'Unmute Console sound' : 'Mute Console sound'}
+    onClick={audio.toggleTopbarSound}>
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+      {on ? <path d="M15 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12" /> : <path d="m16 10 5 5m0-5-5 5" />}
+    </svg>
+  </button>
+}
+
+const ConsoleContext = createContext<ConsoleControls | null>(null)
 
 export function ConsolePreferencesProvider({ children, visible }: { children: ReactNode; visible: boolean }) {
   const state = useConsoleControls(visible)

@@ -1,4 +1,5 @@
 export type ConsoleCue = 'move' | 'hover' | 'select' | 'back' | 'tab' | 'open' | 'close' | 'toggleOn' | 'toggleOff' | 'start'
+  | 'error' | 'loaderIntro' | 'loaderBurst' | 'intro'
 
 const silence = .0001
 const reverb = { duration: 2.8, decay: 2.6, send: .32 }
@@ -111,6 +112,17 @@ export class SoundEngine {
     }
   }
 
+  /** Plays once a pending gesture unlock settles. With no running or unlocking context, nothing plays. */
+  playWhenUnlocked(cue: ConsoleCue) {
+    if (this.unlock) void this.unlock.then(ready => { if (ready) this.play(cue) })
+    else this.play(cue)
+  }
+
+  /** Cuts every voice and the music. The next surface to apply its config enables sound again. */
+  silence() {
+    this.setConfig({ ...this.config, enabled: false })
+  }
+
   private applyVolume() {
     const { ac, master } = this
     if (!ac || !master) return
@@ -169,6 +181,27 @@ export class SoundEngine {
       case 'start':
         this.startup(bus, t)
         break
+      case 'error':
+        this.tone(bus, 466.16, t, .16, .07, .004, 'triangle')
+        this.tone(bus, 349.23, t + .11, .24, .06, .004, 'triangle')
+        break
+      // Follows console-loader.css: the bars fly in, the ring draws from .6s and the shine sweeps at 1.5s.
+      case 'loaderIntro':
+        this.noise(bus, t, .65, 280, 2600, .05, 1.1, .7)
+        this.bell(bus, 988, t + .6, .9, .05)
+        this.bell(bus, 1318.5, t + 1, 1, .045)
+        this.tone(bus, 4186, t + 1.5, .04, .022, .001)
+        break
+      case 'loaderBurst':
+        this.noise(bus, t, .45, 3200, 600, .08, 1, .12)
+        for (const [i, hz] of [880, 1318.5, 1760].entries()) this.bell(bus, hz, t + i * .03, .8 - i * .05, .07 - i * .01)
+        this.tone(bus, 110, t, .35, .12, .004)
+        break
+      // Sits under the 2.2s wordmark settle and stays well below the Start chord.
+      case 'intro':
+        this.noise(bus, t, 2, 400, 1600, .025, 1.4, .6)
+        this.bell(bus, 587.33, t + 1.4, 1.6, .03)
+        break
     }
   }
 
@@ -207,18 +240,20 @@ export class SoundEngine {
     this.tone(bus, hz * 5.4, when, duration * .18, amplitude * .12, .001)
   }
 
-  private noise(bus: GainNode, when: number, duration: number, from: number, to: number, amplitude: number, q: number) {
+  private noise(bus: GainNode, when: number, duration: number, from: number, to: number, amplitude: number, q: number, attack = .35) {
     const ac = bus.context
     if (!this.noiseBuffer) return
     const source = ac.createBufferSource()
     const filter = ac.createBiquadFilter()
     const gain = ac.createGain()
     source.buffer = this.noiseBuffer
+    // The buffer is .45s long. Looping lets a longer swell run on.
+    source.loop = true
     filter.type = 'bandpass'
     filter.Q.value = q
     filter.frequency.setValueAtTime(from, when)
     filter.frequency.exponentialRampToValueAtTime(to, when + duration)
-    this.envelope(gain.gain, when, duration, amplitude, duration * .35)
+    this.envelope(gain.gain, when, duration, amplitude, duration * attack)
     source.connect(filter).connect(gain).connect(bus)
     this.voice(bus, source, when + duration, [filter, gain], when)
   }

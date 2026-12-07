@@ -1,3 +1,4 @@
+import { ConsoleEmpty, ConsoleMeter } from './ConsoleParts'
 import type { BudgetHomeCards, ExpenseCategoryShare } from '../../lib/consoleHome'
 import { billWhen, type PlanBills, type PlanGoals, type PlanReadState } from '../../lib/consolePlan'
 import type { Series } from '../../lib/recurring'
@@ -23,9 +24,9 @@ const budgetMessages: Record<Exclude<BudgetHomeCards['state'], 'cards'>, string>
 export function BudgetCategoryCards({ budget, redacted, onOpen }: { budget: BudgetHomeCards; redacted: boolean; onOpen: () => void }) {
   return <div className="console-activity console-home-activity">
     <h2>Category limits</h2>
-    {budget.state !== 'cards' ? <p className="console-empty console-activity-placeholder" data-budget-home-state={budget.state}>
+    {budget.state !== 'cards' ? <ConsoleEmpty as="p" className="console-activity-placeholder" data-budget-home-state={budget.state}>
       {budgetMessages[budget.state]}
-    </p> : <>
+    </ConsoleEmpty> : <>
       <FocusRow label="Budget category cards" className="console-activity-row">
         {budget.cards.map(card => {
           const { planned, spent } = card
@@ -40,9 +41,7 @@ export function BudgetCategoryCards({ budget, redacted, onOpen }: { budget: Budg
               ? <strong className="tabular-nums">{consoleMoney(spent.cents)}</strong>
               : <strong className="console-card-unavailable">Unavailable</strong>}
             <span className={`console-card-category${redacted ? '' : ' tabular-nums'}`}>{redacted ? 'Allocation hidden' : detail}</span>
-            {!redacted && card.progress !== undefined && <span className="console-card-meter" aria-hidden="true">
-              <span style={{ inlineSize: `${card.progress}%` }} />
-            </span>}
+            {card.progress !== undefined && <ConsoleMeter percent={card.progress} variant="card" redacted={redacted} />}
           </GlassSurface>
         })}
       </FocusRow>
@@ -65,8 +64,8 @@ export function ExpenseCategoriesCard({ categories, redacted, onOpen }: { catego
         return <span key={category.category} className="console-category-share" data-expense-category={category.category}
           data-expense-category-cents={redacted ? undefined : category.cents}>
           <span className="console-category-name">{category.name}</span>
-          <span className="console-category-figure tabular-nums">{redacted ? 'Hidden' : consoleMoney(category.cents)} · {percent}%</span>
-          <span className="console-card-meter" aria-hidden="true"><span style={{ inlineSize: `${Math.min(100, percent)}%` }} /></span>
+          <span className="console-category-figure tabular-nums">{redacted ? 'Hidden' : `${consoleMoney(category.cents)} · ${percent}%`}</span>
+          <ConsoleMeter percent={percent} variant="card" redacted={redacted} />
         </span>
       })}
     </span>
@@ -103,11 +102,11 @@ export function GoalHomeCards({ state, goals, redacted, onOpen }: {
   const cards = active.slice(0, 4)
   return <div className="console-activity console-home-activity">
     <h2>Active goals</h2>
-    {state !== 'ready' || !goals ? <p className="console-empty console-activity-placeholder" data-plan-home-state={state}>
+    {state !== 'ready' || !goals ? <ConsoleEmpty as="p" className="console-activity-placeholder" data-plan-home-state={state}>
       {planMessages.goals[state === 'ready' ? 'loading' : state]}
-    </p> : !cards.length ? <p className="console-empty console-activity-placeholder" data-plan-home-state="empty">
+    </ConsoleEmpty> : !cards.length ? <ConsoleEmpty as="p" className="console-activity-placeholder" data-plan-home-state="empty">
       {goals.inactive.length ? 'No active goals. Paused and archived goals are in Goals.' : 'No goals yet. Open Goals to set one.'}
-    </p> : <>
+    </ConsoleEmpty> : <>
       <FocusRow label="Goal cards" className="console-activity-row">
         {cards.map(goal => {
           const progress = goal.progress
@@ -121,9 +120,7 @@ export function GoalHomeCards({ state, goals, redacted, onOpen }: {
               ? <strong className="tabular-nums">{consoleMoney(progress.valueCents)}</strong>
               : <strong className="console-card-unavailable">Unavailable</strong>}
             <span className={`console-card-category${redacted ? '' : ' tabular-nums'}`}>{redacted ? 'Target hidden' : detail}</span>
-            {!redacted && progress && <span className="console-card-meter" aria-hidden="true">
-              <span style={{ inlineSize: `${progress.percent}%` }} />
-            </span>}
+            {progress && <ConsoleMeter percent={progress.percent} variant="card" redacted={redacted} />}
           </GlassSurface>
         })}
       </FocusRow>
@@ -143,11 +140,11 @@ export function BillHomeCards({ state, bills, today, redacted, onOpen }: {
   const cards = bills?.upcoming.slice(0, 4) ?? []
   return <div className="console-activity console-home-activity">
     <h2>Coming up</h2>
-    {state !== 'ready' || !bills ? <p className="console-empty console-activity-placeholder" data-plan-home-state={state}>
+    {state !== 'ready' || !bills ? <ConsoleEmpty as="p" className="console-activity-placeholder" data-plan-home-state={state}>
       {planMessages.bills[state === 'ready' ? 'loading' : state]}
-    </p> : !cards.length ? <p className="console-empty console-activity-placeholder" data-plan-home-state="empty">
+    </ConsoleEmpty> : !cards.length ? <ConsoleEmpty as="p" className="console-activity-placeholder" data-plan-home-state="empty">
       No recurring bills detected yet.
-    </p> : <>
+    </ConsoleEmpty> : <>
       <FocusRow label="Bill cards" className="console-activity-row">
         {cards.map(series => <GlassSurface as="button" material="activity" key={series.id} className="console-activity-card"
           data-console-row-item data-bill-home-card={series.id} onClick={onOpen}>

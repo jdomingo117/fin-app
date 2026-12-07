@@ -1,3 +1,4 @@
+import { ConsoleEmpty } from './ConsoleParts'
 import { motion } from 'framer-motion'
 import type { Account, Txn } from '../../data'
 import { ConsoleFigureStrip, ConsoleHeadline, ConsoleHeroArt, consoleMoney, type ConsoleArt, type ConsoleFigure } from './ConsoleHub'
@@ -93,7 +94,7 @@ export default function ConsoleHome({
                 <strong className="tabular-nums" data-sign={account.balance < 0 ? 'negative' : undefined}>{consoleMoney(account.balance)}</strong>}
               <span className="console-card-title">{account.name}</span>
             </GlassSurface>)}
-          </FocusRow> : <p className="console-empty console-activity-placeholder">No accounts to show.</p>}
+          </FocusRow> : <ConsoleEmpty as="p" className="console-activity-placeholder">No accounts to show.</ConsoleEmpty>}
         </div>}
         {(section.id === 'dashboard' || isFlow) ? <div className="console-activity console-home-activity">
           <h2>{isFlow ? 'Activity in this period' : 'Recent activity'}</h2>
@@ -119,12 +120,12 @@ export default function ConsoleHome({
                 </GlassSurface>
               )
             })}
-          </FocusRow> : <div className="console-empty console-activity-placeholder">
+          </FocusRow> : <ConsoleEmpty className="console-activity-placeholder">
             <ReportStatus report={activityReport} label="Recent activity" />
             {!activityReport.pending && !activityReport.error && <p>
               {isFlow ? 'No matching transactions in the recent preview.' : 'No recent transactions yet.'}
             </p>}
-          </div>}
+          </ConsoleEmpty>}
           {categories && !cards?.length && !activityReport.pending && !activityReport.error && <p className="console-asof">
             No matching transactions in the recent preview.
           </p>}

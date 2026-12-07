@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react'
 import ReportStatus from '../../components/ReportStatus'
+import { ConsoleButton } from '../../components/console/ConsoleControls'
+import { ConsoleEmpty, ConsoleMeter, ConsoleStat } from '../../components/console/ConsoleParts'
 import { ConsoleModule, consoleMoney } from '../../components/console/ConsoleHub'
 import { categoryDisplayName } from '../../data'
 import type { cashFlow } from '../../lib/reports'
@@ -28,15 +30,15 @@ export function OverviewSpending({ current, prior, windows, budgetUsed, redacted
   const explore = (category?: string) => go('expenses', { state: { source: 'dashboard-insight', ...(category ? { category } : {}), from, to } })
   const review = () => go('ledger', { state: { source: 'dashboard-insight', review: 'needs-review' } })
   return <ConsoleModule title="Spending insights" kind="flat" order={2}
-    tools={spending && !redacted && <button type="button" className="console-overview-link" onClick={() => explore()}>View all spending →</button>}>
+    tools={spending && !redacted && <ConsoleButton variant="link" onClick={() => explore()}>View all spending →</ConsoleButton>}>
     <p className="console-overview-sub">{monthName(from)} so far, against 1 to {dayMonth(windows.prior.to)}</p>
     <ReportStatus report={current} label="Spending insights" />
     <ReportStatus report={prior} label="Last month’s spending" />
     {comparison && (redacted ? <p className="console-overview-note">Spending insight amounts are hidden.</p> : !spending
-      ? <div className="console-overview-empty" data-console-empty-state>
+      ? <ConsoleEmpty>
         <p>Spending insights appear once this month has settled outflows.</p>
-        <button type="button" className="console-overview-link" onClick={review}>Review transactions</button>
-      </div>
+        <ConsoleButton variant="link" onClick={review}>Review transactions</ConsoleButton>
+      </ConsoleEmpty>
       : <Insights comparison={comparison} windows={windows} budgetUsed={budgetUsed} explore={explore} review={review} />)}
   </ConsoleModule>
 }
@@ -74,8 +76,7 @@ function Insights({ comparison, windows, budgetUsed, explore, review }: {
     <div className="console-spending-split">
       <div className="console-spending-summary">
         <div>
-          <p className="console-overview-label">Spent in {monthName(windows.current.from)}</p>
-          <p className="console-spending-figure tabular-nums">{money(spent)}</p>
+          <ConsoleStat label={`Spent in ${monthName(windows.current.from)}`}>{money(spent)}</ConsoleStat>
           <p className="console-spending-change" data-tone={changePct ? tone(changePct) : undefined}>
             {changePct === null ? `Nothing spent in the same days of ${priorMonth}`
               : changePct === 0 ? `Level with the same days in ${priorMonth} (${money(priorSpent)})`
@@ -86,20 +87,17 @@ function Insights({ comparison, windows, budgetUsed, explore, review }: {
           <div><dt>Daily average</dt><dd className="tabular-nums">{money(comparison.dailyAverage)}</dd></div>
           {budgetUsed !== undefined && <div><dt>Everyday budget used</dt><dd className="tabular-nums">{budgetUsed}%</dd></div>}
         </dl>
-        {budgetUsed !== undefined && <span aria-hidden="true" className="console-overview-meter">
-          <i style={{ inlineSize: `${Math.min(100, budgetUsed)}%` }} /></span>}
-        {reviewCount > 0 && <button type="button" className="console-overview-link" onClick={review}>
-          {reviewCount} {reviewCount === 1 ? 'transaction needs' : 'transactions need'} review →</button>}
+        {budgetUsed !== undefined && <ConsoleMeter percent={budgetUsed} />}
+        {reviewCount > 0 && <ConsoleButton variant="link" onClick={review}>
+          {reviewCount} {reviewCount === 1 ? 'transaction needs' : 'transactions need'} review →</ConsoleButton>}
       </div>
       <div className="console-spending-categories">
         <p className="console-spending-legend" aria-hidden="true"><span data-key="current">This month</span><span data-key="prior">Same days last month</span></p>
         <ul aria-label="Categories this month">
           {shown.map((row, i) => <li key={row.category} style={{ '--row': i } as CSSProperties}>
             <span className="console-spending-name" data-console-record-label>{categoryDisplayName(row.category)}</span>
-            <span aria-hidden="true" className="console-spending-track">
-              <i style={{ inlineSize: `${row.current / scale * 100}%` }} />
-              {row.prior > 0 && <u style={{ insetInlineStart: `${row.prior / scale * 100}%` }} />}
-            </span>
+            <ConsoleMeter variant="comparison" percent={row.current / scale * 100}
+              comparison={row.prior > 0 ? row.prior / scale * 100 : undefined} />
             <span className="tabular-nums">{money(row.current)}</span>
             <span className="console-spending-delta tabular-nums" data-tone={tone(row.delta)}>
               {row.delta ? consoleMoney(row.delta, true, true) : 'Same'}
@@ -118,9 +116,9 @@ function Insights({ comparison, windows, budgetUsed, explore, review }: {
 function InsightCard({ kind, headline, detail, hue, onClick }: {
   kind: string; headline: string; detail: string; hue: number; onClick: () => void
 }) {
-  return <button type="button" className="console-insight-card" style={{ '--insight-hue': hue } as CSSProperties} onClick={onClick}>
+  return <ConsoleButton variant="plain" className="console-insight-card" style={{ '--insight-hue': hue } as CSSProperties} onClick={onClick}>
     <span>{kind}</span>
     <strong>{headline}</strong>
     <span>{detail}</span>
-  </button>
+  </ConsoleButton>
 }

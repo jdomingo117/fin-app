@@ -136,7 +136,7 @@ test('Budget Home stays cold without a Budget read, then shows four category lim
   await expect(cards.nth(2)).toContainText('Transport$62.00of $250.00 · 24%')
   await expect(cards.nth(3)).toContainText('$120.00of $150.00 · 80%')
   await expect(home(page).getByText('Showing 4 of 5 categories, in Budget’s order.')).toBeVisible()
-  expect(await cards.nth(0).locator('.console-card-meter > span').evaluate(node => node.style.inlineSize)).toBe('69%')
+  expect(await cards.nth(0).locator('[data-meter="card"] > i').evaluate(node => node.style.inlineSize)).toBe('69%')
   await scan(page, home(page), 'budget-home-cards')
 
   await cards.nth(1).click()
@@ -152,7 +152,7 @@ test('Budget Home shows missing usage and a pool-only plan without a zero', asyn
   await expect(card).toHaveCount(1)
   await expect(card).toContainText('GroceriesUnavailable')
   await expect(card).not.toContainText('$0.00')
-  await expect(card.locator('.console-card-meter')).toHaveCount(0)
+  await expect(card.locator('[data-meter="card"]')).toHaveCount(0)
 })
 
 test('Budget Home explains a plan without category limits', async ({ page }) => {
@@ -215,7 +215,7 @@ test('Overview ring tracks a chosen goal and the trend stays the default', async
   await tile(page, 'Overview').focus()
   await page.keyboard.press('Enter')
   await page.waitForURL('**/dashboard?hub=overview')
-  await expect(page.locator('.console-route-layer:not([inert]) .console-networth-line')).toHaveCount(1)
+  await expect(page.locator('.console-route-layer:not([inert]) .console-plot-line')).toHaveCount(1)
   await back(page).click()
   await page.waitForURL(dashboard)
 
@@ -255,7 +255,7 @@ test('Redaction hides the new card amounts, bars and goal progress', async ({ pa
   const cards = home(page).getByRole('group', { name: 'Budget category cards' })
   await expect(cards.getByRole('button')).toHaveCount(4)
   await expect(cards).not.toContainText(/\$[\d,]+/)
-  await expect(cards.locator('.console-card-meter')).toHaveCount(0)
+  await expect(cards.locator('[data-meter="card"]')).toHaveCount(0)
   await scan(page, home(page), 'budget-home-redacted')
 })
 

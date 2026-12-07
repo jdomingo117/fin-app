@@ -1,3 +1,4 @@
+import './icon-chip.css'
 import type { CSSProperties } from 'react'
 import { UNCATEGORIZED, type Account, type Txn } from '../../data'
 

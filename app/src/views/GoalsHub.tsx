@@ -1,3 +1,4 @@
+import { ConsoleEmpty, ConsoleMeter } from '../components/console/ConsoleParts'
 import { useState } from 'react'
 import { Navigate, useOutletContext } from 'react-router-dom'
 import ConsoleHub, { ConsoleModule, consoleMoney, type ConsoleArt, type ConsoleFigure } from '../components/console/ConsoleHub'
@@ -80,17 +81,17 @@ export default function GoalsHub() {
         Goal saved. <button type="button" className="console-plan-link" disabled={undoing} onClick={undo}>{undoing ? 'Undoing…' : 'Undo'}</button>
       </p>}
       {undoError && <p className="console-plan-status" role="alert">{undoError}</p>}
-      {!goals ? <ConsoleModule title="Active goals" kind="flat"><div className="console-plan-empty"><ReportStatus report={planning} label="Goals" /></div></ConsoleModule>
+      {!goals ? <ConsoleModule title="Active goals" kind="flat"><ConsoleEmpty><ReportStatus report={planning} label="Goals" /></ConsoleEmpty></ConsoleModule>
         : <FocusRow label="Goal modules" className="console-module-grid">
           <ConsoleModule title="Active goals" tools={<button type="button" className="console-plan-action" data-dialog-focus-fallback onClick={() => open(null)}>New goal</button>}>
             {goals.active.length ? <GoalList goals={goals.active} redacted={redacted} onEdit={open} />
-              : <p className="console-plan-empty">{goals.inactive.length ? 'No active goals. Resume a paused goal or set a new one.'
-                : 'No goals yet. A goal sets a target for cash or net worth across the accounts you choose.'}</p>}
+              : <ConsoleEmpty as="p">{goals.inactive.length ? 'No active goals. Resume a paused goal or set a new one.'
+                : 'No goals yet. A goal sets a target for cash or net worth across the accounts you choose.'}</ConsoleEmpty>}
           </ConsoleModule>
           <div className="console-module-companions">
             <ConsoleModule title="Paused and archived" order={1}>
               {goals.inactive.length ? <GoalList goals={goals.inactive} redacted={redacted} onEdit={open} />
-                : <p className="console-plan-empty">None.</p>}
+                : <ConsoleEmpty as="p">None.</ConsoleEmpty>}
             </ConsoleModule>
             <ConsoleModule title="Projections" order={2}>
               <p className="console-plan-note">Scenarios, planned events and the forecast for each goal are in Strategic projections.</p>
@@ -125,7 +126,7 @@ function GoalList({ goals, redacted, onEdit }: { goals: GoalView[]; redacted: bo
           {redacted ? 'Amounts hidden' : !progress ? `Progress unavailable · target ${consoleMoney(goal.targetCents)}`
             : `${consoleMoney(progress.valueCents)} of ${consoleMoney(goal.targetCents)} · ${goal.reached ? 'target reached' : `${progress.percent}%`}`}
         </p>
-        {!redacted && progress && <span className="console-card-meter" aria-hidden="true"><span style={{ inlineSize: `${progress.percent}%` }} /></span>}
+        {progress && <ConsoleMeter percent={progress.percent} variant="card" redacted={redacted} />}
       </li>
     })}
   </ul>

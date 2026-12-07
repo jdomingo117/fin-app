@@ -151,6 +151,7 @@ describe('netWorthAxis', () => {
     expect(axis.min).toBe(0)
     expect(axis.max).toBeGreaterThanOrEqual(18_432_000)
     expect(axis.ticks[0]).toBe(0)
+    expect(new Set(axis.ticks.slice(1).map((tick, i) => tick - axis.ticks[i])).size).toBe(1)
   })
 
   it('fits the line to the values on round steps', () => {

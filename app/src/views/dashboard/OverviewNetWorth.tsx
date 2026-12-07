@@ -74,7 +74,7 @@ function NetWorthPlot({ points, mode }: { points: MonthValue[]; mode: NetWorthMo
 
   function step(next: number, cue: 'move' | 'hover') {
     const clamped = Math.max(0, Math.min(n - 1, next))
-    if (clamped === index && active !== null) return
+    if (clamped === index) return
     setActive(clamped)
     audio?.play(cue, clamped)
   }

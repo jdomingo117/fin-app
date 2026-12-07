@@ -1,5 +1,4 @@
 import type { Account } from '../data'
-import { consoleAxis } from './consoleAxis'
 
 /* Console Overview derivations. Money is integer cents, and a positive amount
  * is an inflow. Each function reads data a Dashboard report or the account
@@ -188,21 +187,18 @@ function niceStep(raw: number) {
 }
 
 /**
- * The net-worth value axis. Bars start at zero so their lengths compare. The
- * line uses a round step around its own range so a small change stays legible,
- * and never crosses zero unless the values do.
+ * The net-worth value axis, on evenly spaced round ticks. Bars start at zero so
+ * their lengths compare. The line pads its own range so a small change stays
+ * legible, and never crosses zero unless the values do.
  */
 export function netWorthAxis(values: readonly number[], mode: NetWorthMode): NetWorthAxis {
   const low = Math.min(...values)
   const high = Math.max(...values)
-  if (mode === 'bar') {
-    const { min, max, ticks } = consoleAxis(Math.min(0, low), Math.max(0, high), 5)
-    return { min, max, ticks: [...ticks].sort((a, b) => a - b) }
-  }
   const span = high - low || Math.max(Math.abs(high) / 10, 10_000)
-  const step = niceStep(span * 1.3 / 4)
-  let min = Math.floor((low - span * .15) / step) * step
-  const max = Math.ceil((high + span * .15) / step) * step
+  const bar = mode === 'bar'
+  const step = bar ? niceStep((Math.max(0, high) - Math.min(0, low) || 10_000) / 4) : niceStep(span * 1.3 / 4)
+  let min = Math.floor((bar ? Math.min(0, low) : low - span * .15) / step) * step
+  const max = Math.ceil((bar ? Math.max(0, high) : high + span * .15) / step) * step
   if (low >= 0 && min < 0) min = 0
   const ticks: number[] = []
   for (let tick = min; tick <= max; tick += step) ticks.push(tick)

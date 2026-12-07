@@ -183,19 +183,14 @@ The owner confirmed every recommendation below on 7 December 2026. Each answer i
 
 ## Latest handoff
 
-- **Date:** 7 December 2026.
-- **State:** plan confirmed with D1 to D12 as recommended. No application code changed for this plan yet.
-- **Branches:**
-  - `console-overview-revamp` (PR #21): merged into `main` as `97397f6` on 7 December 2026.
-  - `console-v2-plan` (local, not pushed, on `97397f6`): the prototype v2 export, this plan, the confirmation and the merge records. Phase 1 continues on it.
-- **Owner decisions so far:** D1 to D12 as recommended (memory `console-v2-plan-decisions`). For the Overview, see memory `overview-revamp-decisions` and PR #21. The Overview keeps the shared hero header (the compact header was built and removed). Spending comparisons use the same days last month. Allocation groups are Everyday, Savings and Investments.
-- **Next step:** Phase 1, shared Console foundation, on `console-v2-plan`. Phase 0 is done.
-- **Gotchas:**
-  - The owner's dev server runs on 5300. Fixture specs use 5320 (`halcyon-console-e2e`). The browser pane may be signed in to real data on 5320; look, never write.
-  - Fixture runs need `VITE_SUPABASE_URL=http://127.0.0.1:54321`, `VITE_SUPABASE_ANON_KEY=fictional-console-ci-key`, `VITE_BUDGET_V1_ENABLED=true` (see `.github/workflows/console-browser.yml`).
-  - The current capture script lives in the session scratchpad and will be lost. Phase 1 moves it into the repo.
-  - WebKit in CI sometimes fails `page.goto` with "WebKit encountered an internal error". Re-run before debugging if the same test passes locally.
-  - The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner. Don't commit it.
+- **Date:** 8 December 2026.
+- **Branch:** `console-v2-plan`, local, based on `97397f6` (PR #21). The [Console browser run on that merge](https://github.com/jdomingo117/fin-app/actions/runs/47822575017) passed.
+- **State:** Phase 1 code and fixture captures are in place. The first three checkpoints are `7297b9b` (parts), `35c8086` (Overview migration) and `4a9bebe` (material and title token). The capture checkpoint includes this handoff. See [before and after images](captures/console-v2-phase-1/README.md).
+- **Evidence:** Desktop and Phone passed the Overview keyboard, axe and Expenses reconciliation checks. The Overview test also passed in WebKit. The Desktop rendered audit and axe passed at all five widths. The 12-route fixture capture sweep passed. Overview redaction hid amounts, chart labels and geometry. Income and Expenses still expose chart geometry and blurred figures with redaction enabled in the baseline and in Phase 1.
+- **Next step:** Finish the fixture regression checks, then inspect the real-data preview on port 5320 after the owner signs in. Use it read-only. The owner's dev server on 5300 is separate. Push and open the Phase 1 PR, then enable Auto-fix, once the shared gate passes.
+- **Open questions:** The browser pane is waiting for owner sign-in. If the redaction gate applies to the legacy charts on every hub in this phase, confirm whether their fixes should move up from the later page phases. Phase 2 awaits separate implementation.
+- **Owner decisions:** D1 to D12 are confirmed. The Overview keeps its hero and compares the same days last month. Allocation groups are Everyday, Savings and Investments.
+- **Fixture setup:** Set `VITE_SUPABASE_URL=http://127.0.0.1:54321`, `VITE_SUPABASE_ANON_KEY=fictional-console-ci-key` and `VITE_BUDGET_V1_ENABLED=true` for the Vite fixture server on 5320. The fixture intercepts Supabase requests. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
 
 ## Fresh-session resume prompt
 

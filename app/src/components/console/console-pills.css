@@ -1,4 +1,3 @@
-/* Pill segmented control. The pressed pill is filled white by the shared chip rule. */
 .console-pills {
   display: inline-flex;
   gap: 4px;

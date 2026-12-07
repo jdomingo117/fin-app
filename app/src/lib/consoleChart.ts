@@ -51,7 +51,7 @@ function niceStep(raw: number) {
 /**
  * The chart value axis, on evenly spaced round ticks. Bars start at zero so
  * their lengths compare. The line pads its own range so a small change stays
- * legible, and never crosses zero unless the values do.
+ * legible and keeps nonnegative series at or above zero.
  */
 export function chartAxis(values: readonly number[], mode: ChartMode): ChartAxis {
   if (!values.length) return { min: 0, max: 0, ticks: [] }

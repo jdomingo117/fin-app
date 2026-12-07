@@ -625,20 +625,27 @@ implemented but the remaining M6 verification gates are still open.
   data Home already holds: the Budget session's loaded workspace (Home never starts a Budget read),
   the Home cash-flow report's category facets (the same totals the Expenses hub uses) and the planning
   goal chosen as the local `overviewGoal` Console preference. [Phase 6A](docs/design/console-phase-6a-review.md).
-  `ConsoleOverviewHub.tsx` composes the Overview from Console-only modules in `src/views/dashboard/`:
-  `OverviewNetWorth.tsx` (hand-built SVG, Line/Bar and 6M/12M pills, a readout and slider that follow
-  the pointer and arrow keys, a monotone curve), `OverviewAllocation.tsx` (ring by account group with
-  liabilities and net worth underneath), `OverviewSpending.tsx` (month so far against the same days
-  last month, from two `cash_flow_report` reads) and `OverviewLists.tsx` (recent activity rows that open
-  the transaction drawer, and holdings with their share of gross assets), styled by `console-overview.css`.
-  `src/lib/overview.ts` holds their pure derivations: the month windows, hero figures (liabilities are net
-  worth less cash and investments; this month is the latest `net_worth_monthly` row less the one before),
-  allocation groups, the spending comparison, the curve and the value axis. `ConsolePills.tsx` and
-  `IconChip.tsx` are the pill control and the category or account-type chip. The other reads come from
-  the viewport's warm `DashboardReports.tsx` cache.
-  `ConsoleHub.tsx` provides the shared-entry hero, sticky compact header and modules for
-  Income, Overview, Accounts, Expenses, Goals and Bills. A figure can carry a placeholder instead of an amount. The hero clips at the dock edge during collapse. The analysis hubs use their existing reports and keep a single filter instance below the hero on phones. The Phase 2 foundation shares appearance preferences, CSS/Framer Motion
-  presets, `FocusRing`, `FocusRow` and `GlassSurface` across those views.
+  `ConsoleOverviewHub.tsx` composes the Overview modules in `src/views/dashboard/`.
+  `OverviewNetWorth.tsx` owns the Line/Bar and 6M/12M choices. `OverviewAllocation.tsx` shows
+  the asset groups, liabilities and net worth. `OverviewSpending.tsx` compares the month so far
+  with the same days last month using two `cash_flow_report` reads. `OverviewLists.tsx` shows
+  holdings and recent activity; the transaction drawer returns focus to the activity row.
+  `lib/overview.ts` owns the date windows, hero figures, allocation groups and spending
+  comparison. The viewport's `DashboardReports.tsx` cache supplies the other reads.
+  `ConsoleParts.tsx` provides rows, stats, meters, empty states and signed amounts.
+  `ConsoleControls.tsx` provides Console selects, switches, buttons and links. `ConsolePills.tsx`
+  provides segmented pills. `IconChip.tsx` has looks for transactions, account types, goals,
+  bills and Budget categories. `ConsoleCharts.tsx` plots one series of labelled integer cents,
+  with pointer and keyboard scrub, a values table and redaction. `lib/consoleChart.ts` owns its
+  monotone curve and money axis.
+  `ConsoleHub.tsx` provides the shared-entry hero, sticky compact header and module structure for
+  Income, Overview, Accounts, Expenses, Goals and Bills. A figure can carry a placeholder.
+  The hero clips at the dock edge during collapse. The analysis hubs keep a single filter instance
+  below the hero on phones. `GlassSurface.tsx` and `glass-surface.css` share the v2 glass across
+  analysis and workflow hubs, with a flat fill in Balanced and Reduced. `console-tokens.css` owns
+  the 300-weight, 20px module title. The shared focus behaviours remain in `FocusRing` and `FocusRow`.
+  `e2e/console-capture.spec.ts` uses the fictional fixture to capture a route at five widths and
+  with balances hidden. See [Phase 1 captures](docs/design/captures/console-v2-phase-1/README.md).
   `WorkflowHub.tsx` provides the compact Home pill, route title, data-owned status and skeleton modules for Budget, Ledger, Ingestion and Transfers. Budget reuses cached current-period figures for the Home handoff and keeps the existing interrupted-save checkpoint. Ledger has a reading surface, companion modules and a Console detail sheet. Ingestion's stepper follows the existing bank and investment uploaders. Transfers keeps its queue and scan actions alongside decision guidance. The existing draft-exit, keyboard focus and grouped-confirmation guards remain in their workflow controllers.
   `AmbientBackground.tsx` owns the six-material scene, particle cutouts behind figures, effects tiers and suspension rules.
   `SoundEngine.ts` synthesizes cues and music from user gestures. `ConsoleSound.tsx`'s `ConsoleSoundProvider` sits at the App root and owns the one engine, so the sign-in click's AudioContext carries through the loader into Console Home. Sign-in, the loader and the signed-in Console each register while mounted. When none is left after a 150ms handover, the engine cuts its voices and music, so Classic stays silent. `ConsolePreferences.tsx`

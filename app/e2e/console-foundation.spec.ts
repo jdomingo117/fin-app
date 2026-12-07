@@ -119,21 +119,24 @@ test('Home and hubs render from the signed-in entry and pass axe', async ({ page
   await expect(axis.filter({ hasText: /^Apr$/ })).toHaveCount(1)
   await expect(axis.filter({ hasText: /\b20\d{2}-\d{2}\b/ })).toHaveCount(0)
   await expect(page.getByText('Gross assets', { exact: true })).toBeAttached()
+  // The ring groups positive balances by account type and reconciles with the portfolio totals.
   const allocation = page.getByRole('region', { name: 'Asset allocation' })
-  const allocationTotals = await allocation.evaluate(node => {
-    const cents = (text: string | null | undefined) => Number(text?.replace(/[^\d]/g, ''))
-    const segments = [...node.querySelectorAll('.donut-legend-row')]
-      .map(row => cents(row.lastElementChild?.lastElementChild?.lastElementChild?.textContent))
-    return {
-      segments,
-      centre: cents(node.querySelector('.donut-center')?.textContent),
-      grossAssets: cents(node.querySelector('.allocation-donut__legend')?.lastElementChild?.lastElementChild?.textContent),
-    }
-  })
-  expect(allocationTotals.segments).toEqual([9644000, 8788000])
-  expect(allocationTotals.centre).toBe(allocationTotals.segments.reduce((sum, cents) => sum + cents, 0))
-  expect(allocationTotals.grossAssets).toBe(allocationTotals.centre)
-  await expect(page.getByText('Explore category →', { exact: true })).toHaveCSS('color', 'rgb(255, 255, 255)')
+  const cents = (text: string | null) => Math.round(Number(text?.replace('−', '-').replace(/[^\d.-]/g, '')) * 100)
+  const groups = await allocation.getByRole('list', { name: 'Asset groups' }).getByRole('button').evaluateAll(rows =>
+    rows.map(row => [row.querySelector('.console-overview-row-text > span')?.textContent, row.querySelector('.console-overview-amount')?.textContent]))
+  expect(groups.map(([name]) => name)).toEqual(['Investments', 'Savings', 'Everyday'])
+  const segments = groups.map(([, amount]) => cents(amount ?? null))
+  expect(segments).toEqual([9644000, 7500000, 1288000])
+  const gross = segments.reduce((sum, amount) => sum + amount, 0)
+  expect(cents(await allocation.locator('.console-ring-centre strong').textContent())).toBe(gross)
+  const totals = allocation.locator('.console-overview-totals dd')
+  expect(cents(await totals.nth(0).textContent())).toBe(0)
+  expect(cents(await totals.nth(1).textContent())).toBe(gross + 0)
+  // Spending compares the month so far with the same days last month.
+  const spending = page.getByRole('region', { name: 'Spending insights' })
+  await expect(spending.getByText('November so far, against 1 to 22 October')).toBeVisible()
+  await expect(spending.getByRole('button', { name: /^Trend Spending is down 10%/ })).toBeVisible()
+  await expect(spending.getByRole('button', { name: /^Biggest rise Transport is up \$61/ })).toBeVisible()
   await checkAxe(page, 'overview-expanded')
   await takeCapture(page, 'overview-expanded')
 })

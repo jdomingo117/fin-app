@@ -56,6 +56,11 @@ const periods = {
   current:{earned_cents:absoluteSum(recent,'income'),gross_cents:expenses,expense_cents:expenses,expense_attention_count:0},
   prior:{earned_cents:684000,gross_cents:priorExpenses,expense_cents:priorExpenses,expense_attention_count:1},
 }
+const sameDaysLastMonth = {
+  periods: { current: periods.prior, prior: periods.prior },
+  categories: [...facets.values()].filter(facet => facet.period === 'prior').map(facet => ({ ...facet, period: 'current' })),
+  buckets: [], top_merchant: null,
+}
 const fixtureExpiry = Date.parse('2099-01-01T00:00:00Z') / 1000
 const session = {
   access_token:[{alg:'HS256',typ:'JWT'},{sub:userId,role:'authenticated',exp:fixtureExpiry}].map(value=>Buffer.from(JSON.stringify(value)).toString('base64url')).join('.')+'.fictional', refresh_token:'console-fixture-refresh', token_type:'bearer', expires_in:3600,
@@ -147,6 +152,11 @@ export async function signInForConsole(page: Page, controlledClock = true, befor
         month: `2026-${String(6 + index).padStart(2, '0')}-01`,
         account_balance_cents: Math.round(balance * ratio),
       })) }
+    }
+    // Overview compares the month so far with the same days last month in a second read.
+    if (key === 'cash_flow_report') {
+      const { p_from, p_to } = request.postDataJSON()
+      if (p_from === '2026-10-01' && p_to === '2026-10-22') body = sameDaysLastMonth
     }
     if (key === 'account_activity_categories') body = [...new Set(recent.map(row => row.category))]
     if (key === 'ledger_page') {

@@ -215,7 +215,7 @@ test('Overview ring tracks a chosen goal and the trend stays the default', async
   await tile(page, 'Overview').focus()
   await page.keyboard.press('Enter')
   await page.waitForURL('**/dashboard?hub=overview')
-  await expect(page.locator('.console-route-layer:not([inert]) .console-orb-line')).toHaveCount(1)
+  await expect(page.locator('.console-route-layer:not([inert]) .console-networth-line')).toHaveCount(1)
   await back(page).click()
   await page.waitForURL(dashboard)
 

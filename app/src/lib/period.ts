@@ -117,3 +117,12 @@ export const PRESETS: Preset[] = [
 ]
 export const DEFAULT_PRESET = '3M'
 export const presetRange = (id: string) => (PRESETS.find((p) => p.id === id) ?? PRESETS[0]).range()
+
+/** "just now", "5m ago", "3h ago", "2d ago" */
+export function timeAgo(iso: string, now = Date.now()): string {
+  const minutes = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000))
+  if (!Number.isFinite(minutes) || minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.round(minutes / 60)
+  return hours < 48 ? `${hours}h ago` : `${Math.round(hours / 24)}d ago`
+}

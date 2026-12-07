@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { Account } from '../data'
 import { budgetPresentation } from './budgetPresentation'
 import { BUDGET_METHOD, type Snapshot } from './budgetWorkspace'
-import type { BudgetLimit } from './budgetItems'
+import type { BudgetItem, BudgetLimit } from './budgetItems'
 import type { PlanningGoal } from './planning'
-import { budgetHomeCards, goalRing, topExpenseCategories } from './consoleHome'
+import { budgetHomeCards, everydayBudgetUsed, goalRing, topExpenseCategories } from './consoleHome'
 
 function snapshot(limits: BudgetLimit[], state: 'current' | 'future' = 'current'): Snapshot {
   const plan = { income_cents: 600000, drawdown_cents: 0, allocations: [] }
@@ -109,5 +109,26 @@ describe('Console Home goal ring', () => {
     expect(goalRing([goal({ targetCents: 0 })], 'goal', accounts)).toBeUndefined()
     expect(goalRing([goal({ accountIds: [] })], 'goal', accounts)).toBeUndefined()
     expect(goalRing([goal({ accountIds: ['cash', 'closed'] })], 'goal', accounts)).toBeUndefined()
+  })
+})
+
+describe('Overview everyday budget used', () => {
+  const pool = (planned: number, used: number) => ({ line_id: 'pool', name: 'Everyday', kind: 'everyday', config: null, item_revision: null,
+    opening_cents: 0, opening_date: '2026-11-01', planned_cents: planned, reallocated_cents: 0, remaining_cents: planned - used, used_cents: used,
+    reserve_cents: null, net_purchases_cents: 0, bank_confirmed_cents: 0, user_confirmed_cents: 0, changed_claims: 0, occurrences: [] }) as BudgetItem
+  const withPool = (planned: number, used: number, state: 'current' | 'future' = 'current') => {
+    const s = snapshot([], state)
+    s.details!.items = [pool(planned, used)]
+    return s
+  }
+  it('measures spent against planned for the current period', () => {
+    expect(everydayBudgetUsed(budgetPresentation(withPool(80000, 32800)))).toBe(41)
+  })
+  it('stays hidden without a loaded current plan with known amounts', () => {
+    expect(everydayBudgetUsed(undefined)).toBeUndefined()
+    expect(everydayBudgetUsed(budgetPresentation(withPool(80000, 32800, 'future')))).toBeUndefined()
+    expect(everydayBudgetUsed(budgetPresentation(withPool(80000, 32800), 'loading'))).toBeUndefined()
+    expect(everydayBudgetUsed(budgetPresentation(withPool(0, 0)))).toBeUndefined()
+    expect(everydayBudgetUsed(budgetPresentation(snapshot([])))).toBeUndefined()
   })
 })

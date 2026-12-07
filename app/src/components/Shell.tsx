@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { NAV, useView } from '../router'
 import { useScramble } from '../hooks/useScramble'
 import { supabase } from '../lib/supabaseClient'
+import { timeAgo } from '../lib/period'
 import { useData } from '../contexts/DataContext'
 import {usePortfolio} from '../hooks/usePortfolio'
 import ReportStatus from './ReportStatus'
@@ -73,15 +74,6 @@ function RailItem({ item, badge, badgeLabel }: { item: (typeof NAV)[number]; bad
       </span>
     </button>
   )
-}
-
-/** "just now", "5m ago", "3h ago", "2d ago" */
-function timeAgo(iso: string, now = Date.now()): string {
-  const minutes = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000))
-  if (!Number.isFinite(minutes) || minutes < 1) return 'just now'
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.round(minutes / 60)
-  return hours < 48 ? `${hours}h ago` : `${Math.round(hours / 24)}d ago`
 }
 
 export default function Shell({ children }: { children: ReactNode }) {

@@ -79,3 +79,15 @@ export function goalRing(goals: PlanningGoal[] | undefined, goalId: string | nul
   const { valueCents, percent } = progress
   return { goalId: goal.id, name: goal.name, percent, valueCents, targetCents: goal.targetCents }
 }
+
+/**
+ * Whole percent of the everyday allowance spent in the current Budget period.
+ * Reads only a workspace the session already holds, and stays undefined unless
+ * it is current and both amounts are known.
+ */
+export function everydayBudgetUsed(preview: BudgetPresentation | undefined): number | undefined {
+  if (!preview || preview.state !== 'saved' || preview.phase !== 'current' || preview.readState !== 'ready') return undefined
+  const { planned, spent } = preview.everyday
+  if (planned.availability !== 'known' || spent.availability !== 'known' || planned.cents <= 0) return undefined
+  return Math.max(0, Math.round(spent.cents * 100 / planned.cents))
+}

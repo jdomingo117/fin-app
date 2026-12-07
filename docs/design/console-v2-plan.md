@@ -55,7 +55,7 @@ PR #21 merged as `97397f6` with owner approval, before observation ended. `conso
 - Rebase `console-v2-plan` onto `main`.
 - **Checkpoint:** `main` contains `lib/overview.ts`, `ConsolePills.tsx`, `IconChip.tsx` and `console-overview.css`. Shared gate items 1 and 2 pass on `main`.
 
-### Phase 1 · Shared Console foundation (size M)
+### Phase 1 · Shared Console foundation (done 8 December 2026)
 
 Build once what every later phase needs. No page content changes yet, only material and parts.
 
@@ -184,11 +184,11 @@ The owner confirmed every recommendation below on 7 December 2026. Each answer i
 ## Latest handoff
 
 - **Date:** 8 December 2026.
-- **Branch:** `console-v2-plan`, based on `97397f6`, the PR #21 merge on `main`.
-- **State:** The owner accepted the Phase 1 gate and approved opening and merging its PR on 8 December 2026. The last green implementation commit is `b47343a`. [Phase 1 before and after images](captures/console-v2-phase-1/README.md).
-- **Evidence from Phase 1:** All six type checks, 794 unit tests and the production build passed. The Console fixture regression passed 229 tests with 30 skips across Desktop, Phone and WebKit. The rendered leftovers audit and axe passed across the five-width matrix. Overview's $3,140.00 fixture total reconciled with Expenses. The 12-route capture sweep and the separate region capture passed. Overview redaction hid amounts, chart labels and geometry. Income and Expenses still show chart geometry and blurred figures in the baseline and Phase 1 captures with redaction enabled. The 8 December pickup added branch and PR verification.
-- **Next step:** Open the Phase 1 PR and verify its checks before merging. Branch Phase 2a from the updated `main` after the merge.
-- **Open questions:** None for the Phase 1 merge. The owner accepted the gate with the prior evidence. This handoff adds no read-only check of the owner's data. Fix the Spending redaction gap in Phase 2a and the Income gap in Phase 4.
+- **Branch:** `codex/console-v2-spending-analytics`, based on `f11b358` on `main`.
+- **State:** The owner accepted the Phase 1 gate and merged [PR #22](https://github.com/jdomingo117/fin-app/pull/22) on 8 December 2026. The last locally verified PR head is `ddf5ceb`. Phase 2a implementation has not started.
+- **Evidence:** Six type checks, 794 unit tests, the production build and 25 independent fixture checks passed. Overview captures and redaction checks passed at all five widths. The corrected glass assertions passed in six focused Desktop and Phone cases. On the last PR run, shard 5 crashed during a WebKit navigation and shard 2 was pending at handoff. [CI run](https://github.com/jdomingo117/fin-app/actions/runs/47835396216).
+- **Next step:** Implement the pure Spending range and comparison model in `app/src/lib/spending.ts`, then wire the Phase 2a Analytics UI on this branch. Verify against the port 5320 fixture.
+- **Open questions:** None for Phase 2a. The Phase 1 gate used the owner's acceptance and fixture evidence. The real-data check was not repeated. Spending and Income retain their baseline redaction gaps until their page phases.
 - **Owner decisions:** D1 to D12 are confirmed. The Overview keeps its hero and compares the same days last month. Allocation groups are Everyday, Savings and Investments.
 - **Fixture setup:** Set `VITE_SUPABASE_URL=http://127.0.0.1:54321`, `VITE_SUPABASE_ANON_KEY=fictional-console-ci-key` and `VITE_BUDGET_V1_ENABLED=true` for the Vite fixture server on 5320. The fixture intercepted Supabase requests on the IPv6 listener at `[::1]:5320` during this run. The real-data browser pane uses IPv4 on 5320. The owner's dev server runs on 5300. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
 

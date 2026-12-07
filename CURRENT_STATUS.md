@@ -84,10 +84,10 @@ Classic removal needs separate owner approval after the window.
   activity and holdings. No migration and no new write path. Captures are in
   `docs/design/captures/console-overview-revamp/`. The merge is in the
   observation log.
-- **Next.** The owner confirmed the [Console v2 plan](docs/design/console-v2-plan.md)
-  on 7 December 2026: the prototype v2 design across the remaining Console
-  pages, in phases 1 to 7. Phase 1, the shared Console foundation, is next, on
-  branch `console-v2-plan`. Classic removal still needs separate approval.
+- **Console v2.** The owner confirmed the [Console v2 plan](docs/design/console-v2-plan.md)
+  on 7 December 2026 and accepted the shared foundation gate on 8 December.
+  The plan's latest handoff tracks the Phase 1 merge and the start of Phase 2a
+  (Spending analytics). Classic removal still needs separate approval.
 - **CI note.** WebKit has crashed during `page.goto` in three recent CI runs
   ("Page crashed" or "internal error"), on different tests. It's a browser
   failure, not an assertion, but it makes WebKit results noisy.

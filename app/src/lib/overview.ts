@@ -1,4 +1,4 @@
-import type { Account } from '../data'
+import { UNCATEGORIZED, type Account } from '../data'
 
 /* Console Overview derivations. Money is integer cents, and a positive amount
  * is an inflow. Each function reads data a Dashboard report or the account
@@ -107,7 +107,9 @@ function categoryTotals(flow: FlowFacts) {
  * Settled outflow this month so far against the same days last month, from the
  * `current` facets of two `cash_flow_report` reads. Categories run largest
  * first by this month. With no spending last month there is nothing to compare,
- * so the change and the biggest drop and rise are null.
+ * so the change and the biggest drop and rise are null. Uncategorised spending
+ * moves as rows are classified, not as spending changes, so it is never the
+ * biggest drop or rise.
  */
 export function spendingComparison(current: FlowFacts, prior: FlowFacts, days: number) {
   const now = categoryTotals(current)
@@ -123,6 +125,7 @@ export function spendingComparison(current: FlowFacts, prior: FlowFacts, days: n
   let biggestDrop: CategoryComparison | null = null
   let biggestRise: CategoryComparison | null = null
   if (compared) for (const change of categories) {
+    if (change.category === UNCATEGORIZED) continue
     if (change.delta < 0 && (!biggestDrop || change.delta < biggestDrop.delta)) biggestDrop = change
     if (change.delta > 0 && (!biggestRise || change.delta > biggestRise.delta)) biggestRise = change
   }

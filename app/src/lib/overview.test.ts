@@ -97,6 +97,17 @@ describe('spendingComparison', () => {
     expect(result.biggestRise?.category).toBe('Groceries')
   })
 
+  it('never names uncategorised spending as the biggest drop or rise', () => {
+    const result = spendingComparison(
+      flow(60_000, [['Uncategorized', 50_000], ['Groceries', 10_000]]),
+      flow(60_000, [['Uncategorized', 10_000], ['Groceries', 15_000], ['Shopping', 35_000]]),
+      5,
+    )
+    expect(result.categories.map(change => change.category)).toContain('Uncategorized')
+    expect(result.biggestRise).toBeNull()
+    expect(result.biggestDrop?.category).toBe('Shopping')
+  })
+
   it('has no change, drop or rise without spending last month', () => {
     const result = spendingComparison(flow(40_000, [['Groceries', 40_000]]), flow(0, []), 4)
     expect(result).toMatchObject({ changePct: null, biggestDrop: null, biggestRise: null, dailyAverage: 10_000 })

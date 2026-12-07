@@ -9,7 +9,7 @@ tags:
 type: handoff
 status: current
 project: Halcyon
-updated: 2026-11-29
+updated: 2026-12-07
 related:
   - "[[README]]"
   - "[[INDEX]]"
@@ -75,6 +75,15 @@ Classic removal needs separate owner approval after the window.
   prototype. It plays once per tab after sign-in, over the real account load,
   and offers Continue after 8s. Sign-in, the loader and the start screen play
   Console sound through one shared engine, and sign-in has a speaker toggle.
+- **Overview revamp is on a branch awaiting merge.** Branch
+  `console-overview-revamp` (PR #21) rebuilds the Overview hub on the
+  prototype v2 layout under the existing hero, which now shows net worth with
+  this month, cash on hand and liabilities in its strip. It adds a
+  scrubbable net-worth chart, an allocation ring by account group, spending
+  for the month so far against the same days last month, and icon rows for
+  activity and holdings. No migration and no new write path. It waits for the
+  observation window to end on 10 December 2026, unless the owner approves
+  sooner. Captures are in `docs/design/captures/console-overview-revamp/`.
 - **Next.** The owner will decide what follows Phase 6, expecting more
   prototype integration until they're happy with it, then Classic removal and
   the scoped features. Nothing beyond 6C has started.

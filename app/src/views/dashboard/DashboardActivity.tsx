@@ -45,16 +45,11 @@ export function useDashboardTransaction(redacted = false) {
   }
 }
 
-export function DashboardActivity({ report, onEdit, consoleStyle, redacted }: {
-  report: ActivityReport
-  onEdit: (transaction: Txn) => void
-  consoleStyle?: boolean
-  redacted?: boolean
-}) {
+export function DashboardActivity({ report, onEdit }: { report: ActivityReport; onEdit: (transaction: Txn) => void }) {
   const { go } = useView()
   return <>
     <ReportStatus report={report} label="Recent activity" />
-    {report.data && (report.data.length ? <Ledger consoleStyle={consoleStyle} redacted={redacted} rows={report.data} onEdit={onEdit} /> :
+    {report.data && (report.data.length ? <Ledger rows={report.data} onEdit={onEdit} /> :
       <div className="py-10 text-center">
         <p className="body-copy">No transactions yet.</p>
         <button type="button" onClick={() => go('ingestion')} className="mt-3 text-[13px] font-semibold text-accent hover:opacity-80">Import a statement</button>

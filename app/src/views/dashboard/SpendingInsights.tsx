@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import Tile from '../../components/Tile'
-import { categoryDisplayName, fmt, fmtCents, type Glow } from '../../data'
+import { categoryDisplayName, fmt, type Glow } from '../../data'
 import type { cashFlow } from '../../lib/reports'
 import { useView } from '../../router'
 
@@ -89,17 +89,14 @@ function SpendingReadout({
   onExploreIncome: () => void
   period?: string
 }) {
-  const { theme } = useView()
-  const consoleStyle = theme === 'console'
-  const money = consoleStyle ? fmtCents : fmt
-  const panel = (content: ReactNode, tag: ReactNode) => consoleStyle ? content : (
+  const panel = (content: ReactNode, tag: ReactNode) => (
     <Tile title="Spending insights" tag={tag} span={2} className="flex min-h-[300px] flex-col overflow-hidden">
       {content}
     </Tile>
   )
   if (!topCategory) {
     return panel(
-        <div className={`flex flex-1 flex-col items-start justify-center rounded-[14px] border border-dashed border-[var(--hair)] bg-[var(--hair-soft)] px-5 ${consoleStyle ? 'py-5' : ''}`}>
+        <div className="flex flex-1 flex-col items-start justify-center rounded-[14px] border border-dashed border-[var(--hair)] bg-[var(--hair-soft)] px-5">
           <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-accent-ink">No settled outflows yet</span>
           <p className="mt-2 max-w-md text-[15px] leading-6 text-muted">Insights appear once spending activity has settled. Importing a statement or reviewing recent activity will make this panel useful.</p>
           <button type="button" onClick={onReviewLedger} className="mt-5 text-[14px] font-semibold text-accent-ink transition hover:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
@@ -118,14 +115,14 @@ function SpendingReadout({
         <button
           type="button"
           onClick={() => onExploreCategory(topCategory.category)}
-          aria-label={consoleStyle ? undefined : `Explore ${categoryDisplayName(topCategory.category)} spending for ${period ?? "the last 30 days"}`}
+          aria-label={`Explore ${categoryDisplayName(topCategory.category)} spending for ${period ?? "the last 30 days"}`}
           className="group w-full rounded-[14px] border border-[color-mix(in_srgb,var(--color-accent)_35%,var(--hair))] bg-[var(--accent-wash)] px-4 py-3.5 text-left transition hover:border-accent/60 hover:bg-[color-mix(in_srgb,var(--accent-wash)_72%,var(--surface))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
         >
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-accent-ink">Largest outflow</p>
               <p className="mt-1.5 max-w-xl text-[17px] font-semibold leading-6 tracking-tight text-ink">
-                <span className={consoleStyle ? undefined : 'text-accent-ink'}>{categoryDisplayName(topCategory.category)}</span> was your largest outflow: {money(topCategory.amount)} ({topCategoryShare}% of spending).
+                <span className="text-accent-ink">{categoryDisplayName(topCategory.category)}</span> was your largest outflow: {fmt(topCategory.amount)} ({topCategoryShare}% of spending).
               </p>
               <p className="mt-2 body-copy">Explore this category in the Expenses analysis <span className="font-semibold text-accent-ink group-hover:underline">→</span></p>
             </div>
@@ -140,8 +137,8 @@ function SpendingReadout({
           {largestCategoryChange ? (
             <InsightAction
               eyebrow="Period change"
-              sentence={`${categoryDisplayName(largestCategoryChange.category)} ${changeDirection} by ${money(Math.abs(largestCategoryChange.delta))} versus ${period ? "the preceding period" : "the prior 30 days"}.`}
-              tone={consoleStyle ? 'text-ink' : changeTone}
+              sentence={`${categoryDisplayName(largestCategoryChange.category)} ${changeDirection} by ${fmt(Math.abs(largestCategoryChange.delta))} versus ${period ? "the preceding period" : "the prior 30 days"}.`}
+              tone={changeTone}
               action="Explore category →"
               onClick={() => onExploreCategory(largestCategoryChange.category)}
             />
@@ -152,7 +149,7 @@ function SpendingReadout({
             <InsightAction
               eyebrow="Needs attention"
               sentence={`${reviewCount} transaction${reviewCount === 1 ? '' : 's'} need${reviewCount === 1 ? 's' : ''} review before this period is fully classified.`}
-              tone={consoleStyle ? 'text-ink' : 'text-warn'}
+              tone="text-warn"
               action="Review transactions →"
               onClick={onReviewLedger}
             />
@@ -160,7 +157,7 @@ function SpendingReadout({
             <InsightAction
               eyebrow="Cash flow"
               sentence={income > 0 ? `You saved ${savings}% of settled inflow after spending this period.` : 'A savings insight will appear once settled inflow is recorded.'}
-              tone={!consoleStyle && income > 0 ? (savings >= 0 ? 'text-pos' : 'text-neg') : 'text-muted'}
+              tone={income > 0 ? (savings >= 0 ? 'text-pos' : 'text-neg') : 'text-muted'}
               action="Explore income →"
               onClick={onExploreIncome}
             />

@@ -625,8 +625,17 @@ implemented but the remaining M6 verification gates are still open.
   data Home already holds: the Budget session's loaded workspace (Home never starts a Budget read),
   the Home cash-flow report's category facets (the same totals the Expenses hub uses) and the planning
   goal chosen as the local `overviewGoal` Console preference. [Phase 6A](docs/design/console-phase-6a-review.md).
-  `ConsoleOverviewHub.tsx` owns the Overview modules and scopes its date and account filters to
-  Spending insights. Both read the viewport's warm `DashboardReports.tsx` cache.
+  `ConsoleOverviewHub.tsx` composes the Overview from Console-only modules in `src/views/dashboard/`:
+  `OverviewNetWorth.tsx` (hand-built SVG, Line/Bar and 6M/12M pills, a readout and slider that follow
+  the pointer and arrow keys, a monotone curve), `OverviewAllocation.tsx` (ring by account group with
+  liabilities and net worth underneath), `OverviewSpending.tsx` (month so far against the same days
+  last month, from two `cash_flow_report` reads) and `OverviewLists.tsx` (recent activity rows that open
+  the transaction drawer, and holdings with their share of gross assets), styled by `console-overview.css`.
+  `src/lib/overview.ts` holds their pure derivations: the month windows, hero figures (liabilities are net
+  worth less cash and investments; this month is the latest `net_worth_monthly` row less the one before),
+  allocation groups, the spending comparison, the curve and the value axis. `ConsolePills.tsx` and
+  `IconChip.tsx` are the pill control and the category or account-type chip. The other reads come from
+  the viewport's warm `DashboardReports.tsx` cache.
   `ConsoleHub.tsx` provides the shared-entry hero, sticky compact header and modules for
   Income, Overview, Accounts, Expenses, Goals and Bills. A figure can carry a placeholder instead of an amount. The hero clips at the dock edge during collapse. The analysis hubs use their existing reports and keep a single filter instance below the hero on phones. The Phase 2 foundation shares appearance preferences, CSS/Framer Motion
   presets, `FocusRing`, `FocusRow` and `GlassSurface` across those views.

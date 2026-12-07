@@ -91,16 +91,21 @@ test('phone Overview art shares the figure row and modules follow the reading or
 
   const overview = page.locator('.console-designed-scroll')
   expect(await overview.getByRole('heading', { level: 2 }).allTextContents()).toEqual([
-    'Overview hub', 'Cumulative net worth', 'Asset allocation', 'Holdings', 'Spending insights', 'Recent activity',
+    'Overview hub', 'Cumulative net worth', 'Asset allocation', 'Spending insights', 'Recent activity', 'Holdings',
   ])
   const chart = overview.getByRole('region', { name: 'Cumulative net worth' })
   await chart.focus()
   await page.keyboard.press('ArrowRight')
-  await expect(overview.getByRole('region', { name: 'Asset allocation' })).toBeFocused()
+  const allocation = overview.getByRole('region', { name: 'Asset allocation' })
+  await expect(allocation).toBeFocused()
+  // Tab enters the module's own controls.
+  await page.keyboard.press('Tab')
+  await expect(allocation.getByRole('button', { name: /^Investments/ })).toBeFocused()
+  await overview.getByRole('region', { name: 'Recent activity' }).focus()
   await page.keyboard.press('ArrowRight')
   await expect(overview.getByRole('region', { name: 'Holdings' })).toBeFocused()
-  await page.keyboard.press('Tab')
-  await expect(overview.getByRole('region', { name: 'Spending insights' })).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(overview.getByRole('region', { name: 'Recent activity' })).toBeFocused()
 })
 
 test('report failures retry in place and empty Overview modules retain their context', async ({ page }) => {

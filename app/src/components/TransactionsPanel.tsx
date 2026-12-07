@@ -192,6 +192,6 @@ export default function TransactionsPanel({
         onChanged={refreshAfterEdit}
       />
   </>
-  return consoleStyle ? <ConsoleModule title="Transactions" kind="flat" order={4}>{content}</ConsoleModule>
+  return consoleStyle ? <ConsoleModule title="Transactions" order={4}>{content}</ConsoleModule>
     : <Tile span={3} className="relative z-10">{content}</Tile>
 }

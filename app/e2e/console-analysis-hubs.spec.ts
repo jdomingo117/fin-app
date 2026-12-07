@@ -36,9 +36,16 @@ for (const hub of hubs) {
     await expect(surface).toHaveAttribute('data-hero-state', 'expanded')
     await expect(surface.getByRole('heading', { name: hub.name, exact: true, level: 1 })).toBeVisible()
     await expect(surface.getByText('View chart values')).toBeVisible()
-    if (hasTouch) {
-      const glass = surface.locator('[data-console-surface="hub"]')
-      for (const module of await glass.all()) await expect(module).toHaveCSS('backdrop-filter', 'none')
+    const glass = surface.locator('[data-console-surface="hub"]')
+    expect(await glass.count()).toBeGreaterThan(0)
+    for (const module of await glass.all()) {
+      await expect(module).toHaveCSS('border-radius', '20px')
+      if (hasTouch) {
+        await expect(module).toHaveCSS('backdrop-filter', 'none')
+        await expect(module).toHaveCSS('background-image', 'none')
+      } else {
+        await expect(module).toHaveCSS('background-image', /^linear-gradient/)
+      }
     }
     if (hub.slug === 'income') {
       const filter = surface.getByRole('button', { name: '24 Oct – 22 Nov' })

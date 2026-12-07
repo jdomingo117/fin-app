@@ -15,7 +15,7 @@ export function OverviewActivity({ report, onEdit, redacted }: {
   report: ActivityReport; onEdit: (transaction: Txn) => void; redacted: boolean
 }) {
   const { go } = useView()
-  return <ConsoleModule title="Recent activity" kind="flat" order={3} tools={<span className="console-overview-sub">All accounts</span>}>
+  return <ConsoleModule title="Recent activity" order={3} tools={<span className="console-overview-sub">All accounts</span>}>
     <ReportStatus report={report} label="Recent activity" />
     {report.data && (report.data.length ? <ul className="console-rows" aria-label="Recent transactions">
       {report.data.map(transaction => <ConsoleRow key={transaction.id} recordLabel
@@ -35,7 +35,7 @@ export function OverviewHoldings({ accounts, redacted }: { accounts: Account[]; 
   const gross = allocationGroups(accounts).reduce((sum, group) => sum + group.cents, 0)
   const synced = accounts.map(account => account.lastSyncedAt).filter((date): date is string => !!date).sort().at(-1)
   const count = `${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'}`
-  return <ConsoleModule title="Holdings" kind="flat" order={4}
+  return <ConsoleModule title="Holdings" order={4}
     tools={accounts.length > 0 && <span className="console-overview-sub">{synced ? `${count} · synced ${timeAgo(synced)}` : count}</span>}>
     {accounts.length ? <ul className="console-rows" aria-label="Accounts">
       {accounts.map(account => {

@@ -34,7 +34,7 @@
   letter-spacing: -.01em;
   opacity: .72;
   cursor: pointer;
-  transition: opacity var(--dur-focus) var(--ease-fade);
+  transition: opacity var(--dur-focus) var(--console-ease);
 }
 .console-row-tabs [role="tab"]::after {
   content: '';
@@ -45,7 +45,7 @@
   background: currentColor;
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform var(--dur-focus) var(--ease-settle);
+  transition: transform var(--dur-focus) var(--console-ease);
 }
 .console-row-tabs [role="tab"]:hover { opacity: 1; }
 .console-row-tabs [role="tab"][aria-selected="true"] { opacity: 1; font-weight: 400; }
@@ -98,7 +98,7 @@
   cursor: pointer;
   touch-action: pan-y;
   transform: translateX(calc(var(--offset) * (var(--console-tile) + var(--console-tile-gap)) + var(--advance)));
-  transition: transform var(--dur-track) var(--ease-settle), opacity var(--dur-track) var(--ease-fade);
+  transition: transform var(--dur-track) var(--console-ease), opacity var(--dur-track) var(--console-ease);
 }
 .console-section[data-after="true"] { --advance: calc(var(--console-tile-active) - var(--console-tile)); }
 .console-section[data-active="true"] { z-index: 1; inline-size: var(--console-tile-active); }
@@ -112,7 +112,7 @@
   block-size: var(--console-tile);
   transform-origin: left center;
   opacity: .78;
-  transition: transform var(--dur-focus) var(--ease-settle), opacity var(--dur-focus) var(--ease-fade), filter var(--dur-focus) var(--ease-fade);
+  transition: transform var(--dur-focus) var(--console-ease), opacity var(--dur-focus) var(--console-ease), filter var(--dur-focus) var(--console-ease);
 }
 /* Hover lights a tile without selecting it, as in the prototype. */
 @media (hover: hover) {
@@ -122,7 +122,7 @@
 .console-tile-rest, .console-tile-active {
   background: linear-gradient(145deg, oklch(var(--tile-l-high) var(--tile-chroma) var(--section-hue)), oklch(var(--tile-l-mid) var(--tile-chroma) calc(var(--section-hue) + 18)) 55%, oklch(var(--tile-l-low) var(--tile-chroma) calc(var(--section-hue) + 30)));
   border-radius: var(--console-tile-radius);
-  transition: opacity var(--dur-focus) var(--ease-fade);
+  transition: opacity var(--dur-focus) var(--console-ease);
 }
 .console-tile-active {
   border-radius: calc(var(--console-active-radius) / var(--console-tile-scale));
@@ -141,7 +141,7 @@
 
 
 .console-selection { position: absolute; inset-inline-start: calc(var(--console-tile-anchor) + var(--console-tile-active) + 26px); inset-block-start: 74px; }
-.console-caption { display: grid; max-inline-size: 190px; animation: console-label var(--dur-label) var(--ease-glide) both; }
+.console-caption { display: grid; max-inline-size: 190px; animation: console-label var(--dur-label) var(--console-ease) both; }
 .console-caption span { font: 300 28px/1.1 var(--font-display); }
 .console-caption small { color: var(--console-label); font-size: 13px; }
 .console-section[data-after="true"] { --advance: 270px; }
@@ -344,9 +344,9 @@
   background: var(--color-surface);
   border: 1px solid var(--console-line);
   border-radius: var(--console-card-radius);
-  animation: console-hub-in var(--dur-hub) var(--ease-settle) both;
+  animation: console-hub-in var(--dur-hub) var(--console-ease) both;
 }
-.console-hub[data-closing="true"] { animation: console-hub-out var(--dur-hub) var(--ease-glide) both; }
+.console-hub[data-closing="true"] { animation: console-hub-out var(--dur-hub) var(--console-ease) both; }
 .console-hub-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; padding: clamp(14px, 2.5vw, 36px); }
 .console-hub-scroll .glass { backdrop-filter: none; background: var(--color-surface); box-shadow: none; }
 
@@ -402,10 +402,10 @@
 .console-viewport[data-reduced="true"] .console-row-tabs [role="tab"],
 .console-viewport[data-reduced="true"] .console-row-tabs [role="tab"]::after { transition: none; }
 .console-viewport[data-reduced="true"] .console-hub {
-  animation: console-fade-in var(--dur-reduced) var(--ease-fade) both !important;
+  animation: console-fade-in var(--dur-reduced) var(--console-ease) both !important;
 }
 .console-viewport[data-reduced="true"] .console-hub[data-closing="true"] {
-  animation: console-fade-out var(--dur-reduced) var(--ease-fade) both !important;
+  animation: console-fade-out var(--dur-reduced) var(--console-ease) both !important;
 }
 @keyframes console-label { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes console-hub-in { from { opacity: 0; transform: scale(1.08); filter: blur(10px); } to { opacity: 1; transform: scale(1); filter: none; } }

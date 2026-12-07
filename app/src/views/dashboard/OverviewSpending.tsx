@@ -29,7 +29,7 @@ export function OverviewSpending({ current, prior, windows, budgetUsed, redacted
   const spending = !!comparison?.categories.some(category => category.current > 0)
   const explore = (category?: string) => go('expenses', { state: { source: 'dashboard-insight', ...(category ? { category } : {}), from, to } })
   const review = () => go('ledger', { state: { source: 'dashboard-insight', review: 'needs-review' } })
-  return <ConsoleModule title="Spending insights" kind="flat" order={2}
+  return <ConsoleModule title="Spending insights" order={2}
     tools={spending && !redacted && <ConsoleButton variant="link" onClick={() => explore()}>View all spending →</ConsoleButton>}>
     <p className="console-overview-sub">{monthName(from)} so far, against 1 to {dayMonth(windows.prior.to)}</p>
     <ReportStatus report={current} label="Spending insights" />

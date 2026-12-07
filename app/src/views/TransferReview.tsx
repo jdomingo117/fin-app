@@ -15,7 +15,7 @@ export default function TransferReview() {
     <div className="console-workflow-grid">
       <Tile title="Reconciliation queue" className="workflow-surface min-w-0"><OskoLinker /></Tile>
       <aside className="console-workflow-companions" aria-label="Transfer context">
-        <ConsoleModule title="How decisions work" kind="flat">
+        <ConsoleModule title="How decisions work">
           <div className="grid justify-items-start gap-3">
             <p className="text-muted">Confirm movements between your accounts as internal transfers. Halcyon excludes them from income and spending.</p>
             <p className="text-muted">Choose “Count as regular activity” for payments or deposits that belong in income or spending.</p>

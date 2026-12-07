@@ -28,7 +28,7 @@
   font: 200 22px/1 var(--font-display);
   letter-spacing: .42em;
   text-shadow: 0 0 30px rgb(140 180 255 / .6);
-  animation: login-wordmark 2s var(--ease-glide) both;
+  animation: login-wordmark 2s var(--console-ease) both;
 }
 .login-utilities { display: flex; align-items: center; gap: 12px; }
 .login-clock { font-size: 22px; font-weight: 300; }
@@ -57,7 +57,7 @@
   font: 200 clamp(48px, 6vw, 88px)/.98 var(--font-display);
   letter-spacing: -.025em;
   text-shadow: 0 6px 40px rgb(0 0 0 / .35);
-  animation: login-title 1s var(--ease-settle) 50ms both;
+  animation: login-title 1s var(--console-ease) 50ms both;
 }
 .login-lede {
   margin: 0;
@@ -88,7 +88,7 @@
   backdrop-filter: var(--console-glass-filter);
   -webkit-backdrop-filter: var(--console-glass-filter);
   box-shadow: 0 30px 80px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .2);
-  animation: login-card .9s var(--ease-settle) .15s both;
+  animation: login-card .9s var(--console-ease) .15s both;
 }
 .login-screen:is([data-effects-tier="balanced"], [data-reduce-effects="true"]) .login-card {
   background: var(--console-sheet-fill);
@@ -192,7 +192,7 @@
   gap: 10px;
   border-radius: var(--console-button-radius);
   cursor: pointer;
-  transition: transform .25s var(--ease-settle), background-color .2s, box-shadow .25s;
+  transition: transform .25s var(--console-ease), background-color .2s, box-shadow .25s;
 }
 .login-button:is(:hover, :focus-visible):not(:disabled) { transform: scale(1.03); outline: none; }
 .login-button:disabled { cursor: progress; }
@@ -220,7 +220,7 @@
 .login-divider span { flex: 1; block-size: 1px; background: rgb(255 255 255 / .18); }
 .login-providers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
-.login-rise { animation: login-rise .8s var(--ease-settle) both; }
+.login-rise { animation: login-rise .8s var(--console-ease) both; }
 .login-spin { animation: login-spin .9s linear infinite; }
 
 .login-screen[data-reduced="true"] :is(.login-wordmark, .login-title, .login-rise, .login-card) { animation: none; }

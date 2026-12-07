@@ -81,7 +81,7 @@ export default function GoalsHub() {
         Goal saved. <button type="button" className="console-plan-link" disabled={undoing} onClick={undo}>{undoing ? 'Undoing…' : 'Undo'}</button>
       </p>}
       {undoError && <p className="console-plan-status" role="alert">{undoError}</p>}
-      {!goals ? <ConsoleModule title="Active goals" kind="flat"><ConsoleEmpty><ReportStatus report={planning} label="Goals" /></ConsoleEmpty></ConsoleModule>
+      {!goals ? <ConsoleModule title="Active goals"><ConsoleEmpty><ReportStatus report={planning} label="Goals" /></ConsoleEmpty></ConsoleModule>
         : <FocusRow label="Goal modules" className="console-module-grid">
           <ConsoleModule title="Active goals" tools={<button type="button" className="console-plan-action" data-dialog-focus-fallback onClick={() => open(null)}>New goal</button>}>
             {goals.active.length ? <GoalList goals={goals.active} redacted={redacted} onEdit={open} />

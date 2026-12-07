@@ -420,7 +420,7 @@ function LedgerWorkspace({ tenant }: { tenant: string }) {
         )}
       </Tile>
       {consoleStyle&&<aside className="console-workflow-companions" aria-label="Ledger context">
-        <ConsoleModule title="Review counts" kind="flat">
+        <ConsoleModule title="Review counts">
           <dl className="console-workflow-facts console-review-counts">
             <div><dt>{NEVER_CATEGORISED_LABEL}</dt><dd>{counts.data?.unresolved ?? 'Unavailable'}</dd><dd>Uncategorised transactions with no recorded category source.</dd></div>
             <div><dt>{ALL_UNCATEGORISED_LABEL}</dt><dd>{counts.data?.uncategorised ?? 'Unavailable'}</dd><dd>Every transaction in the Uncategorised category, including those with a recorded category source.</dd></div>
@@ -428,13 +428,13 @@ function LedgerWorkspace({ tenant }: { tenant: string }) {
             <div><dt>Can be recategorised</dt><dd>{counts.data?.eligible ?? 'Unavailable'}</dd><dd>Transactions Halcyon can suggest categories for. Bank categories, manual choices and system balance adjustments are protected.</dd></div>
           </dl>
         </ConsoleModule>
-        <ConsoleModule title="What’s shown" kind="flat">
+        <ConsoleModule title="What’s shown">
           <dl className="console-workflow-facts">
             <div><dt>Accounts</dt><dd>{accountId ? accounts.find(account => account.id === accountId)?.name ?? 'Selected account' : incomeSourceScope?.accountIds.length ? `${incomeSourceScope.accountIds.length} selected` : 'All accounts'}</dd></div>
             <div><dt>Matching transactions</dt><dd>{activity.data ? matching : 'Unavailable'}</dd></div>
           </dl>
         </ConsoleModule>
-        <ConsoleModule title="Category rules" kind="flat">
+        <ConsoleModule title="Category rules">
           <p className="text-muted">Choose when to flag categories for review and manage saved rules.</p>
           {rulesAction}
         </ConsoleModule>

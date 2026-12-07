@@ -80,8 +80,8 @@ export default function BillsHub() {
         Bill updated. <button type="button" className="console-plan-link" disabled={undoing} onClick={undo}>{undoing ? 'Undoing…' : 'Undo'}</button>
       </p>}
       {undoError && <p className="console-plan-status" role="alert">{undoError}</p>}
-      {!bills ? <ConsoleModule title={windowLabel} kind="flat"><ConsoleEmpty><ReportStatus report={recurrence} label="Bills" /></ConsoleEmpty></ConsoleModule>
-        : !bills.upcoming.length ? <ConsoleModule title={windowLabel} kind="flat">
+      {!bills ? <ConsoleModule title={windowLabel}><ConsoleEmpty><ReportStatus report={recurrence} label="Bills" /></ConsoleEmpty></ConsoleModule>
+        : !bills.upcoming.length ? <ConsoleModule title={windowLabel}>
           <ConsoleEmpty as="p">No recurring bills detected yet. Halcyon finds a bill once a merchant has charged an account at a steady interval at least three times.</ConsoleEmpty>
         </ConsoleModule>
         : <FocusRow label="Bill modules" className="console-module-grid">

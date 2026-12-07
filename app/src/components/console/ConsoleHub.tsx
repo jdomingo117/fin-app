@@ -170,10 +170,10 @@ export function ConsoleHeroArt({ id, art, reduced, origin, home, redacted }: {
   )
 }
 
-export function ConsoleModule({ title, tools, children, kind, order = 0 }: {
-  title: string; tools?: ReactNode; children: ReactNode; kind?: 'flat' | 'chart'; order?: number
+export function ConsoleModule({ title, tools, children, order = 0 }: {
+  title: string; tools?: ReactNode; children: ReactNode; order?: number
 }) {
-  return <GlassSurface as="section" material={kind === 'flat' ? 'opaque' : 'hub'} className="console-module" data-focus-ring data-console-row-item tabIndex={0}
+  return <GlassSurface as="section" material="hub" className="console-module" data-focus-ring data-console-row-item tabIndex={0}
     aria-label={title} style={{ '--console-module-order': order } as React.CSSProperties}>
     <header><h2 data-module-title className="console-module-title">{title}</h2>{tools}</header>
     {children}

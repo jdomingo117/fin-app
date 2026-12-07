@@ -15,11 +15,11 @@
 .console-plot-ping { display: none; fill: none; stroke: rgb(255 255 255 / .7); transform-box: fill-box; transform-origin: center; }
 .console-viewport[data-effects-tier="full"][data-reduced="false"] .console-plot-ping {
   display: inline;
-  animation: console-plot-pulse 2.2s cubic-bezier(.2, .8, .2, 1) infinite;
+  animation: console-plot-pulse 2.2s var(--console-ease) infinite;
 }
 .console-viewport[data-paused="true"] .console-plot-ping { animation-play-state: paused; }
-.console-plot-reveal { animation: console-plot-draw 1.4s var(--ease-settle) both; }
-.console-plot-bar { transform-box: fill-box; transform-origin: bottom; animation: console-plot-rise .8s var(--ease-settle) both; }
+.console-plot-reveal { animation: console-plot-draw 1.4s var(--console-ease) both; }
+.console-plot-bar { transform-box: fill-box; transform-origin: bottom; animation: console-plot-rise .8s var(--console-ease) both; }
 
 .console-chart-hidden { margin-block: 10px; color: var(--console-label); font-size: 14px; }
 .console-viewport:is([data-reduced="true"], [data-effects-tier="balanced"]) :is(.console-plot-reveal, .console-plot-bar) { animation: none; }

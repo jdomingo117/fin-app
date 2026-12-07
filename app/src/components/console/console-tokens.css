@@ -2,7 +2,7 @@
    including shared controls portalled outside the viewport. */
 html[data-theme="console"] {
   --console-ink: #fff;
-  --console-module-title-font: 400 19px/1.2 var(--font-display);
+  --console-module-title: 300 20px/1.2 var(--font-display);
   --console-control-size: 46px;
   --console-button-radius: 12px;
   --console-label-size: 13px;
@@ -103,6 +103,21 @@ html[data-theme="console"] [data-console-toast] .micro { text-transform: none; }
 html[data-theme="console"] :is(.text-pos, .text-neg) { color: var(--color-ink); }
 html[data-theme="console"] [data-sign="positive"] { color: var(--color-console-pos); }
 html[data-theme="console"] [data-sign="negative"] { color: var(--color-console-neg); }
+
+html[data-theme="console"] .text-warn { color: var(--color-ink); }
+html[data-theme="console"] .text-warn::before {
+  content: '';
+  display: inline-block;
+  inline-size: 1em;
+  block-size: 1em;
+  margin-inline-end: .4em;
+  vertical-align: -.14em;
+  background-color: var(--color-warn);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M12 4 2.5 20h19L12 4Zm0 6v4m0 3h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+@media (forced-colors: active) {
+  html[data-theme="console"] .text-warn::before { forced-color-adjust: none; background-color: CanvasText; }
+}
 
 /* Native controls and shared chips keep their semantics in Console, including
    controls inside portalled forms. The audit reads the applied variant. */

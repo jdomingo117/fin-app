@@ -38,7 +38,7 @@ export function OverviewNetWorth({ history, redacted }: { history: Report<MonthV
     cents: point.value, label: longMonth(point.month), axisLabel: axisLabels[index], tableLabel: monthLabel(point.month),
   }))
   const Chart = mode === 'line' ? ConsoleLineChart : ConsoleBarChart
-  return <ConsoleModule title="Cumulative net worth" kind="chart"
+  return <ConsoleModule title="Cumulative net worth"
     tools={!redacted && all.length > 0 && <div className="console-overview-tools">
       <ConsolePills label="Chart type" options={modes} value={mode} onChange={setMode} />
       <ConsolePills label="Range" options={ranges} value={range} onChange={setRange} />

@@ -96,7 +96,7 @@ export default function Accounts() {
   if (!selectedAccount) {
     if (consoleRoute) return <ConsoleHub id="accounts" title="Accounts" period="" figure={{ label: 'Account balance' }}
       strip={[]} onBack={consoleRoute.back}>
-      <ConsoleModule title="Accounts" kind="flat">
+      <ConsoleModule title="Accounts">
         <p>No accounts found.</p>
         <button type="button" onClick={() => setIsAddingAccount(true)}>Add account</button>
       </ConsoleModule>
@@ -358,7 +358,7 @@ export default function Accounts() {
         {selectedAccount.type === 'Invest' ? <InvestmentAccountActivity accountId={selectedAccount.id} overview={investment} /> : <>
           <ReportStatus report={flow} label="Account summary" />
           <FocusRow label="Account analysis" className="console-module-grid">
-            <ConsoleModule title="Balance history" kind="chart" tools={<div className="console-chart-switch">
+            <ConsoleModule title="Balance history" tools={<div className="console-chart-switch">
               <button type="button" aria-pressed={chartType === 'line'} onClick={() => setChartType('line')}>Line</button>
               <button type="button" aria-pressed={chartType === 'bar'} onClick={() => setChartType('bar')}>Bar</button>
             </div>}>
@@ -375,7 +375,7 @@ export default function Accounts() {
                 consoleStyle totalLabel="Listed categories" /> : <p>No category spending in this period.</p>)}
             </ConsoleModule>
           </FocusRow>
-          <ConsoleModule title="Account activity" kind="flat" order={2}>{ledgerContent}</ConsoleModule>
+          <ConsoleModule title="Account activity" order={2}>{ledgerContent}</ConsoleModule>
         </>}
       </div>
       {dialogs}

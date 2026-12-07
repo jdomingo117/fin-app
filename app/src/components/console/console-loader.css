@@ -51,11 +51,11 @@
 .console-loader-draw {
   stroke-dasharray: 848.23;
   filter: drop-shadow(0 0 8px rgb(255 255 255 / .85));
-  animation: console-loader-draw .8s cubic-bezier(.65, 0, .35, 1) .6s both;
+  animation: console-loader-draw .8s var(--console-ease) .6s both;
 }
 .console-loader-orbit {
   transform-origin: 150px 150px;
-  animation: console-loader-orbit 1.4s cubic-bezier(.65, 0, .35, 1) .6s both;
+  animation: console-loader-orbit 1.4s var(--console-ease) .6s both;
 }
 .console-loader-orbit circle { filter: drop-shadow(0 0 8px #fff); }
 /* The single turn ends at 360deg, so a long wait carries on from the same angle. */
@@ -68,7 +68,7 @@
   flex-direction: column;
   gap: 9px;
   align-items: center;
-  animation: console-loader-squash .5s cubic-bezier(.3, 1.6, .4, 1) .95s both;
+  animation: console-loader-squash .5s var(--console-ease) .95s both;
 }
 .console-loader-bar {
   --from: -260px;
@@ -77,7 +77,7 @@
   border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 8px 24px rgb(0 0 0 / .35), inset 0 1px 0 rgb(255 255 255 / .45);
-  animation: console-loader-bar .7s cubic-bezier(.2, 1.4, .35, 1) calc(var(--i) * .09s) both;
+  animation: console-loader-bar .7s var(--console-ease) calc(var(--i) * .09s) both;
 }
 .console-loader-bar[data-side="right"] { --from: 260px; }
 .console-loader-bar::after {
@@ -86,7 +86,7 @@
   inset: 0;
   background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .85) 50%, transparent 65%);
   transform: translateX(-130%);
-  animation: console-loader-shine .8s cubic-bezier(.4, 0, .2, 1) calc(1.5s + var(--i) * .04s) both;
+  animation: console-loader-shine .8s var(--console-ease) calc(1.5s + var(--i) * .04s) both;
 }
 
 .console-loader-spark {
@@ -110,7 +110,7 @@
   line-height: 1;
   letter-spacing: -.03em;
   text-shadow: 0 0 30px rgb(140 180 255 / .65);
-  animation: console-loader-count .5s cubic-bezier(.2, 1.2, .3, 1) both;
+  animation: console-loader-count .5s var(--console-ease) both;
 }
 .console-loader-sign { margin-inline-start: .06em; font-size: .45em; opacity: .75; }
 
@@ -138,8 +138,8 @@
   opacity: 0;
 }
 
-.console-loader[data-phase="burst"] .console-loader-ring { animation: console-loader-ring-out .7s cubic-bezier(.2, .8, .2, 1) both; }
-.console-loader[data-phase="burst"] .console-loader-spark { animation: console-loader-spark .9s cubic-bezier(.1, .8, .2, 1) both; }
+.console-loader[data-phase="burst"] .console-loader-ring { animation: console-loader-ring-out .7s var(--console-ease) both; }
+.console-loader[data-phase="burst"] .console-loader-spark { animation: console-loader-spark .9s var(--console-ease) both; }
 .console-loader[data-phase="burst"] .console-loader-flash { animation: console-loader-flash .9s ease-out both; }
 .console-loader[data-phase="burst"] .console-loader-track { animation: console-loader-fade .5s ease .25s both; }
 
@@ -169,7 +169,7 @@
   font: inherit;
   font-size: 15px;
   cursor: pointer;
-  transition: transform .25s cubic-bezier(.16, .9, .2, 1), background .2s, box-shadow .25s;
+  transition: transform .25s var(--console-ease), background .2s, box-shadow .25s;
 }
 .console-loader-slow button:is(:hover, :focus-visible) {
   outline: none;

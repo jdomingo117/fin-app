@@ -83,6 +83,8 @@ hand to find the transfer-linker gap.
 
 ## Recent changes
 
+- 2026-12-07 — The Console Overview has a compact header with stat tiles and the prototype v2 modules, with spending compared with the same days last month.
+
 - 2026-11-29 — Sign-in, the loader and the start screen play Console sound through one shared engine, with a speaker toggle on sign-in.
 
 - 2026-11-29 — The Console loader replaces the legacy boot. It plays once per tab after sign-in, over the real account load.
@@ -100,8 +102,3 @@ hand to find the transfer-linker gap.
 - 2026-11-28 — Console sound and the start screen are on by default for devices without a saved choice.
 
 - 2026-11-28 — `npm run verify:provider-coverage` explores Up sync traces against verified history coverage.
-
-- 2026-11-28 — Console Phase 6C merges during observation after the owner's review fixes.
-
-
-

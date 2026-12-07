@@ -626,8 +626,8 @@ export function DateRangePicker({
   )
 }
 
-export function Switch({ on, onToggle, label, disabled, describedBy }: {
-  on: boolean; onToggle: () => void; label: string; disabled?: boolean; describedBy?: string
+export function Switch({ on, onToggle, label, disabled, describedBy, consoleStyle }: {
+  on: boolean; onToggle: () => void; label: string; disabled?: boolean; describedBy?: string; consoleStyle?: boolean
 }) {
   return (
     <button
@@ -635,10 +635,11 @@ export function Switch({ on, onToggle, label, disabled, describedBy }: {
       role="switch"
       disabled={disabled}
       data-control-kind="switch"
+      data-control-variant={consoleStyle ? 'console' : undefined}
       aria-checked={on}
       aria-describedby={describedBy}
       onClick={onToggle}
-      className="flex min-h-11 w-full items-center justify-between gap-3 py-3 text-left disabled:opacity-50"
+      className={`flex min-h-11 w-full items-center justify-between gap-3 py-3 text-left disabled:opacity-50${consoleStyle ? ' console-control' : ''}`}
     >
       <span className="text-[13px] font-medium text-ink2">{label}</span>
       <span

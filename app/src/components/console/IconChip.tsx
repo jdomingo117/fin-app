@@ -6,6 +6,8 @@ const glyphs = {
   cup: 'M5 8h12v5a6 6 0 0 1-12 0zM17 9h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2',
   home: 'M3 11l9-7 9 7M5 9.5V20h14V9.5',
   income: 'M12 19V5M6 11l6-6 6 6',
+  goal: 'M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8M17 4h3v3',
+  budget: 'M4 5h16v14H4zM4 10h16M8 15h3M15 15h1',
   bill: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
   bus: 'M5 17h14V7a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3zM5 12h14M8 20v-3M16 20v-3',
   transfer: 'M4 8h14l-4-4M20 16H6l4 4',
@@ -41,6 +43,9 @@ const categoryLooks: Record<string, ChipLook> = {
   [UNCATEGORIZED]: { glyph: 'other', hue: 255, muted: true },
 }
 
+export const goalLook: ChipLook = { glyph: 'goal', hue: 340 }
+export const billLook: ChipLook = { glyph: 'bill', hue: 60 }
+
 const accountLooks: Record<Account['type'], ChipLook> = {
   Liquid: { glyph: 'card', hue: 255 },
   Savings: { glyph: 'save', hue: 200 },
@@ -54,6 +59,10 @@ function stableHue(text: string) {
   let hash = 0
   for (const letter of text) hash = (hash * 31 + letter.charCodeAt(0)) % 360
   return hash
+}
+
+export function budgetCategoryLook(category: string): ChipLook {
+  return categoryLooks[category] ?? { glyph: 'budget', hue: stableHue(category) }
 }
 
 export function transactionLook(transaction: Pick<Txn, 'cat' | 'amount' | 'isTransfer'>): ChipLook {

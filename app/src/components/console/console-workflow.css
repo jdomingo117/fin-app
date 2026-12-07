@@ -56,9 +56,3 @@
   .console-workflow-status-copy > span { font-size: 11px; max-inline-size: 23ch; }
   .console-workflow-status:empty { min-inline-size: 4ch; }
 }
-
-.console-workflow-hub .console-hub-scroll :is(.console-ledger-table, .workflow-surface) {
-  background: var(--console-sheet-fill);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}

@@ -192,7 +192,7 @@ export function ConsoleSettingsControls({ redact, toggleRedact }: { redact: bool
     : preferences.sound && !soundAllowed ? 'Sound is paused by your system motion preference.'
     : undefined
   return <div className="console-settings-preferences">
-    <ConsoleModule title="Appearance" kind="flat">
+    <ConsoleModule title="Appearance">
       <div className="console-settings-choices" role="group" aria-label="Appearance">
         <Chip active>Console</Chip>
         <Chip active={false} onClick={() => setTheme('classic')}>Classic</Chip>
@@ -203,7 +203,7 @@ export function ConsoleSettingsControls({ redact, toggleRedact }: { redact: bool
         playFromGesture('tab')
       }} />
     </ConsoleModule>
-    <ConsoleModule title="Effects and navigation" kind="flat">
+    <ConsoleModule title="Effects and navigation">
       <label className="console-effects-setting">
         <span>Effects tier</span>
         <Select value={preferences.effectsTier ?? ''} onChange={value => {
@@ -223,7 +223,7 @@ export function ConsoleSettingsControls({ redact, toggleRedact }: { redact: bool
       <Switch on={preferences.startScreen} onToggle={() => toggle('startScreen')} label="Show start screen" />
       <Switch on={preferences.centreShortcut} onToggle={() => toggle('centreShortcut')} label="Control Centre keyboard shortcut (C)" />
     </ConsoleModule>
-    <ConsoleModule title="Sound" kind="flat">
+    <ConsoleModule title="Sound">
       <Switch on={soundAllowed} onToggle={() => setSound(!soundAllowed)} label="Console sound"
         describedBy={soundStatus ? 'console-sound-status' : undefined} />
       {soundStatus && <p id="console-sound-status" className="detail-copy">{soundStatus}</p>}

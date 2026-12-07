@@ -256,7 +256,7 @@ function IncomeAnalyzer({ from, to, accounts, dbAccountsLength, consoleHub }: {
         <ReportStatus report={report} label="Income report" />
         {report.data && <>
           <FocusRow label="Primary modules" className="console-module-grid">
-            <ConsoleModule title="Cash flow pacing" kind="chart" tools={<div className="console-chart-legend">
+            <ConsoleModule title="Cash flow pacing" tools={<div className="console-chart-legend">
               <span>Inflow</span><span>Net after spending</span>
             </div>}>
               {labels.length > 0 && <>
@@ -271,12 +271,12 @@ function IncomeAnalyzer({ from, to, accounts, dbAccountsLength, consoleHub }: {
                   <div><dt>Prior-period inflow</dt><dd className="tabular-nums">{fmtCents(report.data.periods.prior.earned_cents)}</dd></div>
                 </dl>
               </ConsoleModule>
-              <ConsoleModule title="Recent deposits" kind="flat" order={2}>{depositsContent}</ConsoleModule>
+              <ConsoleModule title="Recent deposits" order={2}>{depositsContent}</ConsoleModule>
             </div>
           </FocusRow>
           <FocusRow label="Secondary modules" className="console-module-secondary">
-            <ConsoleModule title="Income sources" kind="flat" order={3}>{sourcesContent}</ConsoleModule>
-            <ConsoleModule title={`Inflow by ${periodUnit}`} kind="flat" order={4}>
+            <ConsoleModule title="Income sources" order={3}>{sourcesContent}</ConsoleModule>
+            <ConsoleModule title={`Inflow by ${periodUnit}`} order={4}>
               <dl className="console-module-readouts">
                 <div><dt>Highest inflow · {m.peakPeriod}</dt><dd className="tabular-nums">{fmtCents(m.peakVal)}</dd></div>
                 <div><dt>{periodUnit === 'day' ? 'Days in range' : `${periodUnit === 'week' ? 'Weeks' : 'Months'} in range`}</dt><dd>{labels.length}</dd></div>

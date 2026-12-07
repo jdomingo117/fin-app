@@ -1,3 +1,4 @@
+import './console-pills.css'
 /** A Console segmented control: white pills, the pressed one filled. */
 export function ConsolePills<T extends string>({ label, options, value, onChange }: {
   label: string

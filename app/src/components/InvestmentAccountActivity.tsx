@@ -131,8 +131,8 @@ export default function InvestmentAccountActivity({ accountId, overview }: {
   </>
   return consoleStyle ? <>
     <ConsoleModule title={summary.instrument_name} tools={<span>{description}</span>}>{summaryContent}</ConsoleModule>
-    {chart && <ConsoleModule title="Value and contributions" kind="chart" order={1}>{chart}</ConsoleModule>}
-    <ConsoleModule title="Investment activity" kind="flat" order={2}>{activityContent}</ConsoleModule>
+    {chart && <ConsoleModule title="Value and contributions" order={1}>{chart}</ConsoleModule>}
+    <ConsoleModule title="Investment activity" order={2}>{activityContent}</ConsoleModule>
   </> : <Tile title={summary.instrument_name} tag={description}>{summaryContent}{chart}{activityContent}</Tile>
 }
 

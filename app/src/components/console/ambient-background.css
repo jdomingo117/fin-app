@@ -12,7 +12,7 @@
 .console-ambient-plane {
   inset: -4%;
   transform: translate3d(0, 0, 0);
-  transition: transform var(--ambient-settle) var(--ease-glide);
+  transition: transform var(--ambient-settle) var(--console-ease);
 }
 .console-scene[data-tracking="true"] .console-ambient-plane { transition: none; }
 /* White light uses source-over and shares the background's parallax surface. */
@@ -24,7 +24,7 @@
     radial-gradient(45% 35% at 49% 55%, oklch(.32 .1 calc(var(--section-hue) - 30) / .55), transparent 80%),
     linear-gradient(175deg, oklch(var(--scene-l-base) .08 var(--section-hue)), oklch(var(--scene-l-floor) .04 var(--section-hue)));
   opacity: 0;
-  transition: opacity var(--dur-bg) var(--ease-fade);
+  transition: opacity var(--dur-bg) var(--console-ease);
 }
 .console-ambient[data-current="true"] { opacity: 1; }
 .console-rays {

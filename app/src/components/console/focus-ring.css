@@ -9,7 +9,7 @@
     0 0 0 calc(var(--console-ring-gap) / var(--console-tile-scale)) var(--console-ring-gap-ink),
     0 0 0 calc(var(--console-ring-edge) / var(--console-tile-scale)) var(--console-ink);
   opacity: 0;
-  transition: opacity var(--dur-focus) var(--ease-fade);
+  transition: opacity var(--dur-focus) var(--console-ease);
 }
 .console-section:is([data-active="true"], :focus-visible) .console-focus-decoration[data-layer="edge"] { opacity: 1; }
 .console-focus-decoration[data-layer="glow"] {
@@ -58,7 +58,7 @@ html[data-theme="console"] .console-volume-track:has(> input:focus-visible) { bo
 .console-activity-card {
   position: relative;
   isolation: isolate;
-  transition: transform var(--dur-micro) var(--ease-settle);
+  transition: transform var(--dur-micro) var(--console-ease);
 }
 .console-activity-card .console-focus-decoration {
   z-index: -1;

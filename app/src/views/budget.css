@@ -791,7 +791,7 @@ button.budget-sheet-name:focus-visible { outline: 2px solid var(--color-accent-i
 }
 .console-workflow-hub .budget-balance-title,
 .console-workflow-hub .console-budget-attention .budget-missing-activity h3,
-.console-workflow-hub .budget-income-disclosure > summary { font: var(--console-module-title-font); }
+.console-workflow-hub .budget-income-disclosure > summary { font: var(--console-module-title); }
 .console-workflow-hub .budget-checks { grid-area: auto; }
 .console-workflow-hub .budget-page-header { padding-block: clamp(12px, 1.2vw, 18px); }
 .console-workflow-hub .budget-page-nav { margin-block-start: 10px; }

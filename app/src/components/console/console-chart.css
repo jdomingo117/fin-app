@@ -1,0 +1,29 @@
+.console-plot-readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-block-end: 6px; }
+.console-plot-readout > span:first-child { flex-basis: 100%; color: var(--console-label); font-size: 13px; }
+.console-plot-readout strong { font: 200 clamp(32px, 4vw, 42px)/1.1 var(--font-display); letter-spacing: -.025em; }
+.console-plot-readout > span + span { font-size: 15px; }
+.console-plot-readout > span:not(:first-child):not([data-sign]) { color: var(--console-label); }
+.console-plot-scrubber { min-block-size: 190px; border-radius: 12px; touch-action: pan-y; cursor: crosshair; }
+.console-plot-scrubber svg { display: block; overflow: visible; }
+.console-plot-scrubber text { fill: var(--console-label); font-size: 12px; }
+.console-plot-label[data-active] { fill: var(--console-ink); font-weight: 600; }
+.console-plot-grid line { stroke: rgb(255 255 255 / .08); }
+.console-plot-grid[data-base] line { stroke: rgb(255 255 255 / .22); }
+.console-plot-line { fill: none; stroke: var(--console-ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.console-plot-marker { stroke: rgb(255 255 255 / .35); }
+.console-plot-point { fill: var(--console-ink); }
+.console-plot-ping { display: none; fill: none; stroke: rgb(255 255 255 / .7); transform-box: fill-box; transform-origin: center; }
+.console-viewport[data-effects-tier="full"][data-reduced="false"] .console-plot-ping {
+  display: inline;
+  animation: console-plot-pulse 2.2s var(--console-ease) infinite;
+}
+.console-viewport[data-paused="true"] .console-plot-ping { animation-play-state: paused; }
+.console-plot-reveal { animation: console-plot-draw 1.4s var(--console-ease) both; }
+.console-plot-bar { transform-box: fill-box; transform-origin: bottom; animation: console-plot-rise .8s var(--console-ease) both; }
+
+.console-chart-hidden { margin-block: 10px; color: var(--console-label); font-size: 14px; }
+.console-viewport:is([data-reduced="true"], [data-effects-tier="balanced"]) :is(.console-plot-reveal, .console-plot-bar) { animation: none; }
+.console-viewport[data-reduce-effects="true"] :is(.console-plot-line, .console-plot-point) { filter: none; }
+@keyframes console-plot-draw { from { clip-path: inset(-20px 100% -20px -20px); } to { clip-path: inset(-20px -20px -20px -20px); } }
+@keyframes console-plot-rise { from { transform: scaleY(0); } }
+@keyframes console-plot-pulse { from { transform: scale(.6); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }

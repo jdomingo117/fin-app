@@ -23,7 +23,7 @@ export async function collectConsoleChrome(root: Locator) {
     const classicAccent = /(?:#(?:11b596|08735f|16c7a4|3ad9bd)\b|rgb\(\s*(?:17,\s*181,\s*150|8,\s*115,\s*95|22,\s*199,\s*164|58,\s*217,\s*189)\s*\))/i
     const date = /\b(?:19|20)\d{2}-(?:0[1-9]|1[0-2])(?:-\d{2})?\b|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.? (?:[1-9]|[12]\d|3[01])\b/i
     const usSpelling = /\b(?!(?:(?:cap|down|over|re|up)?siz|priz|seiz)\w*\b)(?:[a-z]+(?:iz|yz)(?:e[ds]?|ing|ations?|ers?|able)|behaviors?|favorites?|(?:re|multi)?color(?:s|ed|ing|ful|less)?|center(?:s|ed|ing)?|cancel(?:ed|ing)|label(?:ed|ing)|model(?:ed|ing))\b/gi
-    const emptyState = '[data-console-empty-state], .console-empty, .console-art-empty'
+    const emptyState = '[data-console-empty-state], .console-art-empty'
     const forcedColours = matchMedia('(forced-colors: active)').matches
     const keyTarget = 'button, a, input, select, textarea, summary, [data-focus-ring], [tabindex], [role="button"]'
     function checkSpelling(value: string) {
@@ -105,6 +105,7 @@ export async function collectConsoleChrome(root: Locator) {
     rootAppend(titleProbe)
     const reference = getComputedStyle(titleProbe)
     const titleFont = [reference.fontFamily, reference.fontWeight, reference.fontSize, reference.lineHeight].join('|')
+    if (reference.fontWeight !== '300' || reference.fontSize !== '20px') issues.moduleTitles.push('Expected the Console title token (300 at 20px)')
     titleProbe.remove()
 
     function rootAppend(element: Element) { scope.appendChild(element) }

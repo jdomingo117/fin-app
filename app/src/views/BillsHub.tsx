@@ -1,3 +1,4 @@
+import { ConsoleEmpty } from '../components/console/ConsoleParts'
 import { useState } from 'react'
 import { Navigate, useOutletContext } from 'react-router-dom'
 import ConsoleHub, { ConsoleModule, type ConsoleArt, type ConsoleFigure } from '../components/console/ConsoleHub'
@@ -79,20 +80,20 @@ export default function BillsHub() {
         Bill updated. <button type="button" className="console-plan-link" disabled={undoing} onClick={undo}>{undoing ? 'Undoing…' : 'Undo'}</button>
       </p>}
       {undoError && <p className="console-plan-status" role="alert">{undoError}</p>}
-      {!bills ? <ConsoleModule title={windowLabel} kind="flat"><div className="console-plan-empty"><ReportStatus report={recurrence} label="Bills" /></div></ConsoleModule>
-        : !bills.upcoming.length ? <ConsoleModule title={windowLabel} kind="flat">
-          <p className="console-plan-empty">No recurring bills detected yet. Halcyon finds a bill once a merchant has charged an account at a steady interval at least three times.</p>
+      {!bills ? <ConsoleModule title={windowLabel}><ConsoleEmpty><ReportStatus report={recurrence} label="Bills" /></ConsoleEmpty></ConsoleModule>
+        : !bills.upcoming.length ? <ConsoleModule title={windowLabel}>
+          <ConsoleEmpty as="p">No recurring bills detected yet. Halcyon finds a bill once a merchant has charged an account at a steady interval at least three times.</ConsoleEmpty>
         </ConsoleModule>
         : <FocusRow label="Bill modules" className="console-module-grid">
           <ConsoleModule title={windowLabel}>
             {bills.due.length ? <BillList bills={bills.due} redacted={redacted} onManage={manage} />
-              : <p className="console-plan-empty">Nothing is due in the next {BILLS_WINDOW_DAYS} days.</p>}
+              : <ConsoleEmpty as="p">Nothing is due in the next {BILLS_WINDOW_DAYS} days.</ConsoleEmpty>}
             {bills.estimated && <p className="console-plan-note">Variable bills show an estimate from their recent charges.</p>}
           </ConsoleModule>
           <div className="console-module-companions">
             <ConsoleModule title="Later" order={1}>
               {later.length ? <BillList bills={later} redacted={redacted} onManage={manage} />
-                : <p className="console-plan-empty">No other active bills.</p>}
+                : <ConsoleEmpty as="p">No other active bills.</ConsoleEmpty>}
             </ConsoleModule>
             <ConsoleModule title="Recurring hub" order={2}>
               <p className="console-plan-note">The billing calendar, funding accounts and bills Halcyon isn’t sure about yet are in Expenses.</p>

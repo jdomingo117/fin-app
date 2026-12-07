@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ConsoleModule, consoleMoney } from '../../components/console/ConsoleHub'
+import { ConsoleEmpty, ConsoleRow, SignedAmount } from '../../components/console/ConsoleParts'
 import type { Account } from '../../data'
 import { allocationGroups, type AllocationKey } from '../../lib/overview'
 
@@ -20,7 +21,7 @@ export function OverviewAllocation({ accounts, liabilities, netWorth, redacted }
   let offset = 0
   return <ConsoleModule title="Asset allocation" order={1}>
     {redacted ? <p className="console-overview-note">Asset values are hidden.</p> : !groups.length
-      ? <p className="console-overview-note">No cash or investment assets to allocate.</p> : <>
+      ? <ConsoleEmpty as="p" className="console-overview-note">No cash or investment assets to allocate.</ConsoleEmpty> : <>
       <p className="console-overview-sub">Gross assets across {held} {held === 1 ? 'account' : 'accounts'}</p>
       <div className="console-ring">
         <svg aria-hidden="true" viewBox="0 0 200 200">
@@ -43,24 +44,21 @@ export function OverviewAllocation({ accounts, liabilities, netWorth, redacted }
             : liabilities !== undefined && liabilities < 0 && <span>Net of {consoleMoney(-liabilities, false, true)} debt</span>}
         </p>
       </div>
-      <ul className="console-overview-rows" aria-label="Asset groups">
-        {groups.map(group => <li key={group.key}>
-          <button type="button" className="console-overview-row" aria-pressed={pinned === group.key}
-            onPointerEnter={() => setHovered(group.key)} onPointerLeave={() => setHovered(null)}
-            onFocus={() => setHovered(group.key)} onBlur={() => setHovered(null)}
-            onClick={() => setPinned(current => current === group.key ? null : group.key)}>
-            <span aria-hidden="true" className="console-ring-dot" data-group={group.key} />
-            <span className="console-overview-row-text">
-              <span>{group.label}</span>
-              <small>{group.accountCount} {group.accountCount === 1 ? 'account' : 'accounts'}</small>
-            </span>
-            <small className="tabular-nums">{percent(group.cents / gross)}</small>
-            <span className="console-overview-amount tabular-nums">{consoleMoney(group.cents)}</span>
-          </button>
-        </li>)}
+      <ul className="console-rows" aria-label="Asset groups">
+        {groups.map(group => <ConsoleRow key={group.key}
+          lead={{ decoration: <span aria-hidden="true" className="console-ring-dot" data-group={group.key} /> }}
+          name={group.label} meta={`${group.accountCount} ${group.accountCount === 1 ? 'account' : 'accounts'}`}
+          trailing={<small className="tabular-nums">{percent(group.cents / gross)}</small>}
+          amount={{ cents: group.cents, signed: false, colour: 'neutral' }}
+          button={{
+            'aria-pressed': pinned === group.key,
+            onPointerEnter: () => setHovered(group.key), onPointerLeave: () => setHovered(null),
+            onFocus: () => setHovered(group.key), onBlur: () => setHovered(null),
+            onClick: () => setPinned(current => current === group.key ? null : group.key),
+          }} />)}
       </ul>
       {netWorth !== undefined && liabilities !== undefined && <dl className="console-overview-totals">
-        <div><dt>Liabilities</dt><dd className="tabular-nums" data-sign={liabilities < 0 ? 'negative' : undefined}>{consoleMoney(liabilities)}</dd></div>
+        <div><dt>Liabilities</dt><dd><SignedAmount cents={liabilities} signed={false} colour="negative" /></dd></div>
         <div><dt>Net worth</dt><dd className="tabular-nums">{consoleMoney(netWorth)}</dd></div>
       </dl>}
     </>}

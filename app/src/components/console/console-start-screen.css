@@ -37,11 +37,11 @@
   letter-spacing: .9em;
   visibility: hidden;
   opacity: 0;
-  animation: console-start-track-out var(--dur-start-wordmark) var(--ease-glide);
+  animation: console-start-track-out var(--dur-start-wordmark) var(--console-ease);
 }
 .console-start-settled {
   letter-spacing: .42em;
-  animation: console-start-track-in var(--dur-start-wordmark) var(--ease-glide) both;
+  animation: console-start-track-in var(--dur-start-wordmark) var(--console-ease) both;
 }
 .console-start-body button {
   position: relative;
@@ -64,14 +64,14 @@
 }
 .console-start-body button:focus-visible { color: var(--console-ink); }
 .console-start-screen[data-leaving="true"] {
-  animation: console-start-dissolve var(--dur-start) var(--ease-fade) both;
+  animation: console-start-dissolve var(--dur-start) var(--console-ease) both;
 }
 .console-viewport[data-reduced="true"] :is(.console-start-wide, .console-start-settled),
 .console-viewport[data-reduced="true"] .console-start-body button::before {
   animation: none;
 }
 .console-viewport[data-reduced="true"] .console-start-screen[data-leaving="true"] {
-  animation: console-start-fade var(--dur-reduced) var(--ease-fade) both;
+  animation: console-start-fade var(--dur-reduced) var(--console-ease) both;
   animation-duration: var(--dur-reduced) !important;
 }
 @keyframes console-start-track-out {

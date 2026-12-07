@@ -90,7 +90,7 @@ export default function ExpenseTrendCard({
       if (index === '') onTimeFocus(null)
       else onTimeFocus({ ...bins.ranges[Number(index)], label: ranges[Number(index)] })
     }
-    return <ConsoleModule title={scopeLabel ? `${scopeLabel} over time` : 'Spending over time'} kind="chart"
+    return <ConsoleModule title={scopeLabel ? `${scopeLabel} over time` : 'Spending over time'}
       tools={<SegmentedTabs tabs={TABS} active={tab} onChange={setTab} layoutId="console-exp-trend-tabs" />}>
       {empty ? <p>No spending in the selected period.</p> : <>
         {tab === 'cumulative' ? <Area consoleStyle series={chartSeries} labels={labels} height={height}

@@ -3,11 +3,7 @@ import { useView } from '../../router'
 import { useSystemReducedMotion } from './systemMotion'
 import { useConsolePreferences } from './ConsolePreferences'
 
-const ease = {
-  settle: [.16, .9, .2, 1],
-  glide: [.2, .8, .2, 1],
-  fade: [.4, 0, .2, 1],
-} as const
+const ease = [.16, .9, .2, 1] as const
 
 export const consoleDuration = {
   micro: 250,
@@ -38,17 +34,15 @@ export const consoleDuration = {
 
 const rise = 26
 export const consoleMotionStyle = {
-  ...Object.fromEntries(Object.entries(ease).map(([name, curve]) =>
-    [`--ease-${name}`, `cubic-bezier(${curve.join(',')})`],
-  )),
+  '--console-ease': `cubic-bezier(${ease.join(',')})`,
   ...Object.fromEntries(Object.entries(consoleDuration).map(([name, milliseconds]) =>
     [`--dur-${name}`, `${milliseconds}ms`],
   )),
   '--console-rise': `${rise}px`,
 } as CSSProperties
 
-export function consoleTransition(preset: keyof typeof consoleDuration, reduced = false, curve: keyof typeof ease = 'settle') {
-  return { duration: consoleDuration[reduced ? 'reduced' : preset] / 1000, ease: ease[reduced ? 'fade' : curve] }
+export function consoleTransition(preset: keyof typeof consoleDuration, reduced = false) {
+  return { duration: consoleDuration[reduced ? 'reduced' : preset] / 1000, ease }
 }
 
 export const consoleProjection = consoleTransition('hub')

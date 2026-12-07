@@ -312,7 +312,7 @@ function ExpenseAnalytics({
           </>}
           <TransactionsPanel accounts={accounts} from={activeFrom} to={activeTo} facets={current} categories={sel.categories}
             subcats={sel.subcats} onCategories={setCategories} onSubcats={setSubcats} />
-        </> : <ConsoleModule title="Spending accounts" kind="flat">
+        </> : <ConsoleModule title="Spending accounts">
           <p>Select at least one account to see its spending.</p>
         </ConsoleModule>}
       </div>

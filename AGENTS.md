@@ -83,7 +83,7 @@ hand to find the transfer-linker gap.
 
 ## Recent changes
 
-- 2026-12-07 — The Console Overview has a compact header with stat tiles and the prototype v2 modules, with spending compared with the same days last month.
+- 2026-12-07 — The Console Overview keeps its hero header over the prototype v2 modules, with spending compared with the same days last month.
 
 - 2026-11-29 — Sign-in, the loader and the start screen play Console sound through one shared engine, with a speaker toggle on sign-in.
 

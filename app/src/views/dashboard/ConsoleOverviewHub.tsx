@@ -9,6 +9,7 @@ import { useRedactBalances } from '../../hooks/useRedactBalances'
 import { budgetPresentation } from '../../lib/budgetPresentation'
 import { everydayBudgetUsed } from '../../lib/consoleHome'
 import { monthToDateWindows, overviewStats } from '../../lib/overview'
+import { fullDayLabel } from '../../lib/period'
 import { useDashboardTransaction } from './DashboardActivity'
 import { OverviewAllocation } from './OverviewAllocation'
 import { OverviewActivity, OverviewHoldings } from './OverviewLists'
@@ -30,14 +31,16 @@ export default function ConsoleOverviewHub({ route }: { route: ConsoleOutlet }) 
   const budgetUsed = snapshot?.plan ? everydayBudgetUsed(budgetPresentation(snapshot, readState, { pendingWrite: !!pending })) : undefined
   const stats = overviewStats(summary.data, history.data, today)
   const entry = route.entry?.id === 'dashboard' ? route.entry : undefined
-  const month = new Date(`${today}T00:00:00`).toLocaleString('en-AU', { month: 'long' })
-  return <ConsoleHub id="dashboard" title="Overview" entry={entry} onBack={route.back} redacted={redacted}
-    stats={{ eyebrow: `Money · ${month}`, tiles: [
-      { label: 'Net worth', cents: stats.netWorth ?? entry?.headline?.cents },
+  return <ConsoleHub id="dashboard" title="Overview" entry={entry}
+    period={`Balances as of ${fullDayLabel(today)}`}
+    figure={{ label: 'Net worth', cents: stats.netWorth ?? entry?.headline?.cents }}
+    strip={[
       { label: stats.change.basis === 'month' ? 'This month' : 'Last 30 days', cents: stats.change.cents, signed: true },
       { label: 'Cash on hand', cents: stats.cash },
       { label: 'Liabilities', cents: stats.liabilities, signed: true },
-    ] }}>
+    ]}
+    art={history.data === null ? entry?.art : history.data.length ? { label: 'Monthly net worth', values: history.data.map(point => point.value) } : undefined}
+    onBack={route.back} redacted={redacted}>
     <ReportStatus report={summary} label="Portfolio" />
     <div className="console-overview">
       <FocusRow label="Primary modules" className="console-overview-primary">

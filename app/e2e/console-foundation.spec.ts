@@ -113,7 +113,7 @@ test('Home and hubs render from the signed-in entry and pass axe', async ({ page
   await expect(page).toHaveURL(/\/dashboard\?hub=overview/)
   await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
   await expect(page.locator('.console-route-layer')).toHaveCount(1)
-  await expect(page.locator('.console-stat-tile').filter({ hasText: 'Net worth' }).locator('dd')).toContainText('$184,320.00')
+  await expect(page.locator('.console-expanded-hero .console-hero-amount')).toContainText('$184,320.00')
   const worthChart = page.getByRole('region', { name: 'Cumulative net worth' })
   const axis = worthChart.locator('svg text')
   await expect(axis.filter({ hasText: /^Apr$/ })).toHaveCount(1)

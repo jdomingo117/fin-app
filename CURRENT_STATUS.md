@@ -76,8 +76,9 @@ Classic removal needs separate owner approval after the window.
   and offers Continue after 8s. Sign-in, the loader and the start screen play
   Console sound through one shared engine, and sign-in has a speaker toggle.
 - **Overview revamp is on a branch awaiting merge.** Branch
-  `console-overview-revamp` (from `c7ab349`, not pushed) rebuilds the Overview
-  hub on the prototype v2 layout: a compact header with stat tiles, a
+  `console-overview-revamp` (PR #21) rebuilds the Overview hub on the
+  prototype v2 layout under the existing hero, which now shows net worth with
+  this month, cash on hand and liabilities in its strip. It adds a
   scrubbable net-worth chart, an allocation ring by account group, spending
   for the month so far against the same days last month, and icon rows for
   activity and holdings. No migration and no new write path. It waits for the

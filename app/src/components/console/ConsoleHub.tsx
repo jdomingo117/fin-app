@@ -2,7 +2,7 @@ import { animate, motion, useMotionValue, useMotionValueEvent, useScroll, useTra
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { fmt, fmtCents } from '../../data'
 import { consoleProjection, useConsoleReducedMotion } from './motion'
-import { enabledSections, type SectionId } from './sections'
+import type { SectionId } from './sections'
 import { GlassSurface } from './GlassSurface'
 import './console-hub.css'
 
@@ -204,15 +204,9 @@ export function ConsoleHomeButton({ onBack }: { onBack: () => void }) {
   </button>
 }
 
-type HubFrame = {
+export default function ConsoleHub({ id, title, compactLabel = title, period, figure, strip, art, filters, tabs, entry, onBack, children, redacted }: {
   id: 'income' | 'dashboard' | 'accounts' | 'expenses' | 'goals' | 'bills'
   title: string
-  entry?: ConsoleEntry
-  onBack: () => void
-  children: ReactNode
-  redacted?: boolean
-}
-type HeroHeader = {
   /** Names the figure in the compact dock when the title alone wouldn't. */
   compactLabel?: string
   period: string
@@ -221,55 +215,11 @@ type HeroHeader = {
   art?: ConsoleArt
   filters?: ReactNode
   tabs?: ReactNode
-  stats?: never
-}
-/** A compact header: the title and a row of stat tiles in place of the hero. The first tile receives Home's figure. */
-type StatsHeader = { stats: { eyebrow: string; tiles: ConsoleFigure[] } }
-
-export default function ConsoleHub(props: HubFrame & (HeroHeader | StatsHeader)) {
-  return props.stats ? <CompactHub {...props} stats={props.stats} /> : <HeroHub {...props} />
-}
-
-function CompactHub({ id, title, stats, entry, onBack, children, redacted }: HubFrame & StatsHeader) {
-  const reduce = useConsoleReducedMotion()
-  const heading = useRef<HTMLHeadingElement>(null)
-  const icon = enabledSections.find(section => section.id === id)?.icon
-  useLayoutEffect(() => { heading.current?.focus({ preventScroll: true }) }, [])
-  return <div className="console-designed-scroll" data-section={id} data-hero-state="compact" data-hub-header="compact">
-    <header className="console-hub-header">
-      <div className="console-hub-heading-row">
-        <ConsoleHomeButton onBack={onBack} />
-        <div className="console-hub-identity">
-          {icon && <span aria-hidden="true" className="console-hub-icon"><svg viewBox="0 0 24 24"><path d={icon} /></svg></span>}
-          <div>
-            <p className="console-hub-eyebrow">{stats.eyebrow}</p>
-            <h1 className="console-hub-title">{title}</h1>
-          </div>
-        </div>
-      </div>
-      <h2 ref={heading} tabIndex={-1} className="sr-only">{title} hub</h2>
-      <dl className="console-stat-tiles">
-        {stats.tiles.map(({ label, cents, signed, placeholder }, index) => {
-          const origin = reduce || index ? undefined : entry?.origin
-          return <div key={label} className="console-stat-tile">
-            <dt><ConsoleHandoff box={origin?.label}><span>{label}</span></ConsoleHandoff></dt>
-            <dd className={redacted ? undefined : 'tabular-nums'} data-sign={!redacted && signed && cents ? (cents > 0 ? 'positive' : 'negative') : undefined}>
-              <ConsoleHandoff box={origin?.figure}><span>
-                {redacted ? 'Hidden' : cents === undefined ? placeholder ?? 'Unavailable' : <>
-                  <span aria-hidden="true">{consoleMoney(cents, signed, true)}</span>
-                  <span className="sr-only">{consoleMoney(cents, signed)}</span>
-                </>}
-              </span></ConsoleHandoff>
-            </dd>
-          </div>
-        })}
-      </dl>
-    </header>
-    <div className="console-hub-body">{children}</div>
-  </div>
-}
-
-function HeroHub({ id, title, compactLabel = title, period, figure, strip, art, filters, tabs, entry, onBack, children, redacted }: HubFrame & HeroHeader) {
+  entry?: ConsoleEntry
+  onBack: () => void
+  children: ReactNode
+  redacted?: boolean
+}) {
   const reduce = useConsoleReducedMotion()
   const filtersBelowHero = useSyncExternalStore(subscribeToPhoneFilters,
     () => window.matchMedia(phoneFilters).matches, () => false)

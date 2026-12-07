@@ -631,14 +631,13 @@ implemented but the remaining M6 verification gates are still open.
   liabilities and net worth underneath), `OverviewSpending.tsx` (month so far against the same days
   last month, from two `cash_flow_report` reads) and `OverviewLists.tsx` (recent activity rows that open
   the transaction drawer, and holdings with their share of gross assets), styled by `console-overview.css`.
-  `src/lib/overview.ts` holds their pure derivations: the month windows, stat tiles (liabilities are net
+  `src/lib/overview.ts` holds their pure derivations: the month windows, hero figures (liabilities are net
   worth less cash and investments; this month is the latest `net_worth_monthly` row less the one before),
   allocation groups, the spending comparison, the curve and the value axis. `ConsolePills.tsx` and
   `IconChip.tsx` are the pill control and the category or account-type chip. The other reads come from
   the viewport's warm `DashboardReports.tsx` cache.
   `ConsoleHub.tsx` provides the shared-entry hero, sticky compact header and modules for
-  Income, Accounts, Expenses, Goals and Bills. Overview opts into its `stats` header instead: title and
-  glass stat tiles with no hero or dock, where Home's figure lands on the first tile. A figure can carry a placeholder instead of an amount. The hero clips at the dock edge during collapse. The analysis hubs use their existing reports and keep a single filter instance below the hero on phones. The Phase 2 foundation shares appearance preferences, CSS/Framer Motion
+  Income, Overview, Accounts, Expenses, Goals and Bills. A figure can carry a placeholder instead of an amount. The hero clips at the dock edge during collapse. The analysis hubs use their existing reports and keep a single filter instance below the hero on phones. The Phase 2 foundation shares appearance preferences, CSS/Framer Motion
   presets, `FocusRing`, `FocusRow` and `GlassSurface` across those views.
   `WorkflowHub.tsx` provides the compact Home pill, route title, data-owned status and skeleton modules for Budget, Ledger, Ingestion and Transfers. Budget reuses cached current-period figures for the Home handoff and keeps the existing interrupted-save checkpoint. Ledger has a reading surface, companion modules and a Console detail sheet. Ingestion's stepper follows the existing bank and investment uploaders. Transfers keeps its queue and scan actions alongside decision guidance. The existing draft-exit, keyboard focus and grouped-confirmation guards remain in their workflow controllers.
   `AmbientBackground.tsx` owns the six-material scene, particle cutouts behind figures, effects tiers and suspension rules.

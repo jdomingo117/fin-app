@@ -189,6 +189,8 @@ export async function signInForConsole(page: Page, controlledClock = true, befor
       const rows = recent.filter(row => matchesValue('account_id', row.account_id) && matchesValue('category', row.category)
         && matchesValue('subcategory', '') && matchesRange('date', row.date, String) && matchesRange('amount', row.amount, Number)
         && (!merchant || row.merchant.toLowerCase().includes(merchant)))
+      // Spending reads its largest purchase as the most negative amount first.
+      if (params.get('order')?.startsWith('amount')) rows.sort((a, b) => a.amount - b.amount)
       const limit = Number(params.get('limit') ?? rows.length)
       const result = rows.slice(0, limit)
       if (request.headers().prefer?.includes('count=exact')) {

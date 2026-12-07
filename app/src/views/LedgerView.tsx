@@ -54,17 +54,17 @@ function sourceName(source: Txn['categorySource']) {
   return source === 'user' ? 'Manual' : source === 'bank' ? 'Bank' : source === 'ai' ? 'AI' : source === 'seed' ? 'System' : 'Unknown'
 }
 
-type IncomeSourceScope = {
-  source: 'income-source'
-  category: string
+/** A date range and set of accounts another page hands the Ledger. Income adds its source grouping. */
+type LedgerScope = {
+  source: 'income-source' | 'spending'
+  category: string | null
   accountIds: string[]
   from: string
   to: string
-  incomeOnly: boolean
 }
 
 type ReviewSession = { scope: 'unresolved' | 'eligible'; batches: string[][]; currentIndex: number; previewed: number[] }
-type SavedLedgerFilters = { query: string; accountId: string; category: string; kind: string; review: LedgerReviewFilter; incomeSourceScope: IncomeSourceScope | null }
+type SavedLedgerFilters = { query: string; accountId: string; category: string; kind: string; review: LedgerReviewFilter; ledgerScope: LedgerScope | null }
 
 export default function LedgerView() {
   const { user, tenantId } = useAuth()
@@ -99,40 +99,42 @@ function LedgerWorkspace({ tenant }: { tenant: string }) {
   const [batchSkipped, setBatchSkipped] = useState(0)
   const [savedFilters, setSavedFilters] = useState<SavedLedgerFilters | null>(null)
   const [categorizationReviewScope, setCategorizationReviewScope] = useState<CategorizationReviewScope>('selected')
-  const [incomeSourceScope, setIncomeSourceScope] = useState<IncomeSourceScope | null>(null)
+  const [ledgerScope, setLedgerScope] = useState<LedgerScope | null>(null)
 
   useEffect(() => {
-    const navigationState = location.state as ({ source?: string; review?: LedgerReviewFilter } & Partial<Omit<IncomeSourceScope, 'source'>>) | null
+    const navigationState = location.state as ({ source?: string; review?: LedgerReviewFilter } & Partial<Omit<LedgerScope, 'source'>>) | null
     if (navigationState?.source === 'dashboard-insight' && navigationState.review) {
       setReview(navigationState.review)
-      setIncomeSourceScope(null)
+      setLedgerScope(null)
     }
-    if (navigationState?.source === 'income-source' && navigationState.category && navigationState.from && navigationState.to) {
+    const source = navigationState?.source === 'income-source' && navigationState.category ? 'income-source'
+      : navigationState?.source === 'spending' ? 'spending' : null
+    if (source && navigationState?.from && navigationState.to) {
+      const spending = source === 'spending'
       setQuery('')
       setAccountId('')
-      setCategory('')
-      setKind('')
+      setCategory(spending ? navigationState.category ?? '' : '')
+      setKind(spending ? 'expense' : '')
       setReview('all')
       setSelectedIds(new Set())
-      setIncomeSourceScope({
-        source: 'income-source',
-        category: navigationState.category,
+      setLedgerScope({
+        source,
+        category: navigationState.category ?? null,
         accountIds: navigationState.accountIds ?? [],
         from: navigationState.from,
         to: navigationState.to,
-        incomeOnly: navigationState.incomeOnly ?? true,
       })
     }
   }, [location.key, location.state])
 
-  const incomeAccounts = incomeSourceScope?.accountIds
+  const incomeAccounts = ledgerScope?.accountIds
   const accountIds = incomeAccounts?.length
     ? incomeAccounts.filter(id => !accountId || accountId === id)
     : accountId ? [accountId] : null
   const params = {
     p_account_ids: accountIds, p_category: category || null, p_kind: kind || null, p_query: query || null,
-    p_review: review, p_from: incomeSourceScope?.from ?? null, p_to: incomeSourceScope?.to ?? null,
-    p_income_source: incomeSourceScope?.category ?? null, p_limit: PAGE_SIZE,
+    p_review: review, p_from: ledgerScope?.from ?? null, p_to: ledgerScope?.to ?? null,
+    p_income_source: ledgerScope?.source === 'income-source' ? ledgerScope.category : null, p_limit: PAGE_SIZE,
   }
   const activity = useKeysetPage(params, (owner, cursor: LedgerCursor | null) => ledgerPage(owner, params, cursor))
   const { page } = activity
@@ -231,10 +233,10 @@ function LedgerWorkspace({ tenant }: { tenant: string }) {
   const toggleVisible = () => { request.current++; setSelectedIds((current) => toggleLedgerPageSelection(current, visible)) }
 
   const showAttention = () => {
-    if (query.trim() || accountId || category || kind || incomeSourceScope || !['all', 'needs-attention'].includes(review)) {
-      setSavedFilters({ query, accountId, category, kind, review, incomeSourceScope })
+    if (query.trim() || accountId || category || kind || ledgerScope || !['all', 'needs-attention'].includes(review)) {
+      setSavedFilters({ query, accountId, category, kind, review, ledgerScope })
     } else if (review !== 'needs-attention') setSavedFilters(null)
-    setQuery(''); setAccountId(''); setCategory(''); setKind(''); setIncomeSourceScope(null)
+    setQuery(''); setAccountId(''); setCategory(''); setKind(''); setLedgerScope(null)
     setReview('needs-attention')
   }
 
@@ -263,7 +265,7 @@ function LedgerWorkspace({ tenant }: { tenant: string }) {
           <CategorizationReviewActions
             unresolvedCount={counts.data?.unresolved ?? 0}
             eligibleCount={counts.data?.eligible ?? 0}
-            hasActiveFilters={Boolean(query.trim() || accountId || category || kind || review !== 'all' || incomeSourceScope)}
+            hasActiveFilters={Boolean(query.trim() || accountId || category || kind || review !== 'all' || ledgerScope)}
             hasSelection={selection.total > 0}
             onReview={openCategorizationReview}
             session={reviewSession && { scope: reviewSession.scope, batchSizes: reviewSession.batches.map((batch) => batch.length), previewed: reviewSession.previewed, currentIndex: reviewSession.currentIndex }}
@@ -272,20 +274,20 @@ function LedgerWorkspace({ tenant }: { tenant: string }) {
         </div>
         {savedFilters && <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-wash)] px-4 py-3 text-[13px] text-ink2">
           <span>To show all transactions needing attention, previous filters were cleared. Your selection is unchanged.</span>
-          <button type="button" onClick={() => { setQuery(savedFilters.query); setAccountId(savedFilters.accountId); setCategory(savedFilters.category); setKind(savedFilters.kind); setReview(savedFilters.review); setIncomeSourceScope(savedFilters.incomeSourceScope); setSavedFilters(null) }} className="min-h-11 font-semibold text-accent-ink underline">Restore previous filters</button>
+          <button type="button" onClick={() => { setQuery(savedFilters.query); setAccountId(savedFilters.accountId); setCategory(savedFilters.category); setKind(savedFilters.kind); setReview(savedFilters.review); setLedgerScope(savedFilters.ledgerScope); setSavedFilters(null) }} className="min-h-11 font-semibold text-accent-ink underline">Restore previous filters</button>
         </div>}
-        {incomeSourceScope && (
+        {ledgerScope && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-wash)] px-4 py-3 text-[13px]">
             <p className="text-ink2">
-              <span className="font-semibold text-ink">Income explorer</span>
-              <span className="text-muted"> · {incomeSourceScope.category} · {dayLabel(incomeSourceScope.from)} – {dayLabel(incomeSourceScope.to)} · {incomeSourceScope.accountIds.length || accounts.length} account{(incomeSourceScope.accountIds.length || accounts.length) === 1 ? '' : 's'}</span>
+              <span className="font-semibold text-ink">{ledgerScope.source === 'spending' ? 'Spending' : 'Income explorer'}</span>
+              <span className="text-muted">{ledgerScope.category ? ` · ${ledgerScope.category}` : ''} · {dayLabel(ledgerScope.from)} – {dayLabel(ledgerScope.to)} · {ledgerScope.accountIds.length || accounts.length} account{(ledgerScope.accountIds.length || accounts.length) === 1 ? '' : 's'}</span>
             </p>
             <button
               type="button"
-              onClick={() => { setIncomeSourceScope(null); setCategory('') }}
+              onClick={() => { if (ledgerScope.source === 'spending') setKind(''); setLedgerScope(null); setCategory('') }}
               className="font-semibold text-accent-ink transition hover:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
             >
-              Clear income scope
+              Clear {ledgerScope.source === 'spending' ? 'spending' : 'income'} scope
             </button>
           </div>
         )}
@@ -322,7 +324,7 @@ function LedgerWorkspace({ tenant }: { tenant: string }) {
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hair)] pb-3 text-[12px] uppercase tracking-[0.1em] text-muted">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>{matching} {incomeSourceScope ? 'matching parent transaction' : 'transaction'}{matching === 1 ? '' : 's'}</span>
+            <span>{matching} {ledgerScope?.source === 'income-source' ? 'matching parent transaction' : 'transaction'}{matching === 1 ? '' : 's'}</span>
             {selection.total > 0 && <span role="status" aria-live="polite" className="normal-case tracking-normal text-accent-ink">
               {selection.total} selected · {selection.currentPage} on this page · {selection.elsewhere} elsewhere
             </span>}
@@ -430,7 +432,7 @@ function LedgerWorkspace({ tenant }: { tenant: string }) {
         </ConsoleModule>
         <ConsoleModule title="What’s shown">
           <dl className="console-workflow-facts">
-            <div><dt>Accounts</dt><dd>{accountId ? accounts.find(account => account.id === accountId)?.name ?? 'Selected account' : incomeSourceScope?.accountIds.length ? `${incomeSourceScope.accountIds.length} selected` : 'All accounts'}</dd></div>
+            <div><dt>Accounts</dt><dd>{accountId ? accounts.find(account => account.id === accountId)?.name ?? 'Selected account' : ledgerScope?.accountIds.length ? `${ledgerScope.accountIds.length} selected` : 'All accounts'}</dd></div>
             <div><dt>Matching transactions</dt><dd>{activity.data ? matching : 'Unavailable'}</dd></div>
           </dl>
         </ConsoleModule>

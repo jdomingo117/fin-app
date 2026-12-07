@@ -19,6 +19,8 @@ type ChartProps = {
   label: string
   seriesLabel: string
   showChange?: boolean
+  /** A dashed reference line, such as the average bar. */
+  average?: { cents: number; label: string }
   redacted?: boolean
 }
 
@@ -38,7 +40,7 @@ function ConsoleChart(props: ChartProps & { mode: ChartMode }) {
   return <ConsolePlot {...props} />
 }
 
-function ConsolePlot({ points, mode, label, seriesLabel, showChange }: ChartProps & { mode: ChartMode }) {
+function ConsolePlot({ points, mode, label, seriesLabel, showChange, average }: ChartProps & { mode: ChartMode }) {
   const id = useId()
   const audio = useConsolePreferences()
   const [active, setActive] = useState<number | null>(null)
@@ -46,7 +48,7 @@ function ConsolePlot({ points, mode, label, seriesLabel, showChange }: ChartProp
   const values = points.map(point => point.cents)
   const n = points.length
   const index = Math.min(active ?? n - 1, n - 1)
-  const axis = chartAxis(values, mode)
+  const axis = chartAxis(average ? [...values, average.cents] : values, mode)
   const tickLabels = axis.ticks.map(formatConsoleTick)
   const left = 14 + 7 * Math.max(...tickLabels.map(label => label.length))
   const plotWidth = Math.max(1, width - left - margin.right)
@@ -56,7 +58,8 @@ function ConsolePlot({ points, mode, label, seriesLabel, showChange }: ChartProp
   const base = y(Math.max(axis.min, Math.min(axis.max, 0)))
   const floor = y(axis.min)
   const labels = points.map(point => point.axisLabel ?? point.label)
-  const sparse = width < 520 && n > 6
+  // Thin the axis labels until the widest one fits its slot, always keeping the latest.
+  const every = Math.max(1, Math.ceil((12 + 6.5 * Math.max(...labels.map(text => text.length))) / (plotWidth / n)))
   const value = values[index]
   const change = value - values[0]
 
@@ -114,7 +117,7 @@ function ConsolePlot({ points, mode, label, seriesLabel, showChange }: ChartProp
           <line x1={left} x2={width - margin.right} y1={y(tick)} y2={y(tick)} />
           <text x={left - 10} y={y(tick)} dy="4" textAnchor="end">{tickLabels[i]}</text>
         </g>)}
-        {labels.map((label, i) => (sparse && i % 2 && i !== n - 1) ? null :
+        {labels.map((label, i) => (i % every && i !== n - 1) ? null :
           <text key={i} className="console-plot-label" data-active={i === index || undefined}
             x={x(i)} y={height - 9} textAnchor="middle">{label}</text>)}
         {mode === 'line' ? <>
@@ -129,6 +132,10 @@ function ConsolePlot({ points, mode, label, seriesLabel, showChange }: ChartProp
           style={{ animationDelay: `${i * 30}ms` }} x={x(i) - barWidth / 2} width={barWidth} rx={Math.min(6, barWidth / 2)}
           y={Math.min(base, y(point.cents))} height={Math.max(1, Math.abs(base - y(point.cents)))}
           fill={i === index ? 'var(--console-ink)' : `url(#${id}-bar)`} />)}
+        {average && <g className="console-plot-average">
+          <line x1={left} x2={width - margin.right} y1={y(average.cents)} y2={y(average.cents)} />
+          <text x={width - margin.right} y={y(average.cents)} dy="-6" textAnchor="end">{average.label}</text>
+        </g>}
       </svg>}
     </div>
     <ConsoleChartValues labels={points.map(point => point.tableLabel ?? point.label)} series={[{ label: seriesLabel, data: values }]} />

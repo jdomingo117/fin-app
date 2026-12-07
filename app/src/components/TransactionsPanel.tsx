@@ -1,7 +1,6 @@
 import {expenseAmountRange} from '../lib/expenseAmountRange'
 import { useMemo, useState } from 'react'
 import Tile from './Tile'
-import { ConsoleModule } from './console/ConsoleHub'
 import Ledger from './Ledger'
 import FiltersPopover from './FiltersPopover'
 import { SearchInput, RemovableChip } from './Controls'
@@ -36,8 +35,7 @@ export default function TransactionsPanel({
   const [selectedTransactionId, setSelectedTransactionId] = useState<string | null>(null)
   const debouncedQuery = useDebouncedValue(query, 180)
   const { refreshData } = useData()
-  const { toast, theme } = useView()
-  const consoleStyle = theme === 'console'
+  const { toast } = useView()
 
   // Category options (stable set) with per-category counts over the scoped rows.
   const categoryOptions = useMemo(() => {
@@ -100,7 +98,7 @@ export default function TransactionsPanel({
       {/* header — title + result count · search + filters */}
       <header className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-baseline gap-2.5">
-          {!consoleStyle && <h3 className="font-display text-[16px] font-bold text-ink">Transactions</h3>}
+          <h3 className="font-display text-[16px] font-bold text-ink">Transactions</h3>
           <span className="text-[13px] uppercase tracking-[0.06em] tabular-nums text-muted">
             Showing {shownRows.length} of {matching}
           </span>
@@ -160,7 +158,7 @@ export default function TransactionsPanel({
       {selectedTransactionId && <ReportStatus report={editor} label="Transaction" />}
       {matching > 0 ? (
         <>
-          <Ledger rows={shownRows} consoleStyle={consoleStyle} onEdit={(transaction) => setSelectedTransactionId(transaction.parentTransactionId ?? transaction.id)} />
+          <Ledger rows={shownRows} onEdit={(transaction) => setSelectedTransactionId(transaction.parentTransactionId ?? transaction.id)} />
           <footer className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hair-soft)] pt-3">
             <span className="text-[13px] tabular-nums text-muted">Showing {shownRows.length} of {matching} transactions</span>
             <div className="flex flex-wrap items-center gap-2">
@@ -171,12 +169,12 @@ export default function TransactionsPanel({
           </footer>
         </>
       ) : facets.length === 0 ? (
-        <div data-console-empty-state className="grid place-items-center py-12 text-center text-[12.5px] text-muted">
+        <div className="grid place-items-center py-12 text-center text-[12.5px] text-muted">
           No transactions in the selected period.
         </div>
       ) : (
         <div className="grid place-items-center gap-2 py-12 text-center">
-          <span data-console-empty-state className="text-[12.5px] text-muted">No transactions match your filters.</span>
+          <span className="text-[12.5px] text-muted">No transactions match your filters.</span>
           <button
             type="button"
             onClick={clearAll}
@@ -192,6 +190,5 @@ export default function TransactionsPanel({
         onChanged={refreshAfterEdit}
       />
   </>
-  return consoleStyle ? <ConsoleModule title="Transactions" order={4}>{content}</ConsoleModule>
-    : <Tile span={3} className="relative z-10">{content}</Tile>
+  return <Tile span={3} className="relative z-10">{content}</Tile>
 }

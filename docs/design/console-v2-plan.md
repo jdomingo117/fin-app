@@ -95,6 +95,8 @@ The prototype's Spending page maps onto today's Expenses hub, which already has 
 - Delete: Expenses' `consoleStyle` branches and the Console paths of `ExpenseTrendCard`, `ExpenseChangesCard`, `ExpenseFlowCard`, `ExpenseScopeBar` and `TransactionsPanel` that no Console page still uses.
 - Pure module `lib/spending.ts`: ranges, comparison windows, weekday averages, category comparison, daily average.
 
+**2A as built (8 December 2026).** One `cash_flow_report` read by day serves the chart and the weekday averages at every range, so there is no extra day-bucket read; weeks are summed from days in `lib/spending.ts`. The comparison is always a second read of the comparison window with the same accounts and category. Opening Spending from the Home tile keeps Home's 30-day range so the hero figure hands over unchanged; a direct visit or the Overview link opens This month. The Ledger hand-off generalises Ledger's income scope to `source: 'spending'` (accounts, dates, category, kind Expense). `ConsoleMenu` is the new Console filter popover. The account menu reads each account's spend only while it is open.
+
 **2B · Recurring**
 
 - Hero strip: per month, due in the next 30 days, subscriptions, paid in the range.
@@ -184,13 +186,16 @@ The owner confirmed every recommendation below on 7 December 2026. Each answer i
 ## Latest handoff
 
 - **Date:** 8 December 2026.
-- **Branch:** `codex/console-v2-spending-analytics`, based on `f11b358` on `main`.
-- **State:** The owner accepted the Phase 1 gate and merged [PR #22](https://github.com/jdomingo117/fin-app/pull/22) on 8 December 2026. The last locally verified PR head is `ddf5ceb`. Phase 2a implementation has not started.
-- **Evidence:** Six type checks, 794 unit tests, the production build and 25 independent fixture checks passed. Overview captures and redaction checks passed at all five widths. The corrected glass assertions passed in six focused Desktop and Phone cases. On the last PR run, shard 5 crashed during a WebKit navigation and shard 2 was pending at handoff. [CI run](https://github.com/jdomingo117/fin-app/actions/runs/47835396216).
-- **Next step:** Implement the pure Spending range and comparison model in `app/src/lib/spending.ts`, then wire the Phase 2a Analytics UI on this branch. Verify against the port 5320 fixture.
-- **Open questions:** None for Phase 2a. The Phase 1 gate used the owner's acceptance and fixture evidence. The real-data check was not repeated. Spending and Income retain their baseline redaction gaps until their page phases.
+- **Branch:** `codex/console-v2-spending-analytics`, based on `f11b358` on `main`. Not pushed; no PR yet.
+- **State:** Phase 2a is implemented and passes its gate on fixture data. Commits: `aa5b09c` (model), `278aa08` (hub), `846965c` (specs, captures, docs), then this handoff. Phase 2b (Recurring) has not started.
+- **Evidence:** Six type checks, 807 unit tests and the production build pass. The new Spending specs (filters and focus return, Overview reconciliation at $3,140, drawer focus return, Ledger hand-off, redaction) pass on Desktop; the full Console suite result is below. Captures and the redaction capture are in `docs/design/captures/console-v2-2a/expenses/`; no width scrolls sideways.
+- **Full suite:** The Console Playwright config on Desktop, Phone and WebKit with 4 workers: 229 passed, 31 skipped (captures), 2 failed. Both failures (`console-effects` ambient pause, `console-phase-six-b` Quiet alerts) passed when rerun alone, so they were load timing, not Spending. CI has not run because the branch is not pushed.
+- **Not done:** Gate item 7, the read-only look at the owner's real data, needs the owner to sign in in the browser pane; an agent may not enter the password. Also open the PR and record the merge after owner approval.
+- **Fixture server:** The server already on 5320 (PID 29857, started 00:11) served stale modules because its file watcher stopped, and stopping it was refused, so this run used `halcyon-console-e2e-alt` on 5321 with `CONSOLE_REVIEW_ORIGIN=http://127.0.0.1:5321`. Restart the 5320 server before the next run, then the default origin works again.
+- **Next step:** Owner reviews the 2a captures and does the real-data look; then push, open the 2a PR, and start 2b (Recurring) on a branch from `main` after 2a merges.
+- **Open questions:** None for 2b. For the owner: the Home tile opens Spending on the last 30 days (Home's preview figure) rather than This month. Say if the tile should change to This month instead.
 - **Owner decisions:** D1 to D12 are confirmed. The Overview keeps its hero and compares the same days last month. Allocation groups are Everyday, Savings and Investments.
-- **Fixture setup:** Set `VITE_SUPABASE_URL=http://127.0.0.1:54321`, `VITE_SUPABASE_ANON_KEY=fictional-console-ci-key` and `VITE_BUDGET_V1_ENABLED=true` for the Vite fixture server on 5320. The fixture intercepted Supabase requests on the IPv6 listener at `[::1]:5320` during this run. The real-data browser pane uses IPv4 on 5320. The owner's dev server runs on 5300. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
+- **Fixture setup:** Set `VITE_SUPABASE_URL=http://127.0.0.1:54321`, `VITE_SUPABASE_ANON_KEY=fictional-console-ci-key` and `VITE_BUDGET_V1_ENABLED=true` for the Vite fixture server. The owner's dev server runs on 5300. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
 
 ## Fresh-session resume prompt
 

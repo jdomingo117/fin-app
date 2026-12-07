@@ -30,6 +30,25 @@
         "--strictPort"
       ],
       "port": 5320
+    },
+    {
+      "name": "halcyon-console-e2e-alt",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "VITE_BUDGET_V1_ENABLED=true",
+        "npm",
+        "--prefix",
+        "app",
+        "run",
+        "dev",
+        "--",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "5321",
+        "--strictPort"
+      ],
+      "port": 5321
     }
   ]
 }

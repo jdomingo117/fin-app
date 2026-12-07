@@ -113,8 +113,7 @@ export default function ConsoleDashboardHome({ route }: { route: ConsoleOutlet }
       budgetCards={budgetCards}
       expenseCategories={topExpenseCategories(flow.data?.categories, flow.data?.periods.current.gross_cents)}
       open={(section, accountId) => {
-        // The Overview hub draws the net worth trend, so it receives that art rather than the goal ring.
-        route.begin({ id: section, headline: previewFigures[section]?.[0], art: section === 'dashboard' ? trendArt : previewArt[section] })
+        route.begin({ id: section, headline: previewFigures[section]?.[0], art: previewArt[section] })
         if (section === 'dashboard') {
           navigate('/dashboard?hub=overview')
         } else if (section === 'accounts' && accountId) {

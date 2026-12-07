@@ -224,6 +224,7 @@ small.console-holding-line > span:first-child { font-size: 12.5px; }
   .console-spending-delta { display: none; }
   .console-overview .console-module { padding: 16px; }
   .console-insight-cards { gap: 10px; }
+  html[data-theme="console"] .console-pills [data-control-kind="chip"] { min-inline-size: 48px; padding-inline: 11px; }
   .console-insight-card { min-block-size: 0; }
   .console-insight-card strong { margin-block-start: 10px; }
 }

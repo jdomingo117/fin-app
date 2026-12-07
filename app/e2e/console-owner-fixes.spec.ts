@@ -104,7 +104,8 @@ test('Home keeps its hero clear and every card reachable at high zoom', async ({
 test('Expanded hero text clears the sticky dock throughout collapse', async ({ page }) => {
   test.setTimeout(120_000)
   await openConsole(page)
-  for (const [name, route] of [['Overview', '/dashboard?hub=overview'], ['Accounts', '/accounts'], ['Income', '/income'], ['Expenses', '/expenses']]) {
+  // Overview has a compact header with no hero to collapse.
+  for (const [name, route] of [['Accounts', '/accounts'], ['Income', '/income'], ['Expenses', '/expenses']]) {
     await openSection(page, name)
     await expect(page).toHaveURL(new URL(route, dashboard).href)
     const scroll = page.locator('.console-route-layer:not([inert]) .console-designed-scroll')

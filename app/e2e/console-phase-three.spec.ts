@@ -50,12 +50,11 @@ test('rapid Home previews reuse reports and open before the light dwell', async 
   await expect(page.locator('.console-home .console-hero-amount')).toContainText('$7,080')
 })
 
-test('phone Overview art shares the figure row and modules follow the reading order', async ({ page, hasTouch }) => {
+test('phone Overview tiles share rows and modules follow the reading order', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'Phone geometry')
   await signInForConsole(page)
   await enterConsole(page)
   const home = page.locator('.console-home')
-  const hub = page.locator('.console-expanded-hero')
   async function checkHero(hero: typeof home) {
     const geometry = await hero.evaluate(node => {
       const amount = node.querySelector('.console-hero-amount')!.getBoundingClientRect()
@@ -80,13 +79,21 @@ test('phone Overview art shares the figure row and modules follow the reading or
   }
   await openOverview(page)
   await expect(home).toHaveCount(0)
-  await expect(hub).toHaveCSS('opacity', '1')
-  for (const movingPart of await hub.locator('.console-handoff').all()) {
+  // Home's figure lands on the Net worth tile of the compact header.
+  const header = page.locator('.console-hub-header')
+  await expect(header.locator('.console-handoff')).toHaveCount(2)
+  for (const movingPart of await header.locator('.console-handoff').all()) {
     await expect(movingPart).toHaveCSS('transform', 'none')
   }
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 })
-    await checkHero(hub)
+    const tiles = await header.locator('.console-stat-tile').evaluateAll(nodes => nodes.map(node => {
+      const { top, left, right } = node.getBoundingClientRect()
+      return { top, left, right, fits: right <= innerWidth && left >= 0 }
+    }))
+    expect(tiles.every(tile => tile.fits)).toBe(true)
+    expect(tiles[0].top).toBe(tiles[1].top)
+    expect(tiles[2].top).toBeGreaterThan(tiles[0].top)
   }
 
   const overview = page.locator('.console-designed-scroll')

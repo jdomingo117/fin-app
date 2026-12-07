@@ -97,11 +97,11 @@
 .console-menu-accounts .console-menu-option { padding-inline: 6px; }
 
 /* By category */
-.console-spending-categories { margin-block-start: 4px; }
-.console-spending-categories .console-row-text { gap: 6px; }
-.console-spending-delta { inline-size: 6ch; text-align: end; font-size: 13px; color: var(--console-label); white-space: nowrap; }
-.console-spending-delta[data-tone="worse"] { color: var(--color-console-neg); }
-.console-spending-delta[data-tone="better"] { color: var(--color-console-pos); }
+.console-spending-by-category { margin-block-start: 4px; }
+.console-spending-by-category .console-row-text { gap: 6px; }
+.console-category-delta { inline-size: 6ch; text-align: end; font-size: 13px; color: var(--console-label); white-space: nowrap; }
+.console-category-delta[data-tone="worse"] { color: var(--color-console-neg); }
+.console-category-delta[data-tone="better"] { color: var(--color-console-pos); }
 
 /* By day of week */
 .console-spending-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; }

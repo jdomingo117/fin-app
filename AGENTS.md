@@ -83,6 +83,8 @@ hand to find the transfer-linker gap.
 
 ## Recent changes
 
+- 2026-12-08 — Console `/expenses` is the Spending hub, with range and account menus, like-for-like comparison, category focus, weekday averages and a scoped Ledger hand-off.
+
 - 2026-12-08 — Console hubs share the v2 glass and title token, and Overview uses shared rows, charts, controls and meters.
 
 - 2026-12-07 — The Console Overview keeps its hero header over the prototype v2 modules, with spending compared with the same days last month.
@@ -100,5 +102,3 @@ hand to find the transfer-linker gap.
 - 2026-11-28 — `npm run test:browser:ledger` runs the Ledger specs on a disposable stack; bulk corrections keep their result and Undo after saving.
 
 - 2026-11-28 — Dialogs return focus to the clicked opener in Safari, which never focuses a clicked button.
-
-- 2026-11-28 — Console sound and the start screen are on by default for devices without a saved choice.

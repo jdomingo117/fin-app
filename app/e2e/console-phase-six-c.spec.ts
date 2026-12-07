@@ -233,7 +233,7 @@ test('Home row follows the prototype: arrows work before focus, hover never move
   // Sweeping the pointer along the row lights tiles but never selects one, so nothing slides away.
   const track = row(page, 'Money')
   const anchor = await track.boundingBox()
-  for (const name of ['Accounts', 'Income', 'Expenses', 'Budget', 'Income', 'Accounts']) {
+  for (const name of ['Accounts', 'Income', 'Spending', 'Budget', 'Income', 'Accounts']) {
     const box = (await tile(page, 'Money', name).boundingBox())!
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 6 })
   }

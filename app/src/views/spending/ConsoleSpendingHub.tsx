@@ -91,7 +91,7 @@ export default function ConsoleSpendingHub({ entry, onBack, tabs, recurring, foc
       { label: 'Daily average', cents: summary.dailyAverage },
       { label: 'Transactions', text: String(summary.count) },
       { label: 'Largest purchase', cents: largest.data ? -largest.data.amount : undefined,
-        placeholder: largest.data === null && !largest.pending ? 'None in this range' : undefined },
+        placeholder: largest.pending ? 'Loading' : largest.error ? 'Unavailable' : 'None in this range' },
     ] : []}
     art={days.length ? { label: 'Cumulative spending', values: cumulativeValues(days.map(day => day.gross_cents)) } : entry?.art}>
     {recurring ?? (!spendable.length ? <ConsoleEmpty as="p">Add a cash or credit account to see your spending.</ConsoleEmpty> : <>

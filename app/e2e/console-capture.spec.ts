@@ -11,7 +11,7 @@ const routes = {
   overview: { path: '/dashboard?hub=overview', ready: '.console-overview .console-row' },
   accounts: { path: '/accounts', ready: '.console-module' },
   income: { path: '/income', ready: '.console-module' },
-  expenses: { path: '/expenses', ready: '.console-module' },
+  expenses: { path: '/expenses', ready: '.console-spending .console-module' },
   budget: { path: '/budget', ready: '.budget-workspace' },
   goals: { path: '/goals', ready: '.console-plan .console-module' },
   bills: { path: '/bills', ready: '.console-plan .console-module' },
@@ -20,9 +20,9 @@ const routes = {
   transfers: { path: '/transfers', ready: '.console-module' },
   settings: { path: '/settings', ready: '.console-module' },
 }
-const overviewRegions = {
-  spending: '.console-overview-spending',
-  'activity-holdings': '.console-overview-secondary',
+const routeRegions: Partial<Record<keyof typeof routes, Record<string, string>>> = {
+  overview: { spending: '.console-overview-spending', 'activity-holdings': '.console-overview-secondary' },
+  expenses: { analysis: '.console-spending-primary', detail: '.console-spending-secondary' },
 }
 const widths = [320, 390, 768, 1024, 1440] as const
 const height = 900
@@ -95,7 +95,7 @@ for (const name of selectedRoutes) {
     test.setTimeout(180_000)
     if (!Object.hasOwn(routes, name)) throw new Error('Unknown Console capture route: ' + name)
     const route = routes[name as keyof typeof routes]
-    const regions: Record<string, string> = name === 'overview' ? overviewRegions : {}
+    const regions: Record<string, string> = routeRegions[name as keyof typeof routes] ?? {}
     if (requestedRegion && requestedRegion !== 'top' && !Object.hasOwn(regions, requestedRegion)) {
       throw new Error('Unknown region for ' + name + ': ' + requestedRegion)
     }
@@ -127,9 +127,15 @@ for (const name of selectedRoutes) {
       await expect(overview).not.toContainText(/\$[\d,]+/)
       await expect(overview.locator('.console-plot-scrubber, .console-chart-values, .console-ring svg, .console-meter')).toHaveCount(0)
     }
+    if (name === 'expenses') {
+      const spending = layer(page)
+      await expect(spending.getByText('Chart values are hidden.')).toBeVisible()
+      await expect(spending).not.toContainText(/\$[\d,]+/)
+      await expect(spending.locator('.console-plot-scrubber, .console-chart-values, .console-meter, .console-spending-column')).toHaveCount(0)
+    }
     const selector = requestedRegion ? regions[requestedRegion] : undefined
     await capture(page, directory, selector ? `1440-${requestedRegion}-redacted` : '1440-redacted', { selector })
-    if (name === 'overview' && !requestedRegion) {
+    if (['overview', 'expenses'].includes(name) && !requestedRegion) {
       await page.setViewportSize({ width: 390, height })
       await capture(page, directory, '390-redacted')
     }

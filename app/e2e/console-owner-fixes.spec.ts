@@ -61,7 +61,7 @@ test('Home keeps its hero clear and every card reachable at high zoom', async ({
     await page.setViewportSize({ width, height })
     const overview = sections(page).getByRole('button', { name: 'Overview' })
     await overview.focus()
-    for (const [index, name] of ['Overview', 'Accounts', 'Income', 'Expenses', 'Budget'].entries()) {
+    for (const [index, name] of ['Overview', 'Accounts', 'Income', 'Spending', 'Budget'].entries()) {
       if (index) await page.keyboard.press('ArrowRight')
       const tile = sections(page).getByRole('button', { name, exact: true })
       await expect(tile).toHaveAttribute('aria-pressed', 'true')
@@ -104,7 +104,7 @@ test('Home keeps its hero clear and every card reachable at high zoom', async ({
 test('Expanded hero text clears the sticky dock throughout collapse', async ({ page }) => {
   test.setTimeout(120_000)
   await openConsole(page)
-  for (const [name, route] of [['Overview', '/dashboard?hub=overview'], ['Accounts', '/accounts'], ['Income', '/income'], ['Expenses', '/expenses']]) {
+  for (const [name, route] of [['Overview', '/dashboard?hub=overview'], ['Accounts', '/accounts'], ['Income', '/income'], ['Spending', '/expenses']]) {
     await openSection(page, name)
     await expect(page).toHaveURL(new URL(route, dashboard).href)
     const scroll = page.locator('.console-route-layer:not([inert]) .console-designed-scroll')
@@ -198,13 +198,14 @@ test('Start does not reappear after a null token refresh or a reload', async ({ 
 
 test('Date range picker follows its trigger and stays inside both desktop viewports', async ({ page }) => {
   await openConsole(page)
-  for (const route of ['/income', '/expenses']) {
+  const pickers = [['/income', 'Select date range', ['Range start date', 'Range end date']], ['/expenses', 'Date range', ['From', 'To']]] as const
+  for (const [route, dialog, inputs] of pickers) {
     await page.goto(new URL(route, dashboard).href)
     for (const [width, height] of [[1440, 900], [1024, 768]]) {
       await page.setViewportSize({ width, height })
       const trigger = page.locator('.console-hub-dock button[aria-haspopup="dialog"]').first()
       await trigger.click()
-      const picker = page.getByRole('dialog', { name: 'Select date range' })
+      const picker = page.getByRole('dialog', { name: dialog })
       await expect(picker).toHaveCSS('opacity', '1')
       if (route === '/income' && width === 1024) await capture(page, '04-date-range')
       const box = (await picker.boundingBox())!
@@ -214,7 +215,7 @@ test('Date range picker follows its trigger and stays inside both desktop viewpo
       expect.soft(box.y).toBeGreaterThanOrEqual(7.5)
       expect.soft(box.x + box.width).toBeLessThanOrEqual(width - 7.5)
       expect.soft(box.y + box.height).toBeLessThanOrEqual(height - 7.5)
-      for (const name of ['Range start date', 'Range end date']) {
+      for (const name of inputs) {
         await expect.soft(picker.getByLabel(name)).toBeInViewport({ ratio: .99, timeout: 1500 })
       }
       await page.keyboard.press('Escape')
@@ -277,21 +278,9 @@ test('Date range picker obscures high-contrast text beneath its surface', async 
   expect(ratios.covered).toBeLessThan(1.03)
 })
 
-test('Graph controls and selected Recurring chips have readable Console contrast', async ({ page }) => {
+test('Selected Recurring chips have readable Console contrast', async ({ page }) => {
   await openConsole(page)
   await page.goto(new URL('/expenses', dashboard).href)
-  const graph = page.locator('.react-flow__controls')
-  const zoom = graph.getByRole('button', { name: 'Zoom in' })
-  await zoom.scrollIntoViewIfNeeded()
-  await capture(page, '05-flow-controls')
-  await expect.soft(zoom).toHaveCSS('background-color', 'rgb(17, 24, 36)', { timeout: 1500 })
-  await expect.soft(zoom.locator('svg')).toHaveCSS('fill', 'rgb(255, 255, 255)')
-  expect((await collectConsoleChrome(graph)).issues.controlContrast).toEqual([])
-  await zoom.hover()
-  await expect.soft(zoom).toHaveCSS('background-color', 'rgb(10, 13, 22)', { timeout: 1500 })
-  await page.keyboard.press('Tab')
-  await zoom.focus()
-  await expect.soft(zoom).toHaveCSS('outline-style', 'solid', { timeout: 1500 })
   await page.getByRole('tab', { name: 'Recurring hub' }).click()
   const chips = page.getByRole('button', { name: /^all$/i })
   await expect(chips).toHaveCount(2)
@@ -508,7 +497,7 @@ test('Rendered nested Console views, toasts and empty states use Australian sent
   await check(hub, 'Recurring hub')
   await page.getByRole('tab', { name: 'Analytics' }).click()
   await page.locator('.console-hub-dock button[aria-haspopup="dialog"]').first().click()
-  const picker = page.getByRole('dialog', { name: 'Select date range' })
+  const picker = page.getByRole('dialog', { name: 'Date range' })
   await expect(picker).toBeVisible()
   await capture(page, '10-date-case')
   await check(picker, 'Date range picker')
@@ -577,26 +566,27 @@ test('Transaction detail aligns both selects and visibly fills the checked radio
   expect(await fill(merchant)).toBe('1')
 })
 
-test('Expenses transaction counts match the rendered rows before and after filtering', async ({ page }) => {
+test('Spending transaction counts match the rendered rows before and after searching', async ({ page }) => {
   await openConsole(page)
   await page.goto(new URL('/expenses', dashboard).href)
   const transactions = page.getByRole('region', { name: 'Transactions', exact: true })
-  const rows = transactions.locator('.console-ledger-list > li')
-  const count = transactions.getByText(/^Showing \d+ of \d+$/)
-  const empty = transactions.getByText('No transactions match your filters.', { exact: true })
-  await expect(rows).toHaveCount(6)
-  await expect(count).toHaveText(`Showing ${await rows.count()} of 6`)
+  const rows = transactions.getByRole('list', { name: 'Spending transactions' }).getByRole('button')
+  const count = transactions.getByText(/^\d+ transactions?$/)
+  const empty = transactions.getByText('No transactions match this search.', { exact: true })
+  // This month runs from 1 to 22 November on the fixture clock.
+  await expect(rows).toHaveCount(5)
+  await expect(count).toHaveText('5 transactions')
   await expect(empty).toHaveCount(0)
   await count.scrollIntoViewIfNeeded()
   await capture(page, '13-expense-transactions')
 
-  const search = transactions.getByRole('textbox', { name: 'Search transactions' })
+  const search = transactions.getByRole('searchbox', { name: 'Search spending transactions' })
   await search.fill('Market grocer')
-  await expect(rows).toHaveCount(2)
-  await expect(count).toHaveText(`Showing ${await rows.count()} of 2`)
+  await expect(rows).toHaveCount(1)
+  await expect(count).toHaveText('1 transaction')
   await search.fill('No fixture merchant')
   await expect(rows).toHaveCount(0)
-  await expect(count).toHaveText('Showing 0 of 0')
+  await expect(count).toHaveText('0 transactions')
   await expect(empty).toBeVisible()
   const { casing, spelling } = (await collectConsoleChrome(empty)).issues
   expect({ casing, spelling }).toEqual({ casing: [], spelling: [] })

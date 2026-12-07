@@ -117,7 +117,7 @@ function ConsolePlot({ points, mode, label, seriesLabel, showChange, average }: 
           <line x1={left} x2={width - margin.right} y1={y(tick)} y2={y(tick)} />
           <text x={left - 10} y={y(tick)} dy="4" textAnchor="end">{tickLabels[i]}</text>
         </g>)}
-        {labels.map((label, i) => (i % every && i !== n - 1) ? null :
+        {labels.map((label, i) => i !== n - 1 && (i % every || n - 1 - i < every) ? null :
           <text key={i} className="console-plot-label" data-active={i === index || undefined}
             x={x(i)} y={height - 9} textAnchor="middle">{label}</text>)}
         {mode === 'line' ? <>

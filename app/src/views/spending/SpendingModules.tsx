@@ -45,14 +45,14 @@ export function SpendingByCategory({ summary, against, focus, redacted, onFocus 
     <p className="console-spending-sub">This range against {against}. Choose a category to focus the page on it.</p>
     {summary && !rows.length && <ConsoleEmpty as="p">No spending in this range.</ConsoleEmpty>}
     {redacted && rows.length > 0 && <p className="console-spending-note">Category amounts are hidden.</p>}
-    <ul className="console-rows console-spending-categories" aria-label="Spending by category">
+    <ul className="console-rows console-spending-by-category" aria-label="Spending by category">
       {rows.map((row, i) => <ConsoleRow key={row.category} lead={{ look: budgetCategoryLook(row.category) }}
         name={categoryDisplayName(row.category)} recordLabel
         meta={redacted ? undefined : row.prior > 0 ? `${money(row.prior)} in ${against}` : `Nothing in ${against}`}
         detail={<ConsoleMeter variant="comparison" redacted={redacted} percent={row.current / scale * 100}
           comparison={row.prior > 0 ? row.prior / scale * 100 : undefined} />}
         amount={{ cents: row.current, signed: false, whole: true, colour: 'neutral', redacted }}
-        trailing={redacted ? undefined : <span className="console-spending-delta tabular-nums" data-tone={tone(row.delta)}>
+        trailing={redacted ? undefined : <span className="console-category-delta tabular-nums" data-tone={tone(row.delta)}>
           {row.delta ? consoleMoney(row.delta, true, true) : 'Same'}
         </span>}
         button={{ 'aria-pressed': focus === row.category, onClick: () => onFocus(row.category),

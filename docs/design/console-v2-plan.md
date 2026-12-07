@@ -1,6 +1,6 @@
 # Console v2 · prototype design across the remaining pages
 
-Proposed 7 December 2026. **Status: awaiting owner confirmation. No application code changes until the owner confirms this plan and settles the [decisions](#decisions-for-the-owner).**
+Proposed and confirmed 7 December 2026. **Status: confirmed. The owner accepted every recommendation in [Decisions](#decisions-for-the-owner) on 7 December 2026.**
 
 ## Goal
 
@@ -58,7 +58,7 @@ Every phase gate needs all of the following. A phase lists any additions.
 Build once what every later phase needs. No page content changes yet, only material and parts.
 
 - **Material.** Move the v2 glass (20px radius, gradient, inset highlight) from `.console-overview [data-console-surface]` to `ConsoleModule` and `GlassSurface`, so every hub gets it. Keep the flat fill for Balanced and Reduced effects tiers.
-- **Module title token.** Change `--console-module-title` from 400/19 to 300/20 if the owner agrees (D1). The audit compares titles with the token, so both sides move together.
+- **Module title token.** Change `--console-module-title` from 400/19 to 300/20 (D1). The audit compares titles with the token, so both sides move together.
 - **Parts, generalised from the Overview:**
   - `ConsoleRow`: icon chip, name and meta, signed amount, optional action. From `console-overview-row`.
   - `ConsoleStat`: label and 200/300 figure.
@@ -79,7 +79,7 @@ Build once what every later phase needs. No page content changes yet, only mater
 
 ### Phase 2 · Spending (`/expenses`) (size L, two PRs)
 
-The prototype's Spending page maps onto today's Expenses hub, which already has Analytics and Recurring tabs. Keep the route and the separate Income, Bills and Ledger pages. Rename the Home tile and hub title to "Spending" if the owner agrees (D2).
+The prototype's Spending page maps onto today's Expenses hub, which already has Analytics and Recurring tabs. Keep the route and the separate Income, Bills and Ledger pages. Rename the Home tile and hub title to "Spending" (D2).
 
 **2A · Analytics**
 
@@ -108,7 +108,7 @@ The prototype's Spending page maps onto today's Expenses hub, which already has 
 
 - **Picker:** a glass trigger with the account's chip, name, meta and balance, opening a listbox popover; previous and next buttons; `[` and `]` keys; "Account N of M · synced X ago". Replaces the Classic `Select`.
 - **Hero:** stays the selected account's balance (D5), with a 30-day change from `accountFlow`. Pass `entry` so Home's account card hands off into the hero.
-- **Card art** with type and masked number, if the owner agrees (D6). Needs a read of `account_identifiers`, an existing table readable under RLS. No migration.
+- **Card art** with type and masked number (D6). Needs a read of `account_identifiers`, an existing table readable under RLS. No migration.
 - **Facts by account kind:** 30-day in and out for cash and savings; amount owed, available credit and a credit-used meter for credit cards. Add `credit_limit` to the `readAccounts` select (no migration). Credit owed is negated at display time only.
 - **Balance history:** `ConsoleLineChart` over the 12 monthly closing balances from `movements()`, with 3M, 6M and 12M. No daily history (D7).
 - **Money in and out:** six months of paired bars from `movement_history`'s `observed_in_cents` and `observed_out_cents`. Widen the TypeScript type in `reports.ts`; the SQL already returns them. Credit cards show this module only if the figures are non-zero for them; otherwise hide it.
@@ -140,7 +140,7 @@ The prototype's Spending page maps onto today's Expenses hub, which already has 
 These keep the compact `WorkflowHub` header (D10): they are tools, not dashboards.
 
 - **6A · Ledger, transaction drawer and review dialogs.** Ledger rows become `ConsoleRow`; the view switcher becomes `ConsolePills`; Console search and select; restyled pager. The drawer uses the shared ease, a 300-weight title, a signed amount and Console controls. Restyle BulkCategory, CategorizationReview, ClassificationRules, BulkClassification and TransactionSplitEditor. Delete `LedgerView`'s and the drawer's Console branches.
-- **6B · Budget.** A Console-only Budget shell with the shared hero: Spent, Remaining and Daily allowance (remaining divided by days left in the period, if the owner agrees, D11), a used ring, the existing category cards, attention items as rows, and the forecast as one sentence. Restyle the shared Budget subpanels and `budget.css` for Console: no accent washes, no 700/800 headings, warnings as text with an icon. Classic Budget is untouched. Run the Budget browser suites named in `app/CLAUDE.md` on their own disposable stacks.
+- **6B · Budget.** A Console-only Budget shell with the shared hero: Spent, Remaining and Daily allowance (remaining divided by days left in the period, D11), a used ring, the existing category cards, attention items as rows, and the forecast as one sentence. Restyle the shared Budget subpanels and `budget.css` for Console: no accent washes, no 700/800 headings, warnings as text with an icon. Classic Budget is untouched. Run the Budget browser suites named in `app/CLAUDE.md` on their own disposable stacks.
 - **6C · Ingestion and Transfers.** Console step strip, drop zone and staging table without uppercase badges or accent washes; format the raw `reconciliationDate`; upload history as `ConsoleRow`. Transfers panels and `OskoLinker` restyled; replace the Console-only `window.confirm` with a Console dialog.
 - **6D · Settings, Control Centre and Home polish.** Settings cards in Console glass with Console controls; the appearance choice as `ConsolePills`. Control Centre notice cards in glass. Home cards get icon chips for Budget, Goals and Bills.
 
@@ -154,14 +154,16 @@ These keep the compact `WorkflowHub` header (D10): they are tools, not dashboard
 
 ## Decisions for the owner
 
-| # | Decision | Recommendation |
+The owner confirmed every recommendation below on 7 December 2026. Each answer is now the decision.
+
+| # | Decision | Answer |
 | --- | --- | --- |
 | D1 | Module title weight 300/20 everywhere instead of 400/19 | Yes. It matches the prototype and the Overview. |
 | D2 | Rename the Expenses tile and hub title to "Spending" (route stays `/expenses`) | Yes. The tile already says "Spending and recurring costs". |
 | D3 | Prototype features that need new database work: top 8 merchants, "include rent" switch, spending stacked by account | Leave them out now. Offer them later as one migration batch if wanted. |
 | D4 | Replace the React Flow category diagram with category bars in Console | Yes. Bars with a comparison tick read faster. Classic keeps its diagram. |
 | D5 | Accounts hero shows the selected account, not a total of all accounts | Selected account. Overview already shows the totals. |
-| D6 | Card art with a masked account number on Accounts (one extra read, no migration) | Yes, if the extra read is acceptable. |
+| D6 | Card art with a masked account number on Accounts (one extra read, no migration) | Yes. The extra read is accepted. |
 | D7 | Daily balance history and "balance after" on each transaction (both need a new RPC and migration) | Leave out. Monthly history and transactions without running balances. |
 | D8 | Goal pace estimate ("covered by early June") | Only if Strategic projections can supply it without a new model. Otherwise leave out. |
 | D9 | Bills "covered by your everyday balance" line | Leave out. It can mislead when other bills draw on the same account. |
@@ -180,12 +182,12 @@ These keep the compact `WorkflowHub` header (D10): they are tools, not dashboard
 ## Latest handoff
 
 - **Date:** 7 December 2026.
-- **State:** plan written, awaiting owner confirmation. No application code changed for this plan.
+- **State:** plan confirmed with D1 to D12 as recommended. No application code changed for this plan yet.
 - **Branches:**
   - `console-overview-revamp` (PR #21): Overview revamp with the hero header, CI green, Auto-fix on, waiting for observation to end on 10 December 2026.
-  - `console-v2-plan` (local, on top of PR #21): `92e3ec0` adds the prototype v2 export; the next commit adds this plan.
+  - `console-v2-plan` (local, on top of PR #21): `92e3ec0` adds the prototype v2 export, `3e12a82` adds this plan, and the next commit records the confirmation.
 - **Owner decisions so far:** see memory `overview-revamp-decisions` and PR #21. The Overview keeps the shared hero header (the compact header was built and removed). Spending comparisons use the same days last month. Allocation groups are Everyday, Savings and Investments.
-- **Next step:** owner confirms the plan and answers D1 to D12. Then Phase 0, then Phase 1 on a branch from `main`.
+- **Next step:** Phase 0. PR #21 merges after observation ends on 10 December 2026, or sooner if the owner approves. Then Phase 1 on a branch from `main`.
 - **Gotchas:**
   - The owner's dev server runs on 5300. Fixture specs use 5320 (`halcyon-console-e2e`). The browser pane may be signed in to real data on 5320; look, never write.
   - Fixture runs need `VITE_SUPABASE_URL=http://127.0.0.1:54321`, `VITE_SUPABASE_ANON_KEY=fictional-console-ci-key`, `VITE_BUDGET_V1_ENABLED=true` (see `.github/workflows/console-browser.yml`).

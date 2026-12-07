@@ -55,7 +55,6 @@
 .console-hub-tabs { margin-inline-start: auto; }
 .console-hub-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .console-hub-filters-mobile { position: relative; z-index: 3; margin: 0 var(--console-gutter) 16px; }
-.console-spending-filters { position: relative; z-index: 1; margin: 0 0 16px; }
 .console-designed-scroll :is(.console-hub-filters button[aria-haspopup], .console-chart-switch button) {
   min-height: 42px;
   border-radius: 99px;
@@ -137,9 +136,6 @@
 .console-values-scroll { overflow-x: auto; }
 .console-values-scroll table { width: 100%; margin-top: 8px; text-align: start; }
 .console-values-scroll th, .console-values-scroll td { padding: 7px; border-bottom: 1px solid var(--hair-soft); text-align: start; }
-.console-holdings { display: grid; gap: 7px; }
-.console-holdings li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
-.console-holdings small { display: block; color: var(--console-label); }
 html[data-theme="console"] :is(.console-designed-scroll, [data-console-date-picker]) :is(.micro, .uppercase, .field-label) {
   text-transform: none;
   letter-spacing: normal;

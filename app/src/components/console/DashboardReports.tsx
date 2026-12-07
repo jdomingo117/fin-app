@@ -12,14 +12,13 @@ export function dashboardWindow() {
   return { today: iso(now), from: iso(addDays(now, -29)) }
 }
 
-export function useDashboardCashFlow(from: string, to: string, accountScope?: string[], enabled = true) {
-  return useReport([from, to, accountScope], tenant =>
-    cashFlow(tenant, { p_from: from, p_to: to, p_account_ids: accountScope }), enabled)
+export function useDashboardCashFlow(from: string, to: string, enabled = true) {
+  return useReport([from, to], tenant => cashFlow(tenant, { p_from: from, p_to: to }), enabled)
 }
 
 export function useDashboardReports(from: string, to: string, enabled = true, keepActivityDuringRefresh = false) {
   const summary = usePortfolio(enabled)
-  const flow = useDashboardCashFlow(from, to, undefined, enabled)
+  const flow = useDashboardCashFlow(from, to, enabled)
   const activity = useReport('recent', tenant => latestLines(tenant, RECENT_ACTIVITY_COUNT), enabled, keepActivityDuringRefresh)
   const history = useReport('monthly', monthlyWorth, enabled)
   return { summary, flow, activity, history }

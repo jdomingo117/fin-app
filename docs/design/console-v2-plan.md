@@ -47,7 +47,9 @@ Every phase gate needs all of the following. A phase lists any additions.
 
 ## Phases
 
-### Phase 0 · Land the Overview
+### Phase 0 · Land the Overview (done 7 December 2026)
+
+PR #21 merged as `97397f6` with owner approval, before observation ended. `console-v2-plan` is rebased onto it. Phase 1 builds on `console-v2-plan`, so its PR also carries the prototype export, this plan and the merge records.
 
 - Merge PR #21 after observation ends on 10 December 2026, with owner approval.
 - Rebase `console-v2-plan` onto `main`.
@@ -184,10 +186,10 @@ The owner confirmed every recommendation below on 7 December 2026. Each answer i
 - **Date:** 7 December 2026.
 - **State:** plan confirmed with D1 to D12 as recommended. No application code changed for this plan yet.
 - **Branches:**
-  - `console-overview-revamp` (PR #21): Overview revamp with the hero header, CI green, Auto-fix on, waiting for observation to end on 10 December 2026.
-  - `console-v2-plan` (local, on top of PR #21): `92e3ec0` adds the prototype v2 export, `3e12a82` adds this plan, and the next commit records the confirmation.
-- **Owner decisions so far:** see memory `overview-revamp-decisions` and PR #21. The Overview keeps the shared hero header (the compact header was built and removed). Spending comparisons use the same days last month. Allocation groups are Everyday, Savings and Investments.
-- **Next step:** Phase 0. PR #21 merges after observation ends on 10 December 2026, or sooner if the owner approves. Then Phase 1 on a branch from `main`.
+  - `console-overview-revamp` (PR #21): merged into `main` as `97397f6` on 7 December 2026.
+  - `console-v2-plan` (local, not pushed, on `97397f6`): the prototype v2 export, this plan, the confirmation and the merge records. Phase 1 continues on it.
+- **Owner decisions so far:** D1 to D12 as recommended (memory `console-v2-plan-decisions`). For the Overview, see memory `overview-revamp-decisions` and PR #21. The Overview keeps the shared hero header (the compact header was built and removed). Spending comparisons use the same days last month. Allocation groups are Everyday, Savings and Investments.
+- **Next step:** Phase 1, shared Console foundation, on `console-v2-plan`. Phase 0 is done.
 - **Gotchas:**
   - The owner's dev server runs on 5300. Fixture specs use 5320 (`halcyon-console-e2e`). The browser pane may be signed in to real data on 5320; look, never write.
   - Fixture runs need `VITE_SUPABASE_URL=http://127.0.0.1:54321`, `VITE_SUPABASE_ANON_KEY=fictional-console-ci-key`, `VITE_BUDGET_V1_ENABLED=true` (see `.github/workflows/console-browser.yml`).

@@ -83,6 +83,8 @@ hand to find the transfer-linker gap.
 
 ## Recent changes
 
+- 2026-12-09 — Console Spending's Recurring tab shows the monthly commitment, the next 30 days, six months by type, price changes and charges outside the totals.
+
 - 2026-12-09 — Console Spending defaults to every account, matching Overview and carrying the same scope into Ledger.
 
 - 2026-12-08 — Console `/expenses` is the Spending hub, with range and account menus, like-for-like comparison, category focus, weekday averages and a scoped Ledger hand-off.
@@ -100,5 +102,3 @@ hand to find the transfer-linker gap.
 - 2026-11-28 — Sign-in uses the Console design from the prototype, with the ambient scene, inline errors and the existing auth paths.
 
 - 2026-11-28 — `ledger-session.spec.ts` passes again on an in-memory fixture for the paged Ledger.
-
-- 2026-11-28 — `npm run test:browser:ledger` runs the Ledger specs on a disposable stack; bulk corrections keep their result and Undo after saving.

@@ -210,7 +210,11 @@ function RecurringCharges({ active, today, redacted, onManage }: {
   </ConsoleModule>
 }
 
+const CANDIDATES_SHOWN = 6
+
 function NotCounted({ scope, redacted, onManage }: { scope: RecurringScope; redacted: boolean; onManage: (series: Series) => void }) {
+  const [allCandidates, setAllCandidates] = useState(false)
+  const candidates = allCandidates ? scope.candidates : scope.candidates.slice(0, CANDIDATES_SHOWN)
   const managed = (series: Series, meta: string) => <ConsoleRow key={series.id} lead={{ look: { ...budgetCategoryLook(series.cat), muted: true } }}
     name={series.label} meta={meta} recordLabel amount={{ cents: series.expected, signed: false, colour: 'neutral', redacted }}
     button={{ onClick: () => onManage(series), 'aria-label': `Manage ${series.label}`, 'data-recurring-series': series.id }} />
@@ -226,7 +230,11 @@ function NotCounted({ scope, redacted, onManage }: { scope: RecurringScope; reda
     <ul className="console-rows" aria-label="Not in your totals">
       {scope.dormant.map(series => managed(series, `Stopped charging · last ${dayLabel(series.lastCharged)} · ${cadenceText[series.cadence]}`))}
       {scope.untracked.map(series => managed(series, `${series.trackingState === 'dismissed' ? 'Dismissed' : 'Stopped tracking'} · open to resume`))}
-      {scope.candidates.map(candidate)}
+      {candidates.map(candidate)}
     </ul>
+    {scope.candidates.length > CANDIDATES_SHOWN && <ConsoleButton variant="link" aria-expanded={allCandidates}
+      onClick={() => setAllCandidates(value => !value)}>
+      {allCandidates ? 'Show fewer possible charges' : `Show all ${scope.candidates.length} possible charges`}
+    </ConsoleButton>}
   </ConsoleModule>
 }

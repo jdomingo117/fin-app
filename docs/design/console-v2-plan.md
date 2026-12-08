@@ -187,13 +187,14 @@ The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
 ## Latest handoff
 
 - **Date.** 9 December 2026.
-- **Branch.** `codex/console-v2-spending-analytics`, open as [draft PR #23](https://github.com/jdomingo117/fin-app/pull/23) against `main` at `f11b358`, the Phase 1 merge. PR #21 is merged, and `main` contains `app/src/lib/overview.ts`.
+- **Branch.** `codex/console-v2-spending-analytics`, open as [PR #23](https://github.com/jdomingo117/fin-app/pull/23) against `main` at `f11b358`, the Phase 1 merge.
 - **Last green commit.** `5976b06`. All six type checks, 807 unit tests and the production build passed for `524d55f`. The fixture follow-up passed browser type checking and the full Console Playwright run on port 5320 with 231 passes and 31 skips across Desktop, Phone and WebKit.
-- **State.** Phase 2a Analytics is implemented. The owner chose every account for the default spending figures (D13) and approved the Phase 2a merge on 9 December. The read-only real-data review (gate item 7) awaits confirmation.
+- **State.** Phase 2a Analytics is implemented. The owner chose every account for the default spending figures (D13), confirmed the read-only real-data review, and approved the merge on 9 December.
 - **Fixture evidence.** A $330 investment-account fee produces a $3,140 month total in both hubs and appears in Spending and Ledger. Narrowing to cash and credit produces $2,810. The fixture intercepts the data API requests. Desktop, Phone and WebKit covered the filters, focus return, axe, rendered audit, redaction, Ledger hand-off and Bills notice.
+- **Review follow-up.** Desktop and Phone verified that the Spending transaction drawer hides amounts with redaction on, and that Ledger retains the search entered in Spending.
 - **Captures.** Updated at 320, 390, 768, 1024 and 1440 in `docs/design/captures/console-v2-2a/expenses/`. Redaction and horizontal overflow checks passed. The fixture now applies the date range to its report total, so the chart matches the hero's daily average at each figure's display precision.
-- **Next step.** Confirm the read-only check and verify the PR checks. Merge PR #23 after the gate is complete. Record the merge in the observation log and branch Phase 2b Recurring from current `main`.
-- **Open questions.** Has the owner completed the read-only review, or should it be waived for Phase 2a? The Home tile uses the Home preview's last-30-days range. A direct visit defaults to This month. All Phase 2b design decisions are confirmed.
+- **Next step.** Verify the PR checks, then merge PR #23. Record the merge in the observation log and branch Phase 2b Recurring from current `main`.
+- **Open questions.** The Home tile uses the Home preview's last-30-days range. A direct visit defaults to This month. All Phase 2b design decisions are confirmed.
 - **Fixture setup.** Start Vite on 5320 with `VITE_SUPABASE_URL=http://127.0.0.1:54321`, `VITE_SUPABASE_ANON_KEY=fictional-console-ci-key` and `VITE_BUDGET_V1_ENABLED=true`. Set `CHOKIDAR_USEPOLLING=1` or restart Vite if it serves stale modules. Playwright needed to launch its browsers outside the shell sandbox. The owner's dev server runs on 5300. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
 
 ## Fresh-session resume prompt

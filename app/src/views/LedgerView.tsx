@@ -102,7 +102,7 @@ function LedgerWorkspace({ tenant }: { tenant: string }) {
   const [ledgerScope, setLedgerScope] = useState<LedgerScope | null>(null)
 
   useEffect(() => {
-    const navigationState = location.state as ({ source?: string; review?: LedgerReviewFilter } & Partial<Omit<LedgerScope, 'source'>>) | null
+    const navigationState = location.state as ({ source?: string; review?: LedgerReviewFilter; query?: string } & Partial<Omit<LedgerScope, 'source'>>) | null
     if (navigationState?.source === 'dashboard-insight' && navigationState.review) {
       setReview(navigationState.review)
       setLedgerScope(null)
@@ -111,7 +111,7 @@ function LedgerWorkspace({ tenant }: { tenant: string }) {
       : navigationState?.source === 'spending' ? 'spending' : null
     if (source && navigationState?.from && navigationState.to) {
       const spending = source === 'spending'
-      setQuery('')
+      setQuery(spending ? navigationState.query ?? '' : '')
       setAccountId('')
       setCategory(spending ? navigationState.category ?? '' : '')
       setKind(spending ? 'expense' : '')

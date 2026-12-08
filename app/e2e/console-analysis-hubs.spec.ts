@@ -207,6 +207,10 @@ test('Spending reconciles with the Overview and opens its transactions in the dr
   await hub.getByRole('button', { name: 'View these in the ledger →' }).click()
   await expect(page).toHaveURL(/\/ledger$/)
   await expect(page.locator('p').filter({ hasText: /^Spending · 1 Nov – 22 Nov · 3 accounts$/ })).toBeVisible()
+  const ledgerSearch = page.getByLabel('Search ledger', { exact: true })
+  await expect(ledgerSearch).toHaveValue('Rent')
+  await expect(page.getByRole('button', { name: /Platform fee/ })).toHaveCount(0)
+  await ledgerSearch.clear()
   await expect(page.getByRole('button', { name: /Platform fee/ })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Filter ledger by transaction kind' })).toHaveValue('expense')
 })
@@ -225,6 +229,14 @@ test('Spending hides every amount, bar and chart when balances are redacted', as
   await expect(hub.getByText('Weekday amounts are hidden.')).toBeVisible()
   await expect(hub).not.toContainText(/\$[\d,]+/)
   await expect(hub.locator('.console-plot-scrubber, .console-chart-values, .console-meter, .console-spending-column')).toHaveCount(0)
+
+  const row = hub.getByRole('list', { name: 'Spending transactions' }).getByRole('button', { name: /Platform fee/ })
+  await row.click()
+  const drawer = page.getByRole('dialog').filter({ hasText: 'Platform fee' })
+  await expect(drawer.getByText('Hidden', { exact: true })).toBeVisible()
+  await expect(drawer).not.toContainText(/\$[\d,]+/)
+  await page.keyboard.press('Escape')
+  await expect(row).toBeFocused()
 })
 
 test('the leftovers audit detects casing applied only in the rendered view', async ({ page }) => {

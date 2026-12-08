@@ -641,8 +641,8 @@ implemented but the remaining M6 verification gates are still open.
   buckets, weekday averages and the hero summary. `SpendingFilters.tsx` holds the date and
   account menus, `SpendingModules.tsx` the chart, category and weekday modules, and
   `SpendingTransactions.tsx` the list, drawer and Ledger hand-off (`source: 'spending'` scopes
-  the Ledger to the same accounts, dates and category). `ConsoleMenu` in `ConsoleControls.tsx` is
-  the Console filter popover.
+  the Ledger by accounts, dates and category, and carries the merchant search). The drawer honours
+  the balance-redaction setting. `ConsoleMenu` in `ConsoleControls.tsx` is the Console filter popover.
   `ConsoleParts.tsx` provides rows, stats, meters, empty states and signed amounts.
   `ConsoleControls.tsx` provides Console selects, switches, buttons and links. `ConsolePills.tsx`
   provides segmented pills. `IconChip.tsx` has looks for transactions, account types, goals,

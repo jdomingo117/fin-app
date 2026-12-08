@@ -177,6 +177,7 @@ export async function signInForConsole(page: Page, controlledClock = true, befor
         (!params.p_ids || params.p_ids.includes(row.parent_id)) &&
         (!params.p_account_ids || params.p_account_ids.includes(row.account_id)) &&
         (!params.p_category || row.category === params.p_category) &&
+        (!params.p_query || row.merchant.toLowerCase().includes(params.p_query.toLowerCase())) &&
         (!params.p_account_search || row.merchant.toLowerCase().includes(params.p_account_search.toLowerCase())))
       body = {
         rows: (override ? rows : rows.slice(0, params.p_limit)).map(row => ({ ...row, id: row.parent_id,

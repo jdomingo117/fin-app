@@ -28,7 +28,7 @@ export function SpendingTransactions({ filter: base, redacted }: { filter: Expen
   const rows = page.data?.rows ?? []
   const matching = page.data?.matching ?? 0
   const openLedger = () => go('ledger', { state: {
-    source: 'spending', category: base.categories[0], accountIds: base.accounts ?? [], from: base.from, to: base.to,
+    source: 'spending', category: base.categories[0], accountIds: base.accounts ?? [], from: base.from, to: base.to, query: query.trim(),
   } })
   return <ConsoleModule title="Transactions" order={4}
     tools={<ConsoleButton variant="link" onClick={openLedger}>View these in the ledger →</ConsoleButton>}>
@@ -51,7 +51,7 @@ export function SpendingTransactions({ filter: base, redacted }: { filter: Expen
       <span className="tabular-nums">Page {page.page}</span>
       <ConsoleButton disabled={!page.data?.next} onClick={() => page.data?.next && page.next(page.data.next)}>Next</ConsoleButton>
     </footer>}
-    <TransactionCategoryDrawer transaction={editor.data?.[0] ?? null} onClose={() => setEditing(null)}
+    <TransactionCategoryDrawer transaction={editor.data?.[0] ?? null} redacted={redacted} onClose={() => setEditing(null)}
       onChanged={async () => {
         await refreshData()
         toast({ title: 'Transaction updated', sub: 'Spending has been refreshed.' })

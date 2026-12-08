@@ -136,6 +136,12 @@ export async function signInForConsole(page: Page, controlledClock = true, befor
     await beforeRead?.(key)
     let body = fixtures[key] ?? []
     let responseHeaders: Record<string, string> = {}
+    if (key === 'transactions' && url.searchParams.get('select') === 'date') {
+      const account = url.searchParams.get('account_id')?.slice(3)
+      const dates = recent.filter(row => row.account_id === account)
+      const edge = url.searchParams.get('order')?.startsWith('date.asc') ? dates.at(-1) : dates[0]
+      body = edge ? [{ date: edge.date }] : []
+    }
     if (key === 'movement_history') {
       const account = accounts.find(item => item.id === request.postDataJSON().p_account_ids?.[0])
       const balance = account?.balance ?? 0

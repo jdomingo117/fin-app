@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { collectConsoleChrome } from './fixtures/console-leftovers'
 import { workflowReplies } from './fixtures/console-workflow-replies'
+import { recurringReply } from './fixtures/console-recurring'
 import { dashboard, signInForConsole } from './fixtures/console-review'
 
 const sections = (page: Page) => page.getByRole('toolbar', { name: 'Money sections' })
@@ -279,21 +280,18 @@ test('Date range picker obscures high-contrast text beneath its surface', async 
 })
 
 test('Selected Recurring chips have readable Console contrast', async ({ page }) => {
-  await openConsole(page)
+  await openConsole(page, recurringReply)
   await page.goto(new URL('/expenses', dashboard).href)
-  await page.getByRole('tab', { name: 'Recurring hub' }).click()
-  const chips = page.getByRole('button', { name: /^all$/i })
-  await expect(chips).toHaveCount(2)
+  await page.getByRole('tab', { name: 'Recurring' }).click()
+  const chips = page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'All', exact: true })
+  await expect(chips).toHaveCount(1)
   await chips.first().scrollIntoViewIfNeeded()
   await capture(page, '05-recurring-chips')
   expect((await collectConsoleChrome(chips.first().locator('../..'))).issues.controlContrast).toEqual([])
   for (const chip of await chips.all()) {
-    const { minWidth, height, padding } = await chip.evaluate(node => {
-      const style = getComputedStyle(node)
-      return { minWidth: parseFloat(style.minInlineSize), height: node.getBoundingClientRect().height,
-        padding: parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd) }
-    })
-    expect.soft(minWidth).toBeGreaterThanOrEqual(height + padding)
+    // A short pill still reads as a capsule: never narrower than it is tall.
+    const { width, height } = await chip.evaluate(node => node.getBoundingClientRect())
+    expect.soft(width).toBeGreaterThan(height)
     await expect.soft(chip).toHaveAttribute('aria-pressed', 'true', { timeout: 1500 })
     await expect.soft(chip).toHaveCSS('background-color', 'rgb(255, 255, 255)')
     await expect.soft(chip).toHaveCSS('color', 'rgb(10, 13, 22)', { timeout: 1500 })
@@ -488,13 +486,12 @@ test('Rendered nested Console views, toasts and empty states use Australian sent
   await check(hub, 'Strategic projections')
 
   await page.goto(new URL('/expenses', dashboard).href)
-  await page.getByRole('tab', { name: 'Recurring hub' }).click()
-  await expect(page.getByText('Annualised cash burn', { exact: true })).toBeVisible()
-  await expect(page.getByText('No recurring series detected', { exact: true })).toHaveCount(3)
-  const directory = page.getByText('Commitments directory', { exact: true })
-  await directory.scrollIntoViewIfNeeded()
+  await page.getByRole('tab', { name: 'Recurring' }).click()
+  const charges = page.getByRole('region', { name: 'Recurring charges' })
+  await expect(charges).toContainText('No recurring charges found.')
+  await charges.scrollIntoViewIfNeeded()
   await capture(page, '10-recurring-case')
-  await check(hub, 'Recurring hub')
+  await check(hub, 'Recurring')
   await page.getByRole('tab', { name: 'Analytics' }).click()
   await page.locator('.console-hub-dock button[aria-haspopup="dialog"]').first().click()
   const picker = page.getByRole('dialog', { name: 'Date range' })

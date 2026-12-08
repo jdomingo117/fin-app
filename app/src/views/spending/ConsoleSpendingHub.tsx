@@ -4,16 +4,20 @@ import ConsoleHub, { cumulativeValues, type ConsoleEntry } from '../../component
 import { ConsoleButton, ConsoleMenu } from '../../components/console/ConsoleControls'
 import { ConsoleEmpty } from '../../components/console/ConsoleParts'
 import { FocusRow } from '../../components/console/FocusRow'
+import { usePlanReports } from '../../components/console/PlanReports'
+import { useSeriesManager } from '../../components/console/SeriesManager'
 import { useData } from '../../contexts/DataContext'
 import { categoryDisplayName, type Account } from '../../data'
 import { useReport } from '../../hooks/useReport'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
-import { dateRangeLabel, iso, MIN_DATE } from '../../lib/period'
+import { dateRangeLabel, dayLabel, iso, MIN_DATE } from '../../lib/period'
 import { cashFlow, largestExpense, type ExpenseFilter } from '../../lib/reports'
 import {
   comparisonWindow, customRangeError, presetRange, rangeFor, spendingPresets, spendingSummary,
   type SpendingRange,
 } from '../../lib/spending'
+import { projectedCharges, recurringByMonth, recurringSummary, scopeRecurring } from '../../lib/recurringView'
+import { ConsoleRecurring } from './ConsoleRecurring'
 import { SpendingAccountsMenu, SpendingDateMenu } from './SpendingFilters'
 import { SpendingByCategory, SpendingByWeekday, SpendingOverTime } from './SpendingModules'
 import { SpendingTransactions } from './SpendingTransactions'
@@ -24,7 +28,7 @@ const selectableTypes: readonly Account['type'][] = ['Liquid', 'Savings', 'Credi
 export type SpendingFocus = { source?: string; category?: string; from?: string; to?: string } | null
 
 export default function ConsoleSpendingHub({ entry, onBack, tabs, recurring, focus: link, navigationKey }: {
-  entry?: ConsoleEntry; onBack: () => void; tabs: ReactNode; recurring: ReactNode | null
+  entry?: ConsoleEntry; onBack: () => void; tabs: ReactNode; recurring: boolean
   focus: SpendingFocus; navigationKey: string
 }) {
   const today = iso(new Date())
@@ -59,13 +63,21 @@ export default function ConsoleSpendingHub({ entry, onBack, tabs, recurring, foc
   const summary = current.data && compared.data ? spendingSummary(current.data, compared.data, range, focus) : null
   const days = current.data?.buckets ?? []
 
-  const changed = range.preset !== 'month' || selected !== null || focus !== null
+  const { recurrence } = usePlanReports({ recurrence: recurring })
+  const series = useSeriesManager('Recurring charge')
+  const recurringToday = recurrence.data?.bounds.to ?? today
+  const recurringScope = recurring && recurrence.data ? scopeRecurring(recurrence.data, selected) : null
+  const upcoming = recurringScope ? projectedCharges(recurringScope.active, recurringToday) : []
+  const months = recurringScope ? recurringByMonth(recurringScope.series, recurringToday) : []
+  const recurringFigures = recurringScope ? recurringSummary(recurringScope, upcoming, range) : null
+
+  const changed = range.preset !== 'month' || selected !== null || (!recurring && focus !== null)
   const reset = () => { setRange(presetRange('month', today)); setExcluded(null); setFocus(null) }
   const against = comparison.basis === 'same-days-last-month' ? 'the same days last month' : `the previous ${summary?.days ?? ''} days`
   const change = summary?.changePct
   const presetName = spendingPresets.find(preset => preset.id === range.preset)?.label ?? 'Custom range'
 
-  const filters = recurring ? undefined : <div className="console-spending-filters" role="toolbar" aria-label="Spending filters">
+  const filters = <div className="console-spending-filters" role="toolbar" aria-label="Spending filters">
     <ConsoleMenu label={presetName} value={dateRangeLabel(range.from, range.to)} panelLabel="Date range">
       {close => <SpendingDateMenu range={range} today={today} earliest={MIN_DATE} check={customRangeError}
         onChange={next => { setRange(next); close() }} />}
@@ -76,12 +88,29 @@ export default function ConsoleSpendingHub({ entry, onBack, tabs, recurring, foc
       {() => <SpendingAccountsMenu accounts={selectable} excluded={selected === null ? null : excluded}
         range={range} redacted={redacted} onChange={setExcluded} />}
     </ConsoleMenu>}
-    {focus && <ConsoleButton className="console-spending-chip" aria-label={`Clear category filter: ${categoryDisplayName(focus)}`}
+    {focus && !recurring && <ConsoleButton className="console-spending-chip" aria-label={`Clear category filter: ${categoryDisplayName(focus)}`}
       onClick={() => setFocus(null)}>
       Category: {categoryDisplayName(focus)} <span aria-hidden="true">×</span>
     </ConsoleButton>}
     {changed && <ConsoleButton variant="link" onClick={reset}>Reset filters</ConsoleButton>}
   </div>
+
+  if (recurring) return <ConsoleHub id="expenses" title="Spending" onBack={onBack} tabs={tabs} filters={filters} redacted={redacted}
+    period={`Paid ${dateRangeLabel(range.from, range.to, true)} · expected from ${dayLabel(recurringToday)}`}
+    figure={recurringFigures ? { label: 'Recurring per month', cents: recurringFigures.monthly }
+      : { label: 'Recurring per month', placeholder: recurrence.error ? 'Unavailable' : 'Loading…' }}
+    strip={recurringFigures ? [
+      { label: 'Due in the next 30 days', cents: recurringFigures.dueCents },
+      { label: 'Subscriptions', text: String(recurringFigures.subscriptions) },
+      { label: 'Paid in this range', cents: recurringFigures.paid },
+    ] : []}
+    art={months.length ? { label: 'Recurring spend by month', values: months.map(month => month.total) } : undefined}>
+    {series.status}
+    {!recurringScope ? <ConsoleEmpty><ReportStatus report={recurrence} label="Recurring charges" /></ConsoleEmpty>
+      : <ConsoleRecurring scope={recurringScope} charges={upcoming} months={months} today={recurringToday}
+        redacted={redacted} onManage={series.manage} />}
+    {series.dialog}
+  </ConsoleHub>
 
   return <ConsoleHub id="expenses" title="Spending" onBack={onBack} tabs={tabs} filters={filters} redacted={redacted}
     entry={entry ? { ...entry, origin: { art: entry.origin?.art } } : undefined}
@@ -96,7 +125,7 @@ export default function ConsoleSpendingHub({ entry, onBack, tabs, recurring, foc
         placeholder: largest.pending ? 'Loading' : largest.error ? 'Unavailable' : 'None in this range' },
     ] : []}
     art={days.length ? { label: 'Cumulative spending', values: cumulativeValues(days.map(day => day.gross_cents)) } : entry?.art}>
-    {recurring ?? (!ready ? <ConsoleEmpty as="p">Add an account to see your spending.</ConsoleEmpty> : <>
+    {!ready ? <ConsoleEmpty as="p">Add an account to see your spending.</ConsoleEmpty> : <>
       <ReportStatus report={current} label="Spending" />
       <ReportStatus report={compared} label="Comparison spending" />
       <div className="console-spending">
@@ -110,6 +139,6 @@ export default function ConsoleSpendingHub({ entry, onBack, tabs, recurring, foc
           <SpendingTransactions filter={filter} redacted={redacted} />
         </FocusRow>
       </div>
-    </>)}
+    </>}
   </ConsoleHub>
 }

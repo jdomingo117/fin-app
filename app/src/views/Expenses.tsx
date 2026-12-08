@@ -43,6 +43,10 @@ const TABS = [
   { id: 'analytics', label: 'Analytics' },
   { id: 'recurring', label: 'Recurring hub' },
 ]
+const CONSOLE_TABS = [
+  { id: 'analytics', label: 'Analytics' },
+  { id: 'recurring', label: 'Recurring' },
+]
 
 export default function Expenses() {
   const location = useLocation()
@@ -93,8 +97,8 @@ export default function Expenses() {
   if (theme === 'console' && route) return <ConsoleSpendingHub onBack={route.back}
     entry={route.entry?.id === 'expenses' ? route.entry : undefined}
     focus={dashboardFocus} navigationKey={location.key}
-    recurring={view === 'recurring' ? <RecurringHub /> : null}
-    tabs={<SegmentedTabs tabs={TABS} active={view} onChange={next => { if (next !== view) audio?.play('tab'); setView(next) }}
+    recurring={view === 'recurring'}
+    tabs={<SegmentedTabs tabs={CONSOLE_TABS} active={view} onChange={next => { if (next !== view) audio?.play('tab'); setView(next) }}
       layoutId="expenses-hub-tabs" />} />
 
   return (

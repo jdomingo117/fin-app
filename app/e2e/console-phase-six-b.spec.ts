@@ -174,7 +174,7 @@ test('Three notices rank Budget, bills and Ledger first, and each opens its hub 
 
   await press(cards.nth(1), hasTouch)
   await page.waitForURL('**/expenses')
-  await expect(page.getByRole('tab', { name: 'Recurring hub' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: 'Recurring' })).toHaveAttribute('aria-selected', 'true')
   await back(page).click()
   await page.waitForURL(dashboard)
 

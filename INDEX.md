@@ -620,10 +620,10 @@ implemented but the remaining M6 verification gates are still open.
   `/bills` (Classic redirects them to Strategic projections and the Recurring hub). They edit only
   through `PlanningGoalDialog` (`manage-planning`) and `RecurringSeriesDialog` (`manage-recurring-series`).
   `src/views/dashboard/ConsoleDashboardHome.tsx` owns Home previews and route entry.
-  `HomeCards.tsx` renders the Budget category-limit cards, the Expenses top-category card, the Goals,
+  `HomeCards.tsx` renders the Budget category-limit cards, the Spending top-category card, the Goals,
   Bills and Import cards and the fine-pointer key-hint strip. `src/lib/consoleHome.ts` derives them, and the Overview goal ring, from
   data Home already holds: the Budget session's loaded workspace (Home never starts a Budget read),
-  the Home cash-flow report's category facets (the same totals the Expenses hub uses) and the planning
+  the Home cash-flow report's category facets (the same totals the Spending hub uses) and the planning
   goal chosen as the local `overviewGoal` Console preference. [Phase 6A](docs/design/console-phase-6a-review.md).
   `ConsoleOverviewHub.tsx` composes the Overview modules in `src/views/dashboard/`.
   `OverviewNetWorth.tsx` owns the Line/Bar and 6M/12M choices. `OverviewAllocation.tsx` shows
@@ -632,11 +632,22 @@ implemented but the remaining M6 verification gates are still open.
   holdings and recent activity; the transaction drawer returns focus to the activity row.
   `lib/overview.ts` owns the date windows, hero figures, allocation groups and spending
   comparison. The viewport's `DashboardReports.tsx` cache supplies the other reads.
+  Console `/expenses` is the Spending hub (`src/views/spending/ConsoleSpendingHub.tsx`; Classic
+  keeps `Expenses.tsx`'s analytics). It reads `cash_flow_report` twice (the range by day, and its
+  comparison window), `largestExpense` and `expensePage` from `lib/reports.ts`. It defaults to all
+  accounts like Overview. The account menu can narrow to cash and credit accounts.
+  `lib/spending.ts` owns the presets, the comparison window (this month against the same days
+  last month, other ranges against the previous equal span), day or week
+  buckets, weekday averages and the hero summary. `SpendingFilters.tsx` holds the date and
+  account menus, `SpendingModules.tsx` the chart, category and weekday modules, and
+  `SpendingTransactions.tsx` the list, drawer and Ledger hand-off (`source: 'spending'` scopes
+  the Ledger by accounts, dates and category, and carries the merchant search). The drawer honours
+  the balance-redaction setting. `ConsoleMenu` in `ConsoleControls.tsx` is the Console filter popover.
   `ConsoleParts.tsx` provides rows, stats, meters, empty states and signed amounts.
   `ConsoleControls.tsx` provides Console selects, switches, buttons and links. `ConsolePills.tsx`
   provides segmented pills. `IconChip.tsx` has looks for transactions, account types, goals,
   bills and Budget categories. `ConsoleCharts.tsx` plots one series of labelled integer cents,
-  with pointer and keyboard scrub, a values table and redaction. `lib/consoleChart.ts` owns its
+  with pointer and keyboard scrub, an optional dashed average, a values table and redaction. `lib/consoleChart.ts` owns its
   monotone curve and money axis.
   `ConsoleHub.tsx` provides the shared-entry hero, sticky compact header and module structure for
   Income, Overview, Accounts, Expenses, Goals and Bills. A figure can carry a placeholder.

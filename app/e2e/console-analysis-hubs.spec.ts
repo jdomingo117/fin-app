@@ -6,7 +6,7 @@ import { dashboard, signInForConsole } from './fixtures/console-review'
 const hubs = [
   { name: 'Accounts', slug: 'accounts', module: 'Balance history' },
   { name: 'Income', slug: 'income', module: 'Cash flow pacing' },
-  { name: 'Expenses', slug: 'expenses', module: 'Spending over time' },
+  { name: 'Spending', slug: 'expenses', module: 'Spending over time' },
 ] as const
 
 function tile(page: Page, name: string) {
@@ -88,22 +88,75 @@ test('Accounts switches readings and closes each account dialog back to its open
   await expect(page.getByRole('img', { name: 'Monthly closing balances' })).toBeVisible()
 })
 
-test('Expenses allows keyboard range focus and Escape dismisses its date filter', async ({ page }) => {
+test('Spending filters by range, account and category, and each menu returns focus', async ({ page }) => {
   await signInForConsole(page)
   await page.getByRole('button', { name: 'Console', exact: true }).click()
+  const reads: { p_from: string; p_to: string; p_account_ids?: string[]; p_categories?: string[] }[] = []
+  page.on('request', request => { if (request.url().endsWith('/cash_flow_report')) reads.push(request.postDataJSON()) })
   await open(page, hubs[2])
-  const dates = page.getByRole('button', { name: '24 Oct – 22 Nov' })
+  const hub = page.locator('.console-designed-scroll')
+  await expect(hub.locator('.console-hero-label')).toHaveText('Spent')
+  // Home hands over its 30-day figure, so the hub opens on that range against the 30 days before it.
+  const dates = hub.getByRole('button', { name: /^Last 30 days/ })
+  await expect(dates).toBeVisible()
+  await expect(hub.locator('.console-figures')).toContainText('Against the previous 30 days')
+  await expect.poll(() => reads.some(read => read.p_from === '2026-09-24' && read.p_to === '2026-10-23')).toBe(true)
+
   await dates.click()
-  await expect(dates).toHaveAttribute('aria-expanded', 'true')
+  const panel = page.getByRole('dialog', { name: 'Date range' })
+  await expect(panel.getByRole('button', { name: /^Last 30 days/ })).toBeFocused()
   await page.keyboard.press('Escape')
-  await expect(dates).toHaveAttribute('aria-expanded', 'false')
-  await expect(page).toHaveURL(/\/expenses$/)
-  await page.getByRole('combobox', { name: 'Focus spending period' }).selectOption('23')
-  await expect(page.getByRole('combobox', { name: 'Focus spending period' })).toHaveValue('23')
+  await expect(panel).toHaveCount(0)
+  await expect(dates).toBeFocused()
+  await dates.click()
+  await panel.getByRole('button', { name: /^This month/ }).click()
+  const month = hub.getByRole('button', { name: /^This month/ })
+  await expect(month).toBeFocused()
+  await expect(hub.locator('.console-figures')).toContainText('Against the same days last month−10%')
+  await month.click()
+  await panel.getByLabel('From').fill('2026-11-10')
+  await panel.getByLabel('To').fill('2026-11-01')
+  await panel.getByRole('button', { name: 'Apply range' }).click()
+  await expect(panel.getByRole('alert')).toHaveText('The start date must be on or before the end date.')
+  await page.keyboard.press('Escape')
+
+  const accounts = hub.getByRole('button', { name: /^Accounts/ })
+  await expect(accounts).toContainText('All accounts')
+  const total = hub.locator('.console-expanded-hero .console-hero-amount .sr-only')
+  await expect(total).toHaveText('$3,140.00')
+  const transactions = hub.getByRole('list', { name: 'Spending transactions' })
+  await expect(transactions.getByRole('button', { name: /Platform fee/ })).toBeVisible()
+  await accounts.click()
+  const choices = page.getByRole('dialog', { name: 'Accounts' })
+  await expect(choices.getByRole('button', { name: 'All accounts', exact: true })).toBeFocused()
+  await choices.getByRole('button', { name: 'Cash and credit accounts', exact: true }).click()
+  await choices.getByRole('checkbox', { name: /High-interest savings/ }).uncheck()
+  await expect(choices.getByRole('checkbox', { name: /Everyday/ })).toBeDisabled()
+  await expect(choices.getByRole('checkbox', { name: /Investments/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(accounts).toContainText('Everyday')
+  await expect(accounts).toBeFocused()
+  await expect(total).toHaveText('$2,810.00')
+  await expect(transactions.getByRole('button', { name: /Platform fee/ })).toHaveCount(0)
+
+  const housing = hub.getByRole('list', { name: 'Spending by category' }).getByRole('button', { name: /^Housing/ })
+  await housing.click()
+  await expect(housing).toHaveAttribute('aria-pressed', 'true')
+  await expect(hub.locator('.console-hero-label')).toHaveText('Housing spending')
+  await expect.poll(() => reads.at(-1)?.p_categories).toEqual(['Housing'])
+  await hub.getByRole('button', { name: 'Clear category filter: Housing' }).click()
+  await expect(hub.locator('.console-hero-label')).toHaveText('Spent')
+  await hub.getByRole('button', { name: 'Reset filters' }).click()
+  await expect(hub.getByRole('button', { name: /^This month/ })).toBeVisible()
+  await expect(hub.getByRole('button', { name: 'Reset filters' })).toHaveCount(0)
+  await expect(hub.locator('.console-figures')).toContainText('Against the same days last month')
+  await expect(total).toHaveText('$3,140.00')
+  await expect(transactions.getByRole('button', { name: /Platform fee/ })).toBeVisible()
+
   await page.getByRole('tab', { name: 'Recurring hub' }).click()
   await expect(page.getByText('Recurring commitments', { exact: true })).toBeVisible()
   await page.getByRole('tab', { name: 'Analytics' }).click()
-  await expect(page.getByRole('combobox', { name: 'Focus spending period' })).toHaveValue('23')
+  await expect(page.getByRole('region', { name: 'By day of week' })).toBeVisible()
 })
 
 test('A Home account card opens the corresponding account and returns to Accounts', async ({ page }) => {
@@ -118,35 +171,74 @@ test('A Home account card opens the corresponding account and returns to Account
   await expect(tile(page, 'Accounts')).toBeFocused()
 })
 
-test('Expenses displays reconciled prior detail and nice-number money ticks', async ({ page }) => {
+test('Spending reconciles with the Overview and opens its transactions in the drawer and the Ledger', async ({ page }) => {
   await signInForConsole(page)
   await page.getByRole('button', { name: 'Console', exact: true }).click()
-  await open(page, hubs[2])
-  const title = page.getByRole('region', { name: 'Period changes', exact: true })
-  const movers = page.getByRole('region', { name: 'Category changes summary', exact: true })
-  for (const module of [title, movers]) {
-    const totals = await module.evaluate(node => ({
-      rows: [...node.querySelectorAll('[data-comparison-prior]')].map(element => Number(element.getAttribute('data-comparison-prior'))),
-      other: Number(node.querySelector('[data-comparison-prior-other]')?.getAttribute('data-comparison-prior-other') ?? 0),
-      total: Number(node.querySelector('[data-comparison-prior-total]')?.getAttribute('data-comparison-prior-total')),
-    }))
-    expect(totals.total).toBe(349420)
-    expect(totals.rows.some(amount => amount > 0)).toBe(true)
-    expect(totals.rows.reduce((sum, amount) => sum + amount, 0) + totals.other).toBe(totals.total)
-  }
-  const chart = page.getByRole('region', { name: 'Spending over time' })
-  for (const tab of ['Cumulative', 'Per period']) {
-    await chart.getByRole('tab', { name: tab }).click()
-    const ticks = chart.locator('[data-console-axis-tick]')
-    await expect(ticks.first()).toBeVisible()
-    const values = await ticks.evaluateAll(elements => elements.map(element => Number(element.getAttribute('data-console-axis-tick'))))
-    expect(values.length).toBeGreaterThan(1)
-    for (const amount of values.filter(Boolean)) {
-      const scale = 10 ** Math.floor(Math.log10(Math.abs(amount)))
-      expect([1, 2, 2.5, 5]).toContain(Math.abs(amount) / scale)
-    }
-  }
+  await page.goto(new URL('/dashboard?hub=overview', dashboard).href)
+  const spent = page.getByRole('region', { name: 'Spending insights' }).locator('.console-stat-value')
+  await expect(spent).toHaveText('$3,140')
+  await page.getByRole('button', { name: 'View all spending →' }).click()
+  await expect(page).toHaveURL(/\/expenses$/)
+  const hub = page.locator('.console-designed-scroll[data-section="expenses"]')
+  await expect(hub.locator('.console-hero-amount .sr-only')).toHaveText('$3,140.00')
+  await expect(hub.getByRole('button', { name: /^This month/ })).toBeVisible()
+  const figures = hub.locator('.console-figures')
+  await expect(figures).toContainText('Daily average$142.73')
+  await expect(figures).toContainText('Transactions6')
+  await expect(figures).toContainText('Largest purchase$885.00')
+
+  const chart = hub.getByRole('region', { name: 'Spending over time' })
+  await expect(chart.getByText('Average $143', { exact: true })).toBeVisible()
+  await chart.getByText('View chart values').click()
+  await expect(chart.locator('.console-chart-values tbody tr')).toHaveCount(22)
+  await expect(hub.getByRole('region', { name: 'By day of week' })).toContainText('are your biggest spending day')
+
+  const list = hub.getByRole('list', { name: 'Spending transactions' })
+  await hub.getByRole('searchbox', { name: 'Search spending transactions' }).fill('Rent')
+  await expect(list.getByRole('button')).toHaveCount(2)
+  const row = list.getByRole('button').first()
+  await row.click()
+  const drawer = page.getByRole('dialog').filter({ hasText: 'Rent' })
+  await expect(drawer).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(drawer).toHaveCount(0)
+  await expect(row).toBeFocused()
+
+  await hub.getByRole('button', { name: 'View these in the ledger →' }).click()
+  await expect(page).toHaveURL(/\/ledger$/)
+  await expect(page.locator('p').filter({ hasText: /^Spending · 1 Nov – 22 Nov · 3 accounts$/ })).toBeVisible()
+  const ledgerSearch = page.getByLabel('Search ledger', { exact: true })
+  await expect(ledgerSearch).toHaveValue('Rent')
+  await expect(page.getByRole('button', { name: /Platform fee/ })).toHaveCount(0)
+  await ledgerSearch.clear()
+  await expect(page.getByRole('button', { name: /Platform fee/ })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Filter ledger by transaction kind' })).toHaveValue('expense')
 })
+
+test('Spending hides every amount, bar and chart when balances are redacted', async ({ page }) => {
+  await signInForConsole(page)
+  await page.getByRole('button', { name: 'Console', exact: true }).click()
+  await page.goto(new URL('/settings', dashboard).href)
+  const redact = page.getByRole('switch', { name: 'Redact balances' })
+  await redact.click()
+  await expect(redact).toBeChecked()
+  await page.evaluate(() => { history.pushState(null, '', '/expenses'); dispatchEvent(new PopStateEvent('popstate')) })
+  const hub = page.locator('.console-route-layer:not([inert]) .console-designed-scroll')
+  await expect(hub.getByText('Chart values are hidden.')).toBeVisible()
+  await expect(hub.getByText('Category amounts are hidden.')).toBeVisible()
+  await expect(hub.getByText('Weekday amounts are hidden.')).toBeVisible()
+  await expect(hub).not.toContainText(/\$[\d,]+/)
+  await expect(hub.locator('.console-plot-scrubber, .console-chart-values, .console-meter, .console-spending-column')).toHaveCount(0)
+
+  const row = hub.getByRole('list', { name: 'Spending transactions' }).getByRole('button', { name: /Platform fee/ })
+  await row.click()
+  const drawer = page.getByRole('dialog').filter({ hasText: 'Platform fee' })
+  await expect(drawer.getByText('Hidden', { exact: true })).toBeVisible()
+  await expect(drawer).not.toContainText(/\$[\d,]+/)
+  await page.keyboard.press('Escape')
+  await expect(row).toBeFocused()
+})
+
 test('the leftovers audit detects casing applied only in the rendered view', async ({ page }) => {
   await page.setContent(`<style>th::after { content: " status"; font-variant-caps: all-small-caps }</style>
     <main><table><thead><tr><th style="text-transform: uppercase">Item</th></tr></thead></table>

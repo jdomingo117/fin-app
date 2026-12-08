@@ -10,6 +10,8 @@ export type ConsoleFigure = {
   label: string; cents?: number; signed?: boolean
   /** Text shown instead of a figure when there's no amount to show, such as a source this session hasn't read. Never a zero. */
   placeholder?: string
+  /** A figure that isn't money, such as a count. Hidden with balances like any figure. */
+  text?: string
 }
 export type ConsoleArt = {
   label: string; values?: number[]; comparison?: number[]; percent?: number; value?: number
@@ -101,10 +103,10 @@ export function ConsoleHeadline({ id, label, figure, reduced, title, period, ori
 
 export function ConsoleFigureStrip({ figures, redacted }: { figures: ConsoleFigure[]; redacted?: boolean }) {
   return <dl className="console-figures">
-    {figures.map(({ label, cents, signed }) => <div key={label}>
+    {figures.map(({ label, cents, signed, placeholder, text }) => <div key={label}>
       <dt>{label}</dt>
       <dd className={redacted ? undefined : 'tabular-nums'} data-sign={!redacted && signed && cents ? (cents > 0 ? 'positive' : 'negative') : undefined}>
-        {redacted ? 'Hidden' : cents === undefined ? 'Unavailable' : consoleMoney(cents, signed)}
+        {redacted ? 'Hidden' : text ?? (cents === undefined ? placeholder ?? 'Unavailable' : consoleMoney(cents, signed))}
       </dd>
     </div>)}
   </dl>

@@ -99,7 +99,7 @@ async function openCentre(page: Page, hasTouch = false) {
 }
 
 async function loadBudget(page: Page) {
-  const names = ['Overview', 'Accounts', 'Income', 'Expenses', 'Budget']
+  const names = ['Overview', 'Accounts', 'Income', 'Spending', 'Budget']
   await tile(page, 'Overview').focus()
   for (const name of names.slice(1)) {
     await page.keyboard.press('ArrowRight')

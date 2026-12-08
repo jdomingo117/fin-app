@@ -96,22 +96,30 @@ export async function accountFlow(tenant:string,account:string,range:{from:strin
 
 export interface LineCursor { date: string; parent_id: string; position: number }
 export interface ExpenseFilter {
-  accounts: string[]; from: string; to: string; categories: string[]; subcats: string[]
+  accounts: string[] | null; from: string; to: string; categories: string[]; subcats: string[]
   query: string; lo: number | null; hi: number | null
 }
+function expenseLines(tenant: string, filter: ExpenseFilter) {
+  let q = supabase.from('reporting_transaction_lines').select('*', { count: 'exact' }).eq('tenant_id',tenant)
+    .gte('date',filter.from).lte('date',filter.to)
+    .eq('pending',false).eq('is_transfer',false).lt('amount',0)
+    .or('kind.eq.expense,and(kind.eq.transfer,kind_source.eq.derived,transfer_state.eq.rejected)')
+  if (filter.accounts !== null) q = q.in('account_id',filter.accounts)
+  if (filter.categories.length) q = q.in('category',filter.categories)
+  if (filter.subcats.length) q = q.in('subcategory',filter.subcats)
+  if (filter.lo !== null) q = q.lte('amount',-filter.lo)
+  if (filter.hi !== null) q = q.gte('amount',-filter.hi)
+  if (filter.query.trim()) q = q.ilike('merchant','%' + filter.query.trim().replace(/[\\%_]/g,'\\$&') + '%')
+  return q
+}
+/** The single largest expense line the filter matches, or null when none does. */
+export async function largestExpense(tenant: string, filter: ExpenseFilter) {
+  const { data, error } = await expenseLines(tenant, filter).order('amount').order('date',{ascending:false}).limit(1)
+  if (error) throw error
+  return data[0] ? mapLine(data[0]) : null
+}
 export async function expensePage(tenant: string, filter: ExpenseFilter, cursor: LineCursor | null) {
-  const filtered = () => {
-    let q = supabase.from('reporting_transaction_lines').select('*', { count: 'exact' }).eq('tenant_id',tenant)
-      .in('account_id',filter.accounts).gte('date',filter.from).lte('date',filter.to)
-      .eq('pending',false).eq('is_transfer',false).lt('amount',0)
-      .or('kind.eq.expense,and(kind.eq.transfer,kind_source.eq.derived,transfer_state.eq.rejected)')
-    if (filter.categories.length) q = q.in('category',filter.categories)
-    if (filter.subcats.length) q = q.in('subcategory',filter.subcats)
-    if (filter.lo !== null) q = q.lte('amount',-filter.lo)
-    if (filter.hi !== null) q = q.gte('amount',-filter.hi)
-    if (filter.query.trim()) q = q.ilike('merchant','%' + filter.query.trim().replace(/[\\%_]/g,'\\$&') + '%')
-    return q
-  }
+  const filtered = () => expenseLines(tenant, filter)
   let query = filtered()
   if (cursor) {
     const { date, parent_id, position } = cursor

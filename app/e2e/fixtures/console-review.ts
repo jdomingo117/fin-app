@@ -11,56 +11,52 @@ const accounts = [
   { id:'2b36ecb2-2ade-4b81-b26a-cb73d95d829b', name:'High-interest savings', type:'Savings', balance:7500000, balance_source:'manual' },
   { id:'c64afd81-a4c3-44ea-84a8-0bbc501042e3', name:'Investments', type:'Invest', balance:9644000, balance_source:'manual' },
 ]
-type ScenarioRow = [index: number, merchant: string, category: string, amount: number, kind: 'income' | 'expense']
+type ScenarioRow = [index: number, merchant: string, category: string, amount: number, kind: 'income' | 'expense', account?: number]
 const data: ScenarioRow[] = [
   [23,'Salary','Salary',438000,'income'], [9,'Contract work','Consulting',240000,'income'], [5,'Savings interest','Interest',30000,'income'],
-  [7,'Market grocer','Groceries',-24000,'expense'], [11,'Transit','Transport',-62000,'expense'],
-  [14,'Rent','Housing',-88500,'expense'], [17,'Utilities','Bills',-33000,'expense'],
+  [8,'Market grocer','Groceries',-24000,'expense'], [11,'Transit','Transport',-62000,'expense'],
+  [14,'Rent','Housing',-88500,'expense'], [17,'Platform fee','Bills',-33000,'expense',2],
   [25,'Rent','Housing',-75000,'expense'], [28,'Market grocer','Groceries',-31500,'expense'],
 ]
 const day = (index: number) => new Date(Date.UTC(2026,9,24+index)).toISOString().slice(0,10)
-const recent = data.map(([index,merchant,category,amount,kind], n) => ({
-  parent_id:`local-fixture-${n}`,account_id:accounts[0].id,date:day(index),merchant,merchant_key:merchant.toLowerCase(),
+const recent = data.map(([index,merchant,category,amount,kind,account = 0], n) => ({
+  parent_id:`local-fixture-${n}`,account_id:accounts[account].id,date:day(index),merchant,merchant_key:merchant.toLowerCase(),
   category,amount,kind,kind_source:'manual',pending:false,is_transfer:false,needs_review:false,
 })).sort((a,b) => b.date.localeCompare(a.date))
 type Facet = {
   period: string; category: string; subcategory: string | null; earned_cents: number; gross_cents: number
   expense_count: number; deposit_count: number; largest_deposit_cents: number; latest_deposit: string | null
 }
-const facets = new Map<string, Facet>()
-for (const tx of recent) {
-  const facet: Facet = facets.get(tx.category) ?? {period:'current',category:tx.category,subcategory:null,earned_cents:0,gross_cents:0,expense_count:0,deposit_count:0,largest_deposit_cents:0,latest_deposit:null}
-  if (tx.kind === 'income') {
-    facet.earned_cents += tx.amount
-    facet.deposit_count++
-    facet.largest_deposit_cents = Math.max(facet.largest_deposit_cents,tx.amount)
-    facet.latest_deposit ??= tx.date
-  } else {
-    facet.gross_cents -= tx.amount
-    facet.expense_count++
+function currentFacets(rows: typeof recent) {
+  const facets = new Map<string, Facet>()
+  for (const tx of rows) {
+    const facet: Facet = facets.get(tx.category) ?? {period:'current',category:tx.category,subcategory:null,earned_cents:0,gross_cents:0,expense_count:0,deposit_count:0,largest_deposit_cents:0,latest_deposit:null}
+    if (tx.kind === 'income') {
+      facet.earned_cents += tx.amount
+      facet.deposit_count++
+      facet.largest_deposit_cents = Math.max(facet.largest_deposit_cents,tx.amount)
+      facet.latest_deposit ??= tx.date
+    } else {
+      facet.gross_cents -= tx.amount
+      facet.expense_count++
+    }
+    facets.set(tx.category,facet)
   }
-  facets.set(tx.category,facet)
+  return [...facets.values()]
 }
 const absoluteSum = (rows: typeof recent, kind: ScenarioRow[4]) => rows.filter(row => row.kind===kind).reduce((total,row) => total + Math.abs(row.amount),0)
-const expenses = absoluteSum(recent,'expense')
+function periodTotals(rows: typeof recent) {
+  const expenses = absoluteSum(rows,'expense')
+  return { earned_cents: absoluteSum(rows,'income'), gross_cents: expenses, expense_cents: expenses, expense_attention_count: 0 }
+}
 const priorSpending = [
   ['Housing', 163500], ['Transport', 55920], ['Groceries', 58000],
   ['Bills', 48000], ['Uncategorized', 24000],
 ] as const
-for (const [category, amount] of priorSpending) {
-  facets.set(`prior:${category}`, { period: 'prior', category, subcategory: null,
-    earned_cents: 0, gross_cents: amount, expense_count: 1, deposit_count: 0, largest_deposit_cents: 0, latest_deposit: null })
-}
+const priorFacets: Facet[] = priorSpending.map(([category, amount]) => ({ period: 'prior', category, subcategory: null,
+  earned_cents: 0, gross_cents: amount, expense_count: 1, deposit_count: 0, largest_deposit_cents: 0, latest_deposit: null }))
 const priorExpenses = priorSpending.reduce((sum, [, amount]) => sum + amount, 0)
-const periods = {
-  current:{earned_cents:absoluteSum(recent,'income'),gross_cents:expenses,expense_cents:expenses,expense_attention_count:0},
-  prior:{earned_cents:684000,gross_cents:priorExpenses,expense_cents:priorExpenses,expense_attention_count:1},
-}
-const sameDaysLastMonth = {
-  periods: { current: periods.prior, prior: periods.prior },
-  categories: [...facets.values()].filter(facet => facet.period === 'prior').map(facet => ({ ...facet, period: 'current' })),
-  buckets: [], top_merchant: null,
-}
+const prior = {earned_cents:684000,gross_cents:priorExpenses,expense_cents:priorExpenses,expense_attention_count:1}
 const fixtureExpiry = Date.parse('2099-01-01T00:00:00Z') / 1000
 const session = {
   access_token:[{alg:'HS256',typ:'JWT'},{sub:userId,role:'authenticated',exp:fixtureExpiry}].map(value=>Buffer.from(JSON.stringify(value)).toString('base64url')).join('.')+'.fictional', refresh_token:'console-fixture-refresh', token_type:'bearer', expires_in:3600,
@@ -72,11 +68,6 @@ const fixtures: Record<string, unknown> = {
   accounts,
   account_connections: [{ id:'fixture-connection',account_id:accounts[0].id,connection_id:'fixture-up',provider:'up',provider_connections:{status:'disconnected'} }],
   portfolio_summary: { net_worth_cents: 18432000, cash_asset_cents: 8788000, investment_asset_cents: 9644000, net_movement_30d_cents: 394000, attention_count: 12, transfer_leg_count: 3 },
-  cash_flow_report: { periods, categories: [...facets.values()], buckets: Array.from({length:30}, (_, index) => {
-    const rows = recent.filter(row => row.date === day(index))
-    const expense_cents = absoluteSum(rows,'expense')
-    return { bucket:day(index), earned_cents:absoluteSum(rows,'income'), gross_cents:expense_cents, expense_cents }
-  }), top_merchant: null },
   reporting_transaction_lines: recent,
   recurrence_scope_summary: { groups: [], names: [], total_pressure_cents: 0 },
   net_worth_monthly: [18432000, 18100000, 18224000, 17739000, 17142000, 17358000, 16893000, 16245000].map((value_cents, index) => ({month: `2026-${String(11-index).padStart(2, '0')}-01`,value_cents})),
@@ -145,6 +136,12 @@ export async function signInForConsole(page: Page, controlledClock = true, befor
     await beforeRead?.(key)
     let body = fixtures[key] ?? []
     let responseHeaders: Record<string, string> = {}
+    if (key === 'transactions' && url.searchParams.get('select') === 'date') {
+      const account = url.searchParams.get('account_id')?.slice(3)
+      const dates = recent.filter(row => row.account_id === account)
+      const edge = url.searchParams.get('order')?.startsWith('date.asc') ? dates.at(-1) : dates[0]
+      body = edge ? [{ date: edge.date }] : []
+    }
     if (key === 'movement_history') {
       const account = accounts.find(item => item.id === request.postDataJSON().p_account_ids?.[0])
       const balance = account?.balance ?? 0
@@ -153,10 +150,25 @@ export async function signInForConsole(page: Page, controlledClock = true, befor
         account_balance_cents: Math.round(balance * ratio),
       })) }
     }
-    // Overview compares the month so far with the same days last month in a second read.
     if (key === 'cash_flow_report') {
-      const { p_from, p_to } = request.postDataJSON()
-      if (p_from === '2026-10-01' && p_to === '2026-10-22') body = sameDaysLastMonth
+      const { p_from, p_to, p_account_ids, p_categories } = request.postDataJSON()
+      const rows = recent.filter(row => row.date >= p_from && row.date <= p_to
+        && (!p_account_ids || p_account_ids.includes(row.account_id)))
+      const selected = rows.filter(row => !p_categories?.length || p_categories.includes(row.category))
+      const previous = !p_account_ids || p_account_ids.includes(accounts[0].id) ? priorFacets : []
+      const matchingPrior = previous.filter(facet => !p_categories?.length || p_categories.includes(facet.category))
+      const priorCents = matchingPrior.reduce((sum, facet) => sum + facet.gross_cents, 0)
+      const comparison = { ...prior, gross_cents: priorCents, expense_cents: priorCents }
+      body = p_to < day(0) ? {
+        periods: { current: comparison, prior: comparison },
+        categories: previous.map(facet => ({ ...facet, period: 'current' })), buckets: [], top_merchant: null,
+      } : {
+        periods: { current: periodTotals(selected), prior: comparison },
+        categories: [...currentFacets(rows), ...previous],
+        buckets: Array.from({length:30}, (_, index) => day(index)).filter(date => date >= p_from && date <= p_to)
+          .map(bucket => ({ bucket, ...periodTotals(selected.filter(row => row.date === bucket)) })),
+        top_merchant: null,
+      }
     }
     if (key === 'account_activity_categories') body = [...new Set(recent.map(row => row.category))]
     if (key === 'ledger_page') {
@@ -165,9 +177,11 @@ export async function signInForConsole(page: Page, controlledClock = true, befor
         (!params.p_ids || params.p_ids.includes(row.parent_id)) &&
         (!params.p_account_ids || params.p_account_ids.includes(row.account_id)) &&
         (!params.p_category || row.category === params.p_category) &&
+        (!params.p_query || row.merchant.toLowerCase().includes(params.p_query.toLowerCase())) &&
         (!params.p_account_search || row.merchant.toLowerCase().includes(params.p_account_search.toLowerCase())))
       body = {
-        rows: (override ? rows : rows.slice(0, params.p_limit)).map(row => ({ ...row, id: row.parent_id, account_name: 'Everyday', allocations: [] })),
+        rows: (override ? rows : rows.slice(0, params.p_limit)).map(row => ({ ...row, id: row.parent_id,
+          account_name: accounts.find(account => account.id === row.account_id)?.name, allocations: [] })),
         before: null, matching_count: rows.length, attention_count: 0, has_more: false,
       }
     }
@@ -189,6 +203,8 @@ export async function signInForConsole(page: Page, controlledClock = true, befor
       const rows = recent.filter(row => matchesValue('account_id', row.account_id) && matchesValue('category', row.category)
         && matchesValue('subcategory', '') && matchesRange('date', row.date, String) && matchesRange('amount', row.amount, Number)
         && (!merchant || row.merchant.toLowerCase().includes(merchant)))
+      // Spending reads its largest purchase as the most negative amount first.
+      if (params.get('order')?.startsWith('amount')) rows.sort((a, b) => a.amount - b.amount)
       const limit = Number(params.get('limit') ?? rows.length)
       const result = rows.slice(0, limit)
       if (request.headers().prefer?.includes('count=exact')) {

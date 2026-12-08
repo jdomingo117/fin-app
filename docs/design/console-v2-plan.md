@@ -1,6 +1,6 @@
 # Console v2 · prototype design across the remaining pages
 
-Proposed and confirmed 7 December 2026. **Status: confirmed. The owner accepted every recommendation in [Decisions](#decisions-for-the-owner) on 7 December 2026.**
+Proposed and confirmed 7 December 2026. **Status: confirmed. See [Decisions](#decisions-for-the-owner) for the account scope agreed on 9 December.**
 
 ## Goal
 
@@ -55,7 +55,7 @@ PR #21 merged as `97397f6` with owner approval, before observation ended. `conso
 - Rebase `console-v2-plan` onto `main`.
 - **Checkpoint:** `main` contains `lib/overview.ts`, `ConsolePills.tsx`, `IconChip.tsx` and `console-overview.css`. Shared gate items 1 and 2 pass on `main`.
 
-### Phase 1 · Shared Console foundation (size M)
+### Phase 1 · Shared Console foundation (done 8 December 2026)
 
 Build once what every later phase needs. No page content changes yet, only material and parts.
 
@@ -86,7 +86,7 @@ The prototype's Spending page maps onto today's Expenses hub, which already has 
 **2A · Analytics**
 
 - Hero: spent in the range, with strip figures for change against the comparison period, daily average, transaction count (from `Facet.expense_count`) and largest purchase (one PostgREST query, no migration).
-- Filters in Console controls: a date menu with This month, Last month, 30, 90 and 180 days and a checked custom range; an accounts menu limited to cash and credit accounts, showing each account's amount; a removable category chip; Reset.
+- Filters in Console controls: a date menu with This month, Last month, 30, 90 and 180 days and a checked custom range; an accounts menu that defaults to all accounts and can narrow to selected cash and credit accounts, showing each listed account's amount (D13); a removable category chip; Reset.
 - Comparison: "This month" compares with the same days last month through a second `cashFlow()` read, as Overview does. Other ranges compare with the previous equal span, and the label says so.
 - Spending over time: `ConsoleBarChart` by day, or by week past 35 days, with a dashed average line, scrub readout and values table. One series, not stacked by account (D3).
 - By category: chip rows with this period's bar, a tick for the comparison period and a signed change. Clicking a category focuses the page on it. This replaces `ExpenseChangesCard` and the React Flow `ExpenseFlowCard` in Console (D4).
@@ -94,6 +94,8 @@ The prototype's Spending page maps onto today's Expenses hub, which already has 
 - Transactions: `ConsoleRow` list over `expensePage`, newest first, with search and the drawer. A link hands off to `/ledger` with the same filters for other sorts.
 - Delete: Expenses' `consoleStyle` branches and the Console paths of `ExpenseTrendCard`, `ExpenseChangesCard`, `ExpenseFlowCard`, `ExpenseScopeBar` and `TransactionsPanel` that no Console page still uses.
 - Pure module `lib/spending.ts`: ranges, comparison windows, weekday averages, category comparison, daily average.
+
+**2A as built (8 December 2026).** One `cash_flow_report` read by day serves the chart and the weekday averages at every range, so there is no extra day-bucket read; weeks are summed from days in `lib/spending.ts`. The comparison is always a second read of the comparison window with the same accounts and category. Opening Spending from the Home tile keeps Home's 30-day range so the hero figure hands over unchanged; a direct visit or the Overview link opens This month. The Ledger hand-off generalises Ledger's income scope to `source: 'spending'` (accounts, dates, category, kind Expense). `ConsoleMenu` is the new Console filter popover. The account menu reads each account's spend only while it is open.
 
 **2B · Recurring**
 
@@ -156,7 +158,7 @@ These keep the compact `WorkflowHub` header (D10): they are tools, not dashboard
 
 ## Decisions for the owner
 
-The owner confirmed every recommendation below on 7 December 2026. Each answer is now the decision.
+The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
 
 | # | Decision | Answer |
 | --- | --- | --- |
@@ -172,6 +174,7 @@ The owner confirmed every recommendation below on 7 December 2026. Each answer i
 | D10 | Budget, Ledger, Ingestion, Transfers and Settings keep the compact workflow header | Yes. Budget is the exception and gets the hero (6B). |
 | D11 | Budget daily allowance = remaining divided by days left in the period | Yes, labelled "per day for the rest of the period". |
 | D12 | Phase order 1 → 2 → 3 → 4 → 5 → 6 → 7, one PR per phase (two for Spending, four for workflow pages) | Yes. |
+| D13 | Default account scope for Overview and Spending | Both include every account. |
 
 ## Risks
 
@@ -183,14 +186,16 @@ The owner confirmed every recommendation below on 7 December 2026. Each answer i
 
 ## Latest handoff
 
-- **Date:** 8 December 2026.
-- **Branch:** `console-v2-plan`, based on `97397f6`, the PR #21 merge on `main`.
-- **State:** The owner accepted the Phase 1 gate and approved opening and merging its PR on 8 December 2026. The last green implementation commit is `b47343a`. [Phase 1 before and after images](captures/console-v2-phase-1/README.md).
-- **Evidence from Phase 1:** All six type checks, 794 unit tests and the production build passed. The Console fixture regression passed 229 tests with 30 skips across Desktop, Phone and WebKit. The rendered leftovers audit and axe passed across the five-width matrix. Overview's $3,140.00 fixture total reconciled with Expenses. The 12-route capture sweep and the separate region capture passed. Overview redaction hid amounts, chart labels and geometry. Income and Expenses still show chart geometry and blurred figures in the baseline and Phase 1 captures with redaction enabled. The 8 December pickup added branch and PR verification.
-- **Next step:** Open the Phase 1 PR and verify its checks before merging. Branch Phase 2a from the updated `main` after the merge.
-- **Open questions:** None for the Phase 1 merge. The owner accepted the gate with the prior evidence. This handoff adds no read-only check of the owner's data. Fix the Spending redaction gap in Phase 2a and the Income gap in Phase 4.
-- **Owner decisions:** D1 to D12 are confirmed. The Overview keeps its hero and compares the same days last month. Allocation groups are Everyday, Savings and Investments.
-- **Fixture setup:** Set `VITE_SUPABASE_URL=http://127.0.0.1:54321`, `VITE_SUPABASE_ANON_KEY=fictional-console-ci-key` and `VITE_BUDGET_V1_ENABLED=true` for the Vite fixture server on 5320. The fixture intercepted Supabase requests on the IPv6 listener at `[::1]:5320` during this run. The real-data browser pane uses IPv4 on 5320. The owner's dev server runs on 5300. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
+- **Date.** 9 December 2026.
+- **Branch.** `codex/console-v2-spending-analytics`, open as [PR #23](https://github.com/jdomingo117/fin-app/pull/23) against `main` at `f11b358`, the Phase 1 merge.
+- **Last green commit.** `5976b06`. All six type checks, 807 unit tests and the production build passed for `524d55f`. The fixture follow-up passed browser type checking and the full Console Playwright run on port 5320 with 231 passes and 31 skips across Desktop, Phone and WebKit.
+- **State.** Phase 2a Analytics is implemented. The owner chose every account for the default spending figures (D13), confirmed the read-only real-data review, and approved the merge on 9 December.
+- **Fixture evidence.** A $330 investment-account fee produces a $3,140 month total in both hubs and appears in Spending and Ledger. Narrowing to cash and credit produces $2,810. The fixture intercepts the data API requests. Desktop, Phone and WebKit covered the filters, focus return, axe, rendered audit, redaction, Ledger hand-off and Bills notice.
+- **Review follow-up.** Desktop and Phone verified that the Spending transaction drawer hides amounts with redaction on, and that Ledger retains the search entered in Spending.
+- **Captures.** Updated at 320, 390, 768, 1024 and 1440 in `docs/design/captures/console-v2-2a/expenses/`. Redaction and horizontal overflow checks passed. The fixture now applies the date range to its report total, so the chart matches the hero's daily average at each figure's display precision.
+- **Next step.** Verify the PR checks, then merge PR #23. Record the merge in the observation log and branch Phase 2b Recurring from current `main`.
+- **Open questions.** The Home tile uses the Home preview's last-30-days range. A direct visit defaults to This month. All Phase 2b design decisions are confirmed.
+- **Fixture setup.** Start Vite on 5320 with `VITE_SUPABASE_URL=http://127.0.0.1:54321`, `VITE_SUPABASE_ANON_KEY=fictional-console-ci-key` and `VITE_BUDGET_V1_ENABLED=true`. Set `CHOKIDAR_USEPOLLING=1` or restart Vite if it serves stale modules. Playwright needed to launch its browsers outside the shell sandbox. The owner's dev server runs on 5300. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
 
 ## Fresh-session resume prompt
 

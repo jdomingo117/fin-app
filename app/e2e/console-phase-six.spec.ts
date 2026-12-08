@@ -67,7 +67,7 @@ async function settle(page: Page) {
 }
 
 async function select(page: Page, name: string) {
-  const names = ['Overview', 'Accounts', 'Income', 'Expenses', 'Budget']
+  const names = ['Overview', 'Accounts', 'Income', 'Spending', 'Budget']
   const active = sectionRow(page).locator('.console-section[data-active="true"]')
   const from = names.indexOf((await active.getAttribute('aria-label'))!)
   await active.focus()
@@ -162,9 +162,9 @@ test('Budget Home explains a plan without category limits', async ({ page }) => 
     .toHaveText('This budget tracks everyday spending as one amount, without category limits.')
 })
 
-test('Expenses Home category shares reconcile with the Expenses hub', async ({ page }) => {
+test('Spending Home category shares reconcile with the Spending hub', async ({ page }) => {
   await openConsole(page)
-  await select(page, 'Expenses')
+  await select(page, 'Spending')
   const row = home(page).getByRole('group', { name: 'Category and transaction cards' })
   const summary = row.locator('[data-expense-home-categories]')
   await expect(summary).toBeVisible()
@@ -183,12 +183,12 @@ test('Expenses Home category shares reconcile with the Expenses hub', async ({ p
   await summary.click()
   await page.waitForURL('**/expenses')
   const hub = page.locator('.console-route-layer:not([inert])')
-  // The hub's gross outflow is the shared denominator, and its category flow lists the same totals.
+  // The hub's spending total is the shared denominator, and its category rows list the same totals.
   await expect(hub.locator('.console-hero-amount')).toContainText('$3,140')
-  const flow = hub.getByRole('region', { name: 'Category flow' })
+  const flow = hub.getByRole('region', { name: 'By category' })
   for (const { cents } of shares) await expect(flow).toContainText(new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 }).format(cents / 100))
   await back(page).click()
-  await expect(tile(page, 'Expenses')).toHaveAttribute('aria-pressed', 'true')
+  await expect(tile(page, 'Spending')).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('Overview ring tracks a chosen goal and the trend stays the default', async ({ page }) => {
@@ -247,7 +247,7 @@ test('Redaction hides the new card amounts, bars and goal progress', async ({ pa
   await page.waitForURL(dashboard)
   await settle(page)
   await expect(home(page).locator('.console-orb-stat')).toHaveCount(0)
-  await select(page, 'Expenses')
+  await select(page, 'Spending')
   const shares = home(page).locator('[data-expense-home-categories]')
   await expect(shares).toContainText('Housing')
   await expect(shares).not.toContainText(/\$[\d,]+/)
@@ -300,7 +300,7 @@ test('Phase 6A captures at each gate width', async ({ page }, info) => {
     await select(page, 'Overview')
     await expect(home(page).locator('.console-orb-stat')).toHaveText('58%Emergency fund')
     await capture(page, `${width}-overview-goal`)
-    await select(page, 'Expenses')
+    await select(page, 'Spending')
     await capture(page, `${width}-expenses`)
     await select(page, 'Budget')
     if (width === widths[0][0]) await capture(page, `${width}-budget-cold`)

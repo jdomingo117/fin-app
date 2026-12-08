@@ -10,6 +10,8 @@
 .console-plot-grid line { stroke: rgb(255 255 255 / .08); }
 .console-plot-grid[data-base] line { stroke: rgb(255 255 255 / .22); }
 .console-plot-line { fill: none; stroke: var(--console-ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.console-plot-average line { stroke: rgb(255 255 255 / .6); stroke-dasharray: 5 5; }
+.console-plot-average text { fill: var(--console-ink); }
 .console-plot-marker { stroke: rgb(255 255 255 / .35); }
 .console-plot-point { fill: var(--console-ink); }
 .console-plot-ping { display: none; fill: none; stroke: rgb(255 255 255 / .7); transform-box: fill-box; transform-origin: center; }

@@ -19,7 +19,7 @@ const routes = [
   ['dashboard?hub=overview', 'Overview', 'Cumulative net worth'],
   ['accounts', 'Accounts', 'Balance history'],
   ['income', 'Income', 'Cash flow pacing'],
-  ['expenses', 'Expenses', 'Spending over time'],
+  ['expenses', 'Spending', 'Spending over time'],
   ['budget', 'Budget', 'Spending estimate unavailable'],
   ['goals', 'Goals', 'Active goals'],
   ['bills', 'Bills', 'Due in the next 14 days'],
@@ -95,7 +95,7 @@ async function matrix(page: Page, touch: boolean) {
     return { x, y, height }
   })
   const initial = await anchor()
-  const names = ['Accounts', 'Income', 'Expenses', 'Budget']
+  const names = ['Accounts', 'Income', 'Spending', 'Budget']
   for (const name of names) {
     if (touch) await tile(page, name).tap()
     else await page.keyboard.press('ArrowRight')
@@ -383,7 +383,7 @@ test('signed colours against section gradients and figure backgrounds', async ({
 
   for (const [index, section] of ['dashboard', 'accounts', 'income', 'expenses', 'budget'].entries()) {
     if (index) {
-      await tile(page, ['Overview', 'Accounts', 'Income', 'Expenses'][index - 1]).press('ArrowRight')
+      await tile(page, ['Overview', 'Accounts', 'Income', 'Spending'][index - 1]).press('ArrowRight')
       await expect(scene).toHaveAttribute('data-section', section)
       await scene.evaluate(node => {
         const fades = node.getAnimations({ subtree: true }).filter((animation): animation is CSSTransition =>

@@ -70,7 +70,7 @@ export default function BillsHub() {
             <ConsoleModule title="Recurring" order={2}>
               <p className="console-plan-note">The next 30 days, six months of recurring spend and charges Halcyon isn’t sure about yet are in Spending.</p>
               <button type="button" className="console-plan-action" onClick={() => go('expenses', { state: noticeState('recurring') })}>
-                Open Recurring
+                Open recurring charges
               </button>
             </ConsoleModule>
           </div>

@@ -95,7 +95,7 @@ export default function ConsoleSpendingHub({ entry, onBack, tabs, recurring, foc
     {changed && <ConsoleButton variant="link" onClick={reset}>Reset filters</ConsoleButton>}
   </div>
 
-  if (recurring) return <ConsoleHub id="expenses" title="Spending" onBack={onBack} tabs={tabs} filters={filters} redacted={redacted}
+  if (recurring) return <ConsoleHub id="expenses" title="Spending" compactLabel="Recurring per month" onBack={onBack} tabs={tabs} filters={filters} redacted={redacted}
     period={`Paid ${dateRangeLabel(range.from, range.to, true)} · expected from ${dayLabel(recurringToday)}`}
     figure={recurringFigures ? { label: 'Recurring per month', cents: recurringFigures.monthly }
       : { label: 'Recurring per month', placeholder: recurrence.error ? 'Unavailable' : 'Loading…' }}

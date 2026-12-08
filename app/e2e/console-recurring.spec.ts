@@ -104,7 +104,7 @@ test('Recurring hides every amount, dot size and bar when balances are redacted'
   const sizes = await region(page, 'Next 30 days').locator('.console-recurring-track > i')
     .evaluateAll(dots => [...new Set(dots.map(dot => dot.getBoundingClientRect().width))])
   expect(sizes).toEqual([18])
-  await expect(hub(page).getByRole('note')).toContainText('Streamly went up a charge')
+  await expect(hub(page).getByRole('note')).toContainText('Streamly’s price went up')
   await expect(region(page, 'Recurring charges').getByRole('button', { name: 'Manage Streamly' })).toContainText('Price changed')
 })
 
@@ -117,4 +117,11 @@ test('Recurring passes the rendered audit and axe in both hero states', async ({
   await surface.evaluate(node => node.scrollTo(0, 900))
   await expect(surface).toHaveAttribute('data-hero-state', 'compact')
   await auditConsoleChrome(surface, `Recurring ${await surface.getAttribute('data-hero-state')}`)
+})
+
+test('Bills and Recurring report the same monthly commitment', async ({ page }) => {
+  await openRecurring(page)
+  await expect(hub(page).locator('.console-expanded-hero .console-hero-amount .sr-only')).toHaveText('$2,089.16')
+  await page.evaluate(() => { history.pushState(null, '', '/bills'); dispatchEvent(new PopStateEvent('popstate')) })
+  await expect(hub(page).locator('.console-figures')).toContainText('Monthly commitment$2,089.16')
 })

@@ -56,7 +56,8 @@ export function ConsoleRecurring({ scope, charges, months, today, redacted, onMa
     {notice && <div className="console-recurring-notice" role="note" data-console-record-label>
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d={notice.change > 0 ? 'M3 17l6-6 4 4 8-8M15 7h6v6' : 'M3 7l6 6 4-4 8 8M15 17h6v-6'} /></svg>
       <p>
-        <strong>{notice.series.label} went {notice.change > 0 ? 'up' : 'down'}{redacted ? '' : ` ${money(Math.abs(notice.change))}`} a charge</strong>
+        <strong>{redacted ? `${notice.series.label}’s price went ${notice.change > 0 ? 'up' : 'down'}`
+          : `${notice.series.label} went ${notice.change > 0 ? 'up' : 'down'} ${money(Math.abs(notice.change))} a charge`}</strong>
         <span>{redacted ? `Since ${dayLabel(notice.since)}` : `${money(notice.from)} to ${money(notice.to)} since ${dayLabel(notice.since)}, about ${consoleMoney(Math.abs(notice.yearly), false, true)} ${notice.change > 0 ? 'more' : 'less'} a year`} · {notice.series.fundingAccount}</span>
       </p>
       <ConsoleButton onClick={() => onManage(notice.series)}>Review {notice.series.label}</ConsoleButton>

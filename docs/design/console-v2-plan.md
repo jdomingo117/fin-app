@@ -1,6 +1,6 @@
 # Console v2 · prototype design across the remaining pages
 
-Proposed and confirmed 7 December 2026. **Status: confirmed. The owner accepted every recommendation in [Decisions](#decisions-for-the-owner) on 7 December 2026.**
+Proposed and confirmed 7 December 2026. **Status: confirmed. See [Decisions](#decisions-for-the-owner) for the account scope agreed on 9 December.**
 
 ## Goal
 
@@ -86,7 +86,7 @@ The prototype's Spending page maps onto today's Expenses hub, which already has 
 **2A · Analytics**
 
 - Hero: spent in the range, with strip figures for change against the comparison period, daily average, transaction count (from `Facet.expense_count`) and largest purchase (one PostgREST query, no migration).
-- Filters in Console controls: a date menu with This month, Last month, 30, 90 and 180 days and a checked custom range; an accounts menu limited to cash and credit accounts, showing each account's amount; a removable category chip; Reset.
+- Filters in Console controls: a date menu with This month, Last month, 30, 90 and 180 days and a checked custom range; an accounts menu that defaults to all accounts and can narrow to selected cash and credit accounts, showing each listed account's amount (D13); a removable category chip; Reset.
 - Comparison: "This month" compares with the same days last month through a second `cashFlow()` read, as Overview does. Other ranges compare with the previous equal span, and the label says so.
 - Spending over time: `ConsoleBarChart` by day, or by week past 35 days, with a dashed average line, scrub readout and values table. One series, not stacked by account (D3).
 - By category: chip rows with this period's bar, a tick for the comparison period and a signed change. Clicking a category focuses the page on it. This replaces `ExpenseChangesCard` and the React Flow `ExpenseFlowCard` in Console (D4).
@@ -158,7 +158,7 @@ These keep the compact `WorkflowHub` header (D10): they are tools, not dashboard
 
 ## Decisions for the owner
 
-The owner confirmed every recommendation below on 7 December 2026. Each answer is now the decision.
+The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
 
 | # | Decision | Answer |
 | --- | --- | --- |
@@ -174,6 +174,7 @@ The owner confirmed every recommendation below on 7 December 2026. Each answer i
 | D10 | Budget, Ledger, Ingestion, Transfers and Settings keep the compact workflow header | Yes. Budget is the exception and gets the hero (6B). |
 | D11 | Budget daily allowance = remaining divided by days left in the period | Yes, labelled "per day for the rest of the period". |
 | D12 | Phase order 1 → 2 → 3 → 4 → 5 → 6 → 7, one PR per phase (two for Spending, four for workflow pages) | Yes. |
+| D13 | Default account scope for Overview and Spending | Both include every account. |
 
 ## Risks
 
@@ -187,16 +188,13 @@ The owner confirmed every recommendation below on 7 December 2026. Each answer i
 
 - **Date.** 9 December 2026.
 - **Branch.** `codex/console-v2-spending-analytics`. Local and remote `main` both point to `f11b358`, the Phase 1 merge. GitHub shows PR #21 merged, and `main` contains `app/src/lib/overview.ts`. Phase 2a is local with no PR.
-- **Last green commit.** `090a215` passed all six type checks, 807 unit tests and the production build. The Phase 2a implementation ends at `846965c`.
-- **State.** Phase 2a Analytics is implemented. Reconciliation across account types, the read-only real-data review (gate item 7) and the owner-approved merge are pending. Phase 2b Recurring starts from `main` after that merge.
-- **Fixture recheck on 9 December.** All 22 selected checks passed on port 5320 across Desktop, Phone and WebKit. The run covered Spending filters, focus return, axe and the rendered audit, redaction, Ledger hand-off, the Bills notice and both prior failures. The Playwright browsers needed to launch outside the shell sandbox. The fixture intercepted database requests.
-- **Full fixture suite on 8 December.** Desktop, Phone and WebKit had 229 passes, 31 skips and two failures. Ambient pause and Quiet alerts both passed when retried individually. CI awaits a PR.
-- **Captures.** The committed Spending captures are in `docs/design/captures/console-v2-2a/expenses/`. The recheck passed at all five widths, including redaction and horizontal overflow. In the This month capture, the fixture's fixed report total includes a 31 October expense that the chart drops. This accounts for the different daily averages in the hero and chart.
-- **Reconciliation.** Overview's spending reads include every account. Spending limits its reads to Liquid, Savings and Credit Card accounts. The fixture's expenses all come from one Liquid account, so the passing This month comparison does not cover expenses outside Spending's scope.
-- **Next step.** Agree on the account scope for the two figures and verify the comparison with an expense outside the cash and credit accounts. Review the Phase 2a captures and complete the real-data check with the owner signed in. Keep the branch local until the owner requests a push or PR. Branch Phase 2b from current `main` once Phase 2a merges with owner approval.
-- **Open questions.** Should Overview's spending figure use the same cash and credit accounts as Spending, or should both defaults include every account? May Phase 2a be pushed and opened as a draft PR once its gate is complete? All Phase 2b design decisions are confirmed. The separate Home tile question remains open. It currently keeps the Home preview's last-30-days range. A direct Spending visit defaults to This month.
-- **Owner decisions:** D1 to D12 are confirmed. The Overview keeps its hero and compares the same days last month. Allocation groups are Everyday, Savings and Investments.
-- **Fixture setup:** Set `VITE_SUPABASE_URL=http://127.0.0.1:54321`, `VITE_SUPABASE_ANON_KEY=fictional-console-ci-key` and `VITE_BUDGET_V1_ENABLED=true` for the Vite fixture server. The owner's dev server runs on 5300. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
+- **Last green commit.** `5976b06`. All six type checks, 807 unit tests and the production build passed for `524d55f`. The fixture follow-up passed browser type checking and the full Console Playwright run on port 5320 with 231 passes and 31 skips across Desktop, Phone and WebKit.
+- **State.** Phase 2a Analytics is implemented. The owner chose every account for the default spending figures in Overview and Spending (D13). The read-only real-data review (gate item 7) and owner-approved merge are pending.
+- **Fixture evidence.** A $330 investment-account fee produces a $3,140 month total in both hubs and appears in Spending and Ledger. Narrowing to cash and credit produces $2,810. The fixture intercepts the data API requests. Desktop, Phone and WebKit covered the filters, focus return, axe, rendered audit, redaction, Ledger hand-off and Bills notice.
+- **Captures.** Updated at 320, 390, 768, 1024 and 1440 in `docs/design/captures/console-v2-2a/expenses/`. Redaction and horizontal overflow checks passed. The fixture now applies the date range to its report total, so the chart matches the hero's daily average at each figure's display precision.
+- **Next step.** Review the Phase 2a captures and complete the read-only check with the owner signed in. Keep the branch local until the owner requests a push or PR. Branch Phase 2b Recurring from current `main` once Phase 2a merges with owner approval.
+- **Open questions.** May Phase 2a be pushed and opened as a draft PR? The Home tile still uses the Home preview's last-30-days range. A direct visit defaults to This month. All Phase 2b design decisions are confirmed.
+- **Fixture setup.** Start Vite on 5320 with `VITE_SUPABASE_URL=http://127.0.0.1:54321`, `VITE_SUPABASE_ANON_KEY=fictional-console-ci-key` and `VITE_BUDGET_V1_ENABLED=true`. Set `CHOKIDAR_USEPOLLING=1` or restart Vite if it serves stale modules. Playwright needed to launch its browsers outside the shell sandbox. The owner's dev server runs on 5300. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
 
 ## Fresh-session resume prompt
 

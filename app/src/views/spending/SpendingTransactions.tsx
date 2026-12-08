@@ -23,12 +23,12 @@ export function SpendingTransactions({ filter: base, redacted }: { filter: Expen
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<string | null>(null)
   const filter = { ...base, query: useDebouncedValue(query, 180) }
-  const page = useKeysetPage(filter, (tenant, cursor: LineCursor | null) => expensePage(tenant, filter, cursor), filter.accounts.length > 0)
+  const page = useKeysetPage(filter, (tenant, cursor: LineCursor | null) => expensePage(tenant, filter, cursor))
   const editor = useReport(['spending editor', editing], tenant => hydrateParents(tenant, [editing!]), !!editing)
   const rows = page.data?.rows ?? []
   const matching = page.data?.matching ?? 0
   const openLedger = () => go('ledger', { state: {
-    source: 'spending', category: base.categories[0], accountIds: base.accounts, from: base.from, to: base.to,
+    source: 'spending', category: base.categories[0], accountIds: base.accounts ?? [], from: base.from, to: base.to,
   } })
   return <ConsoleModule title="Transactions" order={4}
     tools={<ConsoleButton variant="link" onClick={openLedger}>View these in the ledger →</ConsoleButton>}>

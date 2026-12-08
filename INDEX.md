@@ -634,9 +634,10 @@ implemented but the remaining M6 verification gates are still open.
   comparison. The viewport's `DashboardReports.tsx` cache supplies the other reads.
   Console `/expenses` is the Spending hub (`src/views/spending/ConsoleSpendingHub.tsx`; Classic
   keeps `Expenses.tsx`'s analytics). It reads `cash_flow_report` twice (the range by day, and its
-  comparison window), `largestExpense` and `expensePage` from `lib/reports.ts`, over cash and
-  credit accounts only. `lib/spending.ts` owns the presets, the comparison window (this month
-  against the same days last month, other ranges against the previous equal span), day or week
+  comparison window), `largestExpense` and `expensePage` from `lib/reports.ts`. It defaults to all
+  accounts like Overview. The account menu can narrow to cash and credit accounts.
+  `lib/spending.ts` owns the presets, the comparison window (this month against the same days
+  last month, other ranges against the previous equal span), day or week
   buckets, weekday averages and the hero summary. `SpendingFilters.tsx` holds the date and
   account menus, `SpendingModules.tsx` the chart, category and weekday modules, and
   `SpendingTransactions.tsx` the list, drawer and Ledger hand-off (`source: 'spending'` scopes

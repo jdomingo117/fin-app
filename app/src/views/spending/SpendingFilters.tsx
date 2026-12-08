@@ -47,32 +47,42 @@ export function SpendingDateMenu({ range, today, earliest, check, onChange }: {
   </>
 }
 
-/** Accounts to include, each with what it spent in the range. At least one stays selected. */
 export function SpendingAccountsMenu({ accounts, excluded, range, redacted, onChange }: {
-  accounts: readonly Account[]; excluded: string[]; range: SpendingRange; redacted: boolean
-  onChange: (excluded: string[]) => void
+  accounts: readonly Account[]; excluded: string[] | null; range: SpendingRange; redacted: boolean
+  onChange: (excluded: string[] | null) => void
 }) {
   const ids = accounts.map(account => account.id)
   const spent = useReport(['spending by account', range.from, range.to, ids], tenant => Promise.all(ids.map(id =>
     cashFlow(tenant, { p_from: range.from, p_to: range.to, p_account_ids: [id], p_bucket: 'month' })
-      .then(flow => [id, flow.periods.current.gross_cents] as const))).then(pairs => new Map(pairs)), !redacted)
-  const included = ids.filter(id => !excluded.includes(id))
-  return <fieldset className="console-menu-accounts">
-    <legend>Include spending from</legend>
-    {accounts.map(account => {
-      const on = !excluded.includes(account.id)
-      const last = on && included.length === 1
-      const cents = spent.data?.get(account.id)
-      return <label key={account.id} className="console-menu-option" data-disabled={last || undefined}>
-        <input type="checkbox" className="console-control" data-control-variant="console" checked={on} disabled={last}
-          onChange={() => onChange(on ? [...excluded, account.id] : excluded.filter(id => id !== account.id))} />
-        <IconChip look={accountLook(account.type)} />
-        <span><span>{account.name}</span><small>{last ? 'At least one account stays selected' : account.type}</small></span>
-        <span className="tabular-nums">{redacted ? 'Hidden' : cents === undefined ? '' : consoleMoney(cents, false, true)}</span>
-      </label>
-    })}
-    {excluded.length > 0 && <ConsoleButton variant="link" onClick={() => onChange([])}>Select all</ConsoleButton>}
-  </fieldset>
+      .then(flow => [id, flow.periods.current.gross_cents] as const))).then(pairs => new Map(pairs)), excluded !== null && !redacted)
+  const included = ids.filter(id => !excluded?.includes(id))
+  return <>
+    <ul className="console-menu-options" aria-label="Account scope">
+      <li><ConsoleButton variant="plain" className="console-menu-option" aria-current={excluded === null} onClick={() => onChange(null)}>
+        <span>All accounts</span><Tick on={excluded === null} />
+      </ConsoleButton></li>
+      <li><ConsoleButton variant="plain" className="console-menu-option" aria-current={excluded !== null}
+        onClick={() => { if (excluded === null) onChange([]) }}>
+        <span>Cash and credit accounts</span><Tick on={excluded !== null} />
+      </ConsoleButton></li>
+    </ul>
+    {excluded !== null && <fieldset className="console-menu-accounts">
+      <legend>Include spending from</legend>
+      {accounts.map(account => {
+        const on = !excluded.includes(account.id)
+        const last = on && included.length === 1
+        const cents = spent.data?.get(account.id)
+        return <label key={account.id} className="console-menu-option" data-disabled={last || undefined}>
+          <input type="checkbox" className="console-control" data-control-variant="console" checked={on} disabled={last}
+            onChange={() => onChange(on ? [...excluded, account.id] : excluded.filter(id => id !== account.id))} />
+          <IconChip look={accountLook(account.type)} />
+          <span><span>{account.name}</span><small>{last ? 'At least one account stays selected' : account.type}</small></span>
+          <span className="tabular-nums">{redacted ? 'Hidden' : cents === undefined ? '' : consoleMoney(cents, false, true)}</span>
+        </label>
+      })}
+      {excluded.length > 0 && <ConsoleButton variant="link" onClick={() => onChange([])}>Select all cash and credit accounts</ConsoleButton>}
+    </fieldset>}
+  </>
 }
 
 function Tick({ on }: { on: boolean }) {

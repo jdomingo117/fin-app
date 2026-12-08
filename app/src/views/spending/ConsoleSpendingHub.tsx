@@ -19,8 +19,7 @@ import { SpendingByCategory, SpendingByWeekday, SpendingOverTime } from './Spend
 import { SpendingTransactions } from './SpendingTransactions'
 import './console-spending.css'
 
-/** Cash and credit accounts are the ones people spend from. */
-const spendingTypes: readonly Account['type'][] = ['Liquid', 'Savings', 'Credit Card']
+const selectableTypes: readonly Account['type'][] = ['Liquid', 'Savings', 'Credit Card']
 
 export type SpendingFocus = { source?: string; category?: string; from?: string; to?: string } | null
 
@@ -31,9 +30,9 @@ export default function ConsoleSpendingHub({ entry, onBack, tabs, recurring, foc
   const today = iso(new Date())
   const redacted = useRedactBalances()
   const { accounts } = useData()
-  const spendable = useMemo(() => accounts.filter(account => spendingTypes.includes(account.type)), [accounts])
+  const selectable = useMemo(() => accounts.filter(account => selectableTypes.includes(account.type)), [accounts])
   const [range, setRange] = useState<SpendingRange>(() => presetRange('month', today))
-  const [excluded, setExcluded] = useState<string[]>([])
+  const [excluded, setExcluded] = useState<string[] | null>(null)
   const [focus, setFocus] = useState<string | null>(null)
 
   // An Overview link opens one investigation. Apply it once per navigation entry.
@@ -44,23 +43,24 @@ export default function ConsoleSpendingHub({ entry, onBack, tabs, recurring, foc
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigationKey])
 
-  const selected = spendable.filter(account => !excluded.includes(account.id)).map(account => account.id)
+  const included = excluded === null ? [] : selectable.filter(account => !excluded.includes(account.id))
+  const selected = included.length ? included.map(account => account.id) : null
   const comparison = comparisonWindow(range)
   const categories = focus ? [focus] : []
-  const ready = selected.length > 0
+  const ready = accounts.length > 0
   const current = useReport(['spending', range.from, range.to, selected, categories], tenant => cashFlow(tenant, {
-    p_from: range.from, p_to: range.to, p_account_ids: selected, p_bucket: 'day', p_categories: categories,
+    p_from: range.from, p_to: range.to, p_account_ids: selected ?? undefined, p_bucket: 'day', p_categories: categories,
   }), ready)
   const compared = useReport(['spending comparison', comparison.from, comparison.to, selected, categories], tenant => cashFlow(tenant, {
-    p_from: comparison.from, p_to: comparison.to, p_account_ids: selected, p_bucket: 'month', p_categories: categories,
+    p_from: comparison.from, p_to: comparison.to, p_account_ids: selected ?? undefined, p_bucket: 'month', p_categories: categories,
   }), ready)
   const filter: ExpenseFilter = { accounts: selected, from: range.from, to: range.to, categories, subcats: [], query: '', lo: null, hi: null }
   const largest = useReport(['spending largest', filter], tenant => largestExpense(tenant, filter), ready)
   const summary = current.data && compared.data ? spendingSummary(current.data, compared.data, range, focus) : null
   const days = current.data?.buckets ?? []
 
-  const changed = range.preset !== 'month' || excluded.length > 0 || focus !== null
-  const reset = () => { setRange(presetRange('month', today)); setExcluded([]); setFocus(null) }
+  const changed = range.preset !== 'month' || selected !== null || focus !== null
+  const reset = () => { setRange(presetRange('month', today)); setExcluded(null); setFocus(null) }
   const against = comparison.basis === 'same-days-last-month' ? 'the same days last month' : `the previous ${summary?.days ?? ''} days`
   const change = summary?.changePct
   const presetName = spendingPresets.find(preset => preset.id === range.preset)?.label ?? 'Custom range'
@@ -70,10 +70,12 @@ export default function ConsoleSpendingHub({ entry, onBack, tabs, recurring, foc
       {close => <SpendingDateMenu range={range} today={today} earliest={MIN_DATE} check={customRangeError}
         onChange={next => { setRange(next); close() }} />}
     </ConsoleMenu>
-    <ConsoleMenu label="Accounts" panelLabel="Accounts"
-      value={selected.length === spendable.length ? 'All spending accounts' : spendable.filter(account => selected.includes(account.id)).map(account => account.name).join(', ')}>
-      {() => <SpendingAccountsMenu accounts={spendable} excluded={excluded} range={range} redacted={redacted} onChange={setExcluded} />}
-    </ConsoleMenu>
+    {selectable.length > 0 && <ConsoleMenu label="Accounts" panelLabel="Accounts"
+      value={selected === null ? 'All accounts' : included.length === selectable.length ? 'Cash and credit accounts'
+        : included.map(account => account.name).join(', ')}>
+      {() => <SpendingAccountsMenu accounts={selectable} excluded={selected === null ? null : excluded}
+        range={range} redacted={redacted} onChange={setExcluded} />}
+    </ConsoleMenu>}
     {focus && <ConsoleButton className="console-spending-chip" aria-label={`Clear category filter: ${categoryDisplayName(focus)}`}
       onClick={() => setFocus(null)}>
       Category: {categoryDisplayName(focus)} <span aria-hidden="true">×</span>
@@ -94,7 +96,7 @@ export default function ConsoleSpendingHub({ entry, onBack, tabs, recurring, foc
         placeholder: largest.pending ? 'Loading' : largest.error ? 'Unavailable' : 'None in this range' },
     ] : []}
     art={days.length ? { label: 'Cumulative spending', values: cumulativeValues(days.map(day => day.gross_cents)) } : entry?.art}>
-    {recurring ?? (!spendable.length ? <ConsoleEmpty as="p">Add a cash or credit account to see your spending.</ConsoleEmpty> : <>
+    {recurring ?? (!ready ? <ConsoleEmpty as="p">Add an account to see your spending.</ConsoleEmpty> : <>
       <ReportStatus report={current} label="Spending" />
       <ReportStatus report={compared} label="Comparison spending" />
       <div className="console-spending">

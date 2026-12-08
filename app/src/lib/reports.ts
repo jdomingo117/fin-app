@@ -96,14 +96,15 @@ export async function accountFlow(tenant:string,account:string,range:{from:strin
 
 export interface LineCursor { date: string; parent_id: string; position: number }
 export interface ExpenseFilter {
-  accounts: string[]; from: string; to: string; categories: string[]; subcats: string[]
+  accounts: string[] | null; from: string; to: string; categories: string[]; subcats: string[]
   query: string; lo: number | null; hi: number | null
 }
 function expenseLines(tenant: string, filter: ExpenseFilter) {
   let q = supabase.from('reporting_transaction_lines').select('*', { count: 'exact' }).eq('tenant_id',tenant)
-    .in('account_id',filter.accounts).gte('date',filter.from).lte('date',filter.to)
+    .gte('date',filter.from).lte('date',filter.to)
     .eq('pending',false).eq('is_transfer',false).lt('amount',0)
     .or('kind.eq.expense,and(kind.eq.transfer,kind_source.eq.derived,transfer_state.eq.rejected)')
+  if (filter.accounts !== null) q = q.in('account_id',filter.accounts)
   if (filter.categories.length) q = q.in('category',filter.categories)
   if (filter.subcats.length) q = q.in('subcategory',filter.subcats)
   if (filter.lo !== null) q = q.lte('amount',-filter.lo)

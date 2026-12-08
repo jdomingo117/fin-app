@@ -101,8 +101,6 @@ test('Spending filters by range, account and category, and each menu returns foc
   await expect(dates).toBeVisible()
   await expect(hub.locator('.console-figures')).toContainText('Against the previous 30 days')
   await expect.poll(() => reads.some(read => read.p_from === '2026-09-24' && read.p_to === '2026-10-23')).toBe(true)
-  // Only cash and credit accounts count.
-  expect(reads.find(read => read.p_from === '2026-10-24')?.p_account_ids).toHaveLength(2)
 
   await dates.click()
   const panel = page.getByRole('dialog', { name: 'Date range' })
@@ -123,13 +121,23 @@ test('Spending filters by range, account and category, and each menu returns foc
   await page.keyboard.press('Escape')
 
   const accounts = hub.getByRole('button', { name: /^Accounts/ })
+  await expect(accounts).toContainText('All accounts')
+  const total = hub.locator('.console-expanded-hero .console-hero-amount .sr-only')
+  await expect(total).toHaveText('$3,140.00')
+  const transactions = hub.getByRole('list', { name: 'Spending transactions' })
+  await expect(transactions.getByRole('button', { name: /Platform fee/ })).toBeVisible()
   await accounts.click()
   const choices = page.getByRole('dialog', { name: 'Accounts' })
+  await expect(choices.getByRole('button', { name: 'All accounts', exact: true })).toBeFocused()
+  await choices.getByRole('button', { name: 'Cash and credit accounts', exact: true }).click()
   await choices.getByRole('checkbox', { name: /High-interest savings/ }).uncheck()
   await expect(choices.getByRole('checkbox', { name: /Everyday/ })).toBeDisabled()
   await expect(choices.getByRole('checkbox', { name: /Investments/ })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(accounts).toContainText('Everyday')
+  await expect(accounts).toBeFocused()
+  await expect(total).toHaveText('$2,810.00')
+  await expect(transactions.getByRole('button', { name: /Platform fee/ })).toHaveCount(0)
 
   const housing = hub.getByRole('list', { name: 'Spending by category' }).getByRole('button', { name: /^Housing/ })
   await housing.click()
@@ -142,6 +150,8 @@ test('Spending filters by range, account and category, and each menu returns foc
   await expect(hub.getByRole('button', { name: /^This month/ })).toBeVisible()
   await expect(hub.getByRole('button', { name: 'Reset filters' })).toHaveCount(0)
   await expect(hub.locator('.console-figures')).toContainText('Against the same days last month')
+  await expect(total).toHaveText('$3,140.00')
+  await expect(transactions.getByRole('button', { name: /Platform fee/ })).toBeVisible()
 
   await page.getByRole('tab', { name: 'Recurring hub' }).click()
   await expect(page.getByText('Recurring commitments', { exact: true })).toBeVisible()
@@ -173,10 +183,12 @@ test('Spending reconciles with the Overview and opens its transactions in the dr
   await expect(hub.locator('.console-hero-amount .sr-only')).toHaveText('$3,140.00')
   await expect(hub.getByRole('button', { name: /^This month/ })).toBeVisible()
   const figures = hub.locator('.console-figures')
+  await expect(figures).toContainText('Daily average$142.73')
   await expect(figures).toContainText('Transactions6')
   await expect(figures).toContainText('Largest purchase$885.00')
 
   const chart = hub.getByRole('region', { name: 'Spending over time' })
+  await expect(chart.getByText('Average $143', { exact: true })).toBeVisible()
   await chart.getByText('View chart values').click()
   await expect(chart.locator('.console-chart-values tbody tr')).toHaveCount(22)
   await expect(hub.getByRole('region', { name: 'By day of week' })).toContainText('are your biggest spending day')
@@ -194,7 +206,8 @@ test('Spending reconciles with the Overview and opens its transactions in the dr
 
   await hub.getByRole('button', { name: 'View these in the ledger →' }).click()
   await expect(page).toHaveURL(/\/ledger$/)
-  await expect(page.locator('p').filter({ hasText: /^Spending · 1 Nov – 22 Nov · 2 accounts$/ })).toBeVisible()
+  await expect(page.locator('p').filter({ hasText: /^Spending · 1 Nov – 22 Nov · 3 accounts$/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Platform fee/ })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Filter ledger by transaction kind' })).toHaveValue('expense')
 })
 

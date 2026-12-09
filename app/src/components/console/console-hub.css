@@ -245,12 +245,12 @@ html[data-theme="console"] :is(.console-designed-scroll, [data-console-date-pick
 .console-workflow-hub .budget-view-switch .budget-tab { padding-inline: 13px; }
 .console-workflow-hub .budget-view-switch .budget-tab[aria-pressed="true"] { font-weight: 600; }
 html[data-theme="console"] :is(.console-workflow-hub, [aria-modal="true"]) :is(.uppercase, .micro, .field-label, .budget-eyebrow) { text-transform: none; letter-spacing: normal; }
-html[data-theme="console"] :is(.console-workflow-hub, .console-ledger-detail) [data-shared-button] {
+html[data-theme="console"] :is(.console-workflow-hub, .console-ledger-detail, .console-dialog) [data-shared-button] {
   border-radius: var(--console-button-radius);
   min-block-size: var(--console-control-size);
   font-size: 13px;
 }
-html[data-theme="console"] :is(.console-workflow-hub, .console-ledger-detail) [data-shared-button="primary"] {
+html[data-theme="console"] :is(.console-workflow-hub, .console-ledger-detail, .console-dialog) [data-shared-button="primary"] {
   background: var(--console-ink);
   color: var(--console-base);
 }

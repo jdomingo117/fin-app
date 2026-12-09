@@ -11,11 +11,16 @@ export function ConsoleSwitch(props: ComponentProps<typeof Switch>) {
   return <Switch {...props} consoleStyle />
 }
 
-type ConsoleButtonProps = ComponentPropsWithoutRef<'button'> & { variant?: 'button' | 'link' | 'plain' }
+type ConsoleButtonVariant = 'button' | 'link' | 'plain'
+type ConsoleButtonProps = ComponentPropsWithoutRef<'button'> & { variant?: ConsoleButtonVariant }
+
+/** The class list of a ConsoleButton, for a button that also renders in Classic. */
+export function consoleButtonClass(variant: ConsoleButtonVariant = 'button', className?: string) {
+  return ['console-control', 'console-' + variant, className].filter(Boolean).join(' ')
+}
 
 export function ConsoleButton({ variant = 'button', type = 'button', className, ...props }: ConsoleButtonProps) {
-  return <button {...props} type={type} data-control-variant="console"
-    className={['console-control', 'console-' + variant, className].filter(Boolean).join(' ')} />
+  return <button {...props} type={type} data-control-variant="console" className={consoleButtonClass(variant, className)} />
 }
 
 export function ConsoleLink({ className, ...props }: ComponentPropsWithoutRef<'a'>) {

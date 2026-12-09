@@ -1,4 +1,6 @@
-import { expect, test } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { auditConsoleChrome } from './fixtures/console-leftovers'
 import { chooseAccount, dashboard, signInForConsole } from './fixtures/console-review'
 import { accountsReply } from './fixtures/console-accounts'
 import { recurringReply } from './fixtures/console-recurring'
@@ -304,3 +306,59 @@ test('an investment account hides every amount, unit, price and chart line with 
   for (const leak of ['$', '7684.2', '79.6', '12.5612', '12.55']) await expect(modules).not.toContainText(leak)
   await expect(modules.locator('svg path, .console-chart-values')).toHaveCount(0)
 })
+
+test('each account dialog is a Console sheet that passes the leftover audit and axe', async ({ page }) => {
+  await signInForConsole(page, true, undefined, (resource, request, body) => {
+    if (resource === 'sync_runs' && !new URL(request.url()).searchParams.has('status')) return { json: [{ id: 'fixture-run',
+      kind: 'incremental', status: 'succeeded', trigger: 'manual', started_at: '2026-11-22T07:54:00Z', finished_at: '2026-11-22T07:55:00Z',
+      rows_inserted: 4, rows_updated: 1, error_code: null }] }
+    if (resource === 'account_connections') return { json: (body as object[]).map(row => ({ ...row, backfill_done: true,
+      balance_as_of: '2026-11-22T07:54:00Z', cutover_date: '2026-01-01' })) }
+    if (resource === 'connect-provider') return { json: { connection_id: 'fixture-new-up', accounts: [{ provider_account_id: 'fixture-up-saver',
+      display_name: 'Rainy day', account_type: 'SAVER', ownership_type: 'INDIVIDUAL', balance_cents: 123400, currency_code: 'AUD',
+      created_at: '2025-03-01T00:00:00Z' }] } }
+    return accountsReply(resource, request, body)
+  }, 'fresh')
+  await page.goto(new URL('/accounts', dashboard).href)
+  const actions = page.getByRole('group', { name: 'Account actions' })
+  async function check(name: string) {
+    const dialog = page.getByRole('dialog', { name })
+    await expect(dialog).toHaveAttribute('data-console-surface', 'sheet')
+    await page.keyboard.press('Tab')
+    await auditConsoleChrome(dialog, name)
+    await checkDialogAxe(page)
+    return dialog
+  }
+
+  await actions.getByRole('button', { name: 'Add account', exact: true }).click()
+  const add = page.getByRole('dialog', { name: 'Add account' })
+  await add.getByLabel('Account type').selectOption('Credit Card')
+  await expect(add.getByLabel('Credit limit')).toBeVisible()
+  await check('Add account')
+  await page.keyboard.press('Escape')
+
+  await actions.getByRole('button', { name: 'Edit account', exact: true }).click()
+  const edit = page.getByRole('dialog', { name: 'Edit account' })
+  await edit.getByRole('button', { name: 'Extend history' }).click()
+  await edit.getByRole('button', { name: 'Show sync history' }).click()
+  await expect(edit).toContainText('Currently pulling from 1 Jan 2026')
+  await check('Edit account')
+  await page.keyboard.press('Escape')
+
+  await actions.getByRole('button', { name: 'Connect bank', exact: true }).click()
+  const connect = await check('Connect bank')
+  await connect.getByLabel('Personal access token').fill('up:yeah:fixture')
+  await connect.getByRole('button', { name: 'Connect', exact: true }).click()
+  await expect(connect.getByRole('heading', { name: 'Link your accounts' })).toBeVisible()
+  await expect(connect).toContainText('$1,234.00')
+  await check('Connect bank')
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await expect(connect).toContainText('Balance hidden')
+  await expect(connect).not.toContainText('$')
+})
+
+async function checkDialogAxe(page: Page) {
+  const results = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  await test.info().attach('axe', { body: JSON.stringify(results.violations), contentType: 'application/json' })
+  expect.soft(results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))).toEqual([])
+}

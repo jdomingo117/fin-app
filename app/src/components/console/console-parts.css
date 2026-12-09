@@ -161,6 +161,15 @@ button.console-row:is(:hover, [aria-pressed="true"]) { background: rgb(255 255 2
 }
 @keyframes console-meter-grow { from { transform: scaleX(0); } }
 
+/* Dialogs on the sheet surface: Console type, with shared controls styled by their own rules. */
+.console-dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .45); }
+/* Classic field classes animate box-shadow; the Console ring shows at once, as on every other control. */
+.console-dialog :is(input, select, textarea) { transition: none; }
+.console-dialog h2 { font: 300 clamp(24px, 4vw, 28px)/1.2 var(--font-display); letter-spacing: -.01em; }
+.console-dialog .console-button { font-size: 13px; }
+.console-dialog h3 { font: var(--console-module-title); letter-spacing: -.012em; }
+.console-dialog-group { padding: 14px; border: 1px solid var(--console-line); border-radius: var(--console-button-radius); }
+
 /* List search and pager */
 .console-list-search { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block-end: 8px; }
 .console-list-search input {

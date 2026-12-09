@@ -9,6 +9,9 @@ import { runCategorizePending } from '../lib/categorizePending'
 import { runDetectRecurrenceHints } from '../lib/detectRecurrenceHints'
 import { Account } from '../data'
 import { OperationStatusPanel } from './OperationStatus'
+import { ConsoleSwitch, consoleButtonClass } from './console/ConsoleControls'
+import './console/glass-surface.css'
+import { fullDayLabel } from '../lib/period'
 
 type Props = {
   account: Account
@@ -337,6 +340,7 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
             role={consoleStyle ? 'dialog' : undefined}
             aria-modal={consoleStyle ? true : undefined}
             aria-label={consoleStyle ? 'Edit account' : undefined}
+            data-console-surface={consoleStyle ? 'sheet' : undefined}
             tabIndex={consoleStyle ? -1 : undefined}
             onKeyDown={consoleStyle ? event => {
               if (event.key === 'Escape' && !event.defaultPrevented) {
@@ -348,10 +352,10 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className={`relative w-full max-w-md ${consoleStyle ? 'max-h-[85dvh] overflow-y-auto' : 'overflow-hidden'} rounded-2xl bg-surface shadow-2xl ring-1 ring-black/5`}
+            className={`relative w-full max-w-md ${consoleStyle ? 'console-dialog max-h-[85dvh] overflow-y-auto' : 'overflow-hidden rounded-2xl bg-surface shadow-2xl ring-1 ring-black/5'}`}
           >
             <div className="p-6">
-              <h2 className="text-[18px] font-bold tracking-tight text-ink">Edit Account</h2>
+              <h2 className="text-[18px] font-bold tracking-tight text-ink">{consoleStyle ? 'Edit account' : 'Edit Account'}</h2>
               <p className="mt-1 text-[13px] text-muted">Manage settings for {account.name}.</p>
 
               {!connectionLoading && connection && (
@@ -360,7 +364,7 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
                   <div className="rounded-lg border border-[var(--hair)] px-3.5 py-3">
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.04em] ${
+                        className={consoleStyle ? `text-[13px]${connection.providerStatus === 'revoked' || connection.providerStatus === 'error' ? ' text-warn' : ''}` : `inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.04em] ${
                           connection.providerStatus === 'revoked'
                             ? 'bg-red-500/10 text-red-500'
                             : connection.providerStatus === 'error'
@@ -386,10 +390,10 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
                     </div>
 
                     {connection.providerStatus === 'error' && connection.lastError && (
-                      <p className="mt-2 text-[12px] text-amber-600 dark:text-amber-400">{connection.lastError}</p>
+                      <p className={`mt-2 text-[12px] ${consoleStyle ? 'text-warn' : 'text-amber-600 dark:text-amber-400'}`}>{connection.lastError}</p>
                     )}
                     {connection.providerStatus === 'revoked' && (
-                      <p className="mt-2 text-[12px] text-red-500">
+                      <p className={`mt-2 text-[12px] ${consoleStyle ? 'text-warn' : 'text-red-500'}`}>
                         Up disconnected this — your access token was replaced. Reconnect from "Connect bank" to resume syncing.
                       </p>
                     )}
@@ -405,7 +409,7 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
                           type="button"
                           onClick={() => void syncNow()}
                           disabled={syncBusy || connection.syncRunning || connection.providerStatus === 'revoked'}
-                          className="micro rounded-lg border border-[var(--hair)] px-3 py-1.5 text-[12.5px] font-semibold text-ink transition hover:bg-black/[0.03] disabled:opacity-50 disabled:cursor-not-allowed"
+                          className={consoleStyle ? consoleButtonClass() : 'micro rounded-lg border border-[var(--hair)] px-3 py-1.5 text-[12.5px] font-semibold text-ink transition hover:bg-black/[0.03] disabled:opacity-50 disabled:cursor-not-allowed'}
                         >
                           {syncBusy ? 'Syncing…' : 'Sync now'}
                         </button>
@@ -413,37 +417,38 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
                           type="button"
                           onClick={() => { setExtendOpen((o) => !o); setExtendDate(''); setExtendFloorDate(null); setExtendAcknowledge(false); setExtendError('') }}
                           disabled={connection.providerStatus === 'revoked'}
-                          className="micro rounded-lg border border-[var(--hair)] px-3 py-1.5 text-[12.5px] font-semibold text-ink transition hover:bg-black/[0.03] disabled:opacity-50 disabled:cursor-not-allowed"
+                          className={consoleStyle ? consoleButtonClass() : 'micro rounded-lg border border-[var(--hair)] px-3 py-1.5 text-[12.5px] font-semibold text-ink transition hover:bg-black/[0.03] disabled:opacity-50 disabled:cursor-not-allowed'}
                         >
                           Extend history
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmingDisconnect(true)}
-                          className="micro rounded-lg px-3 py-1.5 text-[12.5px] font-semibold text-muted transition hover:text-red-500"
+                          className={consoleStyle ? consoleButtonClass('link') : 'micro rounded-lg px-3 py-1.5 text-[12.5px] font-semibold text-muted transition hover:text-red-500'}
                         >
                           Disconnect
                         </button>
                       </div>
                     ) : (
                       <div className="mt-3 rounded-lg border border-[var(--hair)] bg-black/[0.02] p-3">
-                        <label className="flex items-center gap-2 text-[12.5px] font-medium text-ink2">
+                        {consoleStyle ? <ConsoleSwitch on={keepTransactions} onToggle={() => setKeepTransactions(keep => !keep)} label="Keep the transactions Up imported" />
+                          : <label className="flex items-center gap-2 text-[12.5px] font-medium text-ink2">
                           <input type="checkbox" checked={keepTransactions} onChange={(e) => setKeepTransactions(e.target.checked)} />
                           Keep the transactions Up imported
-                        </label>
+                        </label>}
                         <div className="mt-2.5 flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => void disconnect()}
                             disabled={disconnectBusy}
-                            className="micro rounded-lg bg-red-500 px-3 py-1.5 text-[12.5px] font-semibold text-white transition hover:bg-red-600 disabled:opacity-50"
+                            className={consoleStyle ? consoleButtonClass() : 'micro rounded-lg bg-red-500 px-3 py-1.5 text-[12.5px] font-semibold text-white transition hover:bg-red-600 disabled:opacity-50'}
                           >
                             {disconnectBusy ? 'Disconnecting…' : 'Confirm disconnect'}
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmingDisconnect(false)}
-                            className="micro px-3 py-1.5 text-[12.5px] font-semibold text-muted hover:text-ink transition"
+                            className={consoleStyle ? consoleButtonClass('link') : 'micro px-3 py-1.5 text-[12.5px] font-semibold text-muted hover:text-ink transition'}
                           >
                             Cancel
                           </button>
@@ -463,21 +468,22 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
                             className="rounded-lg border border-[var(--hair)] bg-[var(--input-bg)] px-3 py-2 text-[13px] text-ink outline-none transition focus:border-accent"
                           />
                           <span className="text-[11.5px] text-muted leading-relaxed">
-                            Currently pulling from {connection.cutoverDate}. Choosing an earlier date backfills the gap — safe to close mid-way, it resumes on its own.
+                            Currently pulling from {consoleStyle ? fullDayLabel(connection.cutoverDate) : connection.cutoverDate}. Choosing an earlier date backfills the gap — safe to close mid-way, it resumes on its own.
                           </span>
                         </label>
 
                         {extendFloorDate && (
-                          <div className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[12px] text-amber-700 dark:text-amber-400">
+                          <div className={consoleStyle ? 'mt-2 text-warn text-[12px]' : 'mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[12px] text-amber-700 dark:text-amber-400'}>
                             {extendError}
-                            <label className="mt-1.5 flex items-center gap-2 font-semibold">
+                            {consoleStyle ? <ConsoleSwitch on={extendAcknowledge} onToggle={() => setExtendAcknowledge(on => !on)} label="Extend anyway — this may create duplicates" />
+                              : <label className="mt-1.5 flex items-center gap-2 font-semibold">
                               <input type="checkbox" checked={extendAcknowledge} onChange={(e) => setExtendAcknowledge(e.target.checked)} />
                               Extend anyway — this may create duplicates
-                            </label>
+                            </label>}
                           </div>
                         )}
                         {extendError && !extendFloorDate && (
-                          <p className="mt-2 text-[12px] font-medium text-red-500">{extendError}</p>
+                          <p className={consoleStyle ? 'mt-2 text-warn text-[12px]' : 'mt-2 text-[12px] font-medium text-red-500'}>{extendError}</p>
                         )}
 
                         <div className="mt-2.5 flex items-center gap-2">
@@ -485,14 +491,14 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
                             type="button"
                             onClick={() => void submitExtend()}
                             disabled={extendBusy || !extendDate || (!!extendFloorDate && !extendAcknowledge)}
-                            className="micro rounded-lg bg-ink px-3 py-1.5 text-[12.5px] font-semibold text-surface transition hover:-translate-y-px hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none"
+                            className={consoleStyle ? consoleButtonClass() : 'micro rounded-lg bg-ink px-3 py-1.5 text-[12.5px] font-semibold text-surface transition hover:-translate-y-px hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none'}
                           >
                             {extendBusy ? 'Extending…' : 'Extend'}
                           </button>
                           <button
                             type="button"
                             onClick={() => { setExtendOpen(false); setExtendDate(''); setExtendFloorDate(null); setExtendAcknowledge(false); setExtendError('') }}
-                            className="micro px-3 py-1.5 text-[12.5px] font-semibold text-muted hover:text-ink transition"
+                            className={consoleStyle ? consoleButtonClass('link') : 'micro px-3 py-1.5 text-[12.5px] font-semibold text-muted hover:text-ink transition'}
                           >
                             Cancel
                           </button>
@@ -505,7 +511,7 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
                         <button
                           type="button"
                           onClick={() => setShowHistory((s) => !s)}
-                          className="micro text-[11.5px] font-semibold text-muted hover:text-ink transition"
+                          className={consoleStyle ? consoleButtonClass('link') : 'micro text-[11.5px] font-semibold text-muted hover:text-ink transition'}
                         >
                           {showHistory ? 'Hide' : 'Show'} sync history
                         </button>
@@ -516,7 +522,7 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
                                 <span className="text-muted">{timeAgo(run.started_at)}</span>
                                 <span className="text-ink2">{run.kind}</span>
                                 <span
-                                  className={
+                                  className={consoleStyle ? 'text-ink2' :
                                     run.status === 'succeeded' ? 'text-[var(--color-pos)]'
                                       : run.status === 'failed' ? 'text-red-500'
                                         : 'text-muted'
@@ -556,7 +562,7 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
                         <button
                           type="button"
                           onClick={() => removeIdentifier(id.id)}
-                          className="text-[12px] font-medium text-muted underline decoration-dotted transition hover:text-red-500"
+                          className={consoleStyle ? consoleButtonClass('link') : 'text-[12px] font-medium text-muted underline decoration-dotted transition hover:text-red-500'}
                         >
                           Remove
                         </button>
@@ -578,19 +584,19 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
                     type="button"
                     onClick={addIdentifier}
                     disabled={savingIdentifier || !newIdentifier.replace(/\D/g, '')}
-                    className="micro rounded-lg border border-[var(--hair)] px-4 py-2 text-[13px] font-semibold text-ink transition hover:bg-black/[0.03] disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={consoleStyle ? consoleButtonClass() : 'micro rounded-lg border border-[var(--hair)] px-4 py-2 text-[13px] font-semibold text-ink transition hover:bg-black/[0.03] disabled:opacity-50 disabled:cursor-not-allowed'}
                   >
                     Add
                   </button>
                 </div>
 
                 {identifierError && (
-                  <p className="mt-2 text-[12.5px] text-[var(--color-neg)]">{identifierError}</p>
+                  <p className={`mt-2 text-[12.5px] ${consoleStyle ? 'text-warn' : 'text-[var(--color-neg)]'}`}>{identifierError}</p>
                 )}
               </div>
 
               <div className="mt-8 pt-6 border-t border-[var(--hair)]">
-                <h3 className="text-[14px] font-bold text-red-500 mb-2">Danger Zone</h3>
+                <h3 className={consoleStyle ? 'mb-2' : 'text-[14px] font-bold text-red-500 mb-2'}>{consoleStyle ? 'Danger zone' : 'Danger Zone'}</h3>
                 <p className="text-[13px] text-muted mb-4">
                   Deleting this account will instantly and permanently erase all its associated transactions.
                   This action cannot be undone.
@@ -610,7 +616,7 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
                 </label>
 
                 {error && (
-                  <div className="mt-3 rounded-lg bg-red-500/10 p-3 text-[13px] text-red-500 font-medium">
+                  <div role={consoleStyle ? 'alert' : undefined} className={consoleStyle ? 'mt-3 text-warn text-[13px]' : 'mt-3 rounded-lg bg-red-500/10 p-3 text-[13px] text-red-500 font-medium'}>
                     {error}
                   </div>
                 )}
@@ -619,16 +625,16 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
                   <button
                     type="button"
                     onClick={handleClose}
-                    className="px-4 py-2 text-[13px] font-semibold text-muted hover:text-ink transition cursor-pointer"
+                    className={consoleStyle ? consoleButtonClass() : 'px-4 py-2 text-[13px] font-semibold text-muted hover:text-ink transition cursor-pointer'}
                   >
                     Cancel
                   </button>
                   <button 
                     onClick={handleDelete}
                     disabled={loading || confirmText !== 'DELETE'}
-                    className="micro bg-red-500 text-white hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed hover:-translate-y-px hover:shadow-lg rounded-lg px-4 py-2 transition duration-200 cursor-pointer font-semibold text-[13px]"
+                    className={consoleStyle ? consoleButtonClass() : 'micro bg-red-500 text-white hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed hover:-translate-y-px hover:shadow-lg rounded-lg px-4 py-2 transition duration-200 cursor-pointer font-semibold text-[13px]'}
                   >
-                    {loading ? 'Deleting...' : 'Delete Account'}
+                    {loading ? 'Deleting...' : consoleStyle ? 'Delete account' : 'Delete Account'}
                   </button>
                 </div>
               </div>

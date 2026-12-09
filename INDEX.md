@@ -674,6 +674,13 @@ implemented but the remaining M6 verification gates are still open.
   reads Hidden when balances are hidden. `lib/accountView.ts` owns the account kind and order,
   30-day income and spending (gross outflow, as Spending), the credit meter (owed negated for
   display only), the range slices, day groups, `pageDays`, `moneyInOut` and `whereItWent`.
+  On Console, `AddAccountModal`, `EditAccountModal` and `ConnectBankModal` are sheets on the
+  Console surface with Console controls; Classic renders them as before. Accounts uses no
+  `consoleStyle` chart, donut or ledger path: those remain only for Console Income, and `Bar` is
+  Classic only. `e2e/console-accounts.spec.ts` covers every account kind (its fixture,
+  `e2e/fixtures/console-accounts.ts`, adds a fictional card, loan and debt and an investment
+  holding), Holdings against the picker, the leftover audit and axe. Captures are in
+  [console-v2-3](docs/design/captures/console-v2-3/accounts).
   `console-parts.css` holds the list search and pager (`console-list-search`, `console-list-pager`)
   shared by Spending and Accounts transactions.
   `ConsoleParts.tsx` provides rows, stats, meters, empty states and signed amounts.

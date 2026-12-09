@@ -29,6 +29,9 @@ import { useRedactBalances } from '../hooks/useRedactBalances'
 import { useInvestmentOverview } from '../hooks/useInvestmentOverview'
 import { useKeysetPage } from '../hooks/useKeysetPage'
 import { useView } from '../router'
+import { accountTypeLabel } from '../lib/accountView'
+import { AccountPicker } from './accounts/AccountPicker'
+import './accounts/console-accounts.css'
 
 /* Resolves a "Quick Timeframe Selector" label to a concrete ISO date range.
    `null` means unbounded ('All Time'). Mirrors the semantics already
@@ -326,6 +329,8 @@ export default function Accounts() {
   </>
 
   if (consoleRoute) {
+    const pickerAccounts = accounts.map(account => ({ ...account,
+      meta: [accountTypeLabel(account.type), account.institution].filter(Boolean).join(' · ') }))
     const months = history.data?.months.map(month => month.month) ?? []
     const series = [{ label: 'Closing balance', data: trend, color: 'var(--console-chart-ink)' }]
     const valuations = investment.data?.monthly ?? []
@@ -346,14 +351,15 @@ export default function Accounts() {
         { label: 'Net cash flow', cents: netCashFlow, signed: true },
       ] : []}
       art={art}
-      filters={<div className="console-hub-filters console-account-picker" role="group" aria-label="Account controls">
-        <Select ariaLabel="Select account" value={selectedAccount.id} onChange={setSelectedAccountId}>
-          {accounts.map(account => <option key={account.id} value={account.id}>{account.name} ({account.type})</option>)}
-        </Select>
+      filters={<>
+        <AccountPicker accounts={pickerAccounts} selected={pickerAccounts.find(account => account.id === selectedAccount.id)!}
+          redacted={redacted} onSelect={setSelectedAccountId} />
+        <div className="console-account-actions" role="group" aria-label="Account actions">
         <button type="button" className="console-hub-back" onClick={() => setIsEditingAccount(true)}>Edit account</button>
         <button type="button" className="console-hub-back" onClick={() => setIsConnectingBank(true)}>Connect bank</button>
         <button type="button" className="console-hub-back" onClick={() => setIsAddingAccount(true)}>Add account</button>
-      </div>}>
+        </div>
+      </>}>
       <div className="console-analysis-modules">
         {selectedAccount.type === 'Invest' ? <InvestmentAccountActivity accountId={selectedAccount.id} overview={investment} /> : <>
           <ReportStatus report={flow} label="Account summary" />

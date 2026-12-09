@@ -220,7 +220,6 @@ html[data-theme="console"] :is(.console-designed-scroll, [data-console-date-pick
 .console-analysis-modules { display: grid; gap: var(--console-analysis-gap); }
 .console-designed-scroll { --console-analysis-gap: clamp(14px, 1.6vw, 24px); }
 .console-analysis-modules :is(.glass, .console-module) { min-width: 0; }
-.console-account-picker { max-width: 100%; }
 .console-analysis-modules .console-chart-switch { display: flex; gap: 5px; }
 .console-analysis-modules .console-chart-switch button { padding-inline: 12px; }
 

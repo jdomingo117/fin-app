@@ -1,0 +1,38 @@
+/* Picker */
+.console-account-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; inline-size: 100%; max-inline-size: 100%; }
+.console-designed-scroll .console-hub-filters .console-account-trigger {
+  flex: 0 1 560px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 72px;
+  gap: 14px;
+  padding: 10px 16px 10px 12px;
+  border-radius: 18px;
+}
+.console-account-trigger .console-menu-text { flex: 1; }
+.console-account-trigger .console-menu-text > span:last-child { font-size: 20px; font-weight: 300; }
+.console-account-trail { display: grid; justify-items: end; gap: 3px; min-inline-size: 0; font-size: 16px; white-space: nowrap; }
+.console-account-trail small { max-inline-size: 22ch; overflow: hidden; text-overflow: ellipsis; color: var(--console-label); font-size: 12px; }
+.console-account-step { display: flex; align-items: center; gap: 8px; }
+.console-account-arrow.console-plain {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  background: var(--console-fill);
+  color: var(--console-ink);
+}
+.console-account-arrow svg { inline-size: 20px; block-size: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.console-account-keys { display: inline-flex; align-items: center; gap: 8px; margin-inline-start: 4px; color: var(--console-label); font-size: 13px; }
+.console-account-keys kbd { padding: 2px 7px; border: 1px solid var(--console-line); border-radius: 6px; font: inherit; font-size: 12px; }
+.console-account-position { margin: 0 0 0 auto; color: var(--console-label); font-size: 13px; }
+.console-account-menu { inline-size: min(440px, calc(100vw - 16px)); }
+.console-account-menu .console-menu-option > :last-child { white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .console-account-keys { display: none; }
+  .console-account-position { flex-basis: 100%; margin-inline-start: 0; }
+  .console-account-trail small { display: none; }
+}
+.console-account-actions { display: flex; flex-wrap: wrap; gap: 8px; }

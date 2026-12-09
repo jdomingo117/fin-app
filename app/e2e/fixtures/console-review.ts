@@ -89,6 +89,12 @@ type FixtureResponse = { json: unknown; status?: number; headers?: Record<string
  */
 export type FixtureAppearance = 'classic' | 'fresh'
 
+/** Chooses an account in the Console Accounts picker by the start of its name. */
+export async function chooseAccount(page: Page, name: string) {
+  await page.getByRole('button', { name: /^Viewing account/ }).click()
+  await page.getByRole('dialog', { name: 'Choose an account' }).getByRole('button', { name: new RegExp('^' + name) }).click()
+}
+
 /** Fills and submits the sign-in form with the fixture account. */
 export async function submitSignIn(page: Page) {
   await page.locator('input[type="email"]').fill(fixtureEmail)

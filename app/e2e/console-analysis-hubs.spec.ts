@@ -153,8 +153,8 @@ test('Spending filters by range, account and category, and each menu returns foc
   await expect(total).toHaveText('$3,140.00')
   await expect(transactions.getByRole('button', { name: /Platform fee/ })).toBeVisible()
 
-  await page.getByRole('tab', { name: 'Recurring hub' }).click()
-  await expect(page.getByText('Recurring commitments', { exact: true })).toBeVisible()
+  await page.getByRole('tab', { name: 'Recurring' }).click()
+  await expect(page.getByRole('region', { name: 'Recurring charges' })).toContainText('No recurring charges found.')
   await page.getByRole('tab', { name: 'Analytics' }).click()
   await expect(page.getByRole('region', { name: 'By day of week' })).toBeVisible()
 })

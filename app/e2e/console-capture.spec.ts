@@ -1,17 +1,20 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { recurringReply } from './fixtures/console-recurring'
 import { dashboard, signInForConsole } from './fixtures/console-review'
 import { workflowReplies } from './fixtures/console-workflow-replies'
 
 const captureDir = process.env.CONSOLE_CAPTURE_DIR
 test.skip(!captureDir, 'Set CONSOLE_CAPTURE_DIR to capture Console routes.')
+type Route = { path: string; ready: string; tab?: string }
 const routes = {
   home: { path: '/dashboard', ready: '.console-home .console-section' },
   overview: { path: '/dashboard?hub=overview', ready: '.console-overview .console-row' },
   accounts: { path: '/accounts', ready: '.console-module' },
   income: { path: '/income', ready: '.console-module' },
   expenses: { path: '/expenses', ready: '.console-spending .console-module' },
+  recurring: { path: '/expenses', ready: '.console-recurring .console-module', tab: 'Recurring' },
   budget: { path: '/budget', ready: '.budget-workspace' },
   goals: { path: '/goals', ready: '.console-plan .console-module' },
   bills: { path: '/bills', ready: '.console-plan .console-module' },
@@ -19,17 +22,17 @@ const routes = {
   ingestion: { path: '/ingestion', ready: '.console-ingestion-steps' },
   transfers: { path: '/transfers', ready: '.console-module' },
   settings: { path: '/settings', ready: '.console-module' },
-}
+} satisfies Record<string, Route>
 const routeRegions: Partial<Record<keyof typeof routes, Record<string, string>>> = {
   overview: { spending: '.console-overview-spending', 'activity-holdings': '.console-overview-secondary' },
   expenses: { analysis: '.console-spending-primary', detail: '.console-spending-secondary' },
+  recurring: { detail: '.console-recurring .console-spending-secondary' },
 }
 const widths = [320, 390, 768, 1024, 1440] as const
 const height = 900
 const layer = (page: Page) => page.locator('.console-route-layer:not([inert])')
-type Route = (typeof routes)[keyof typeof routes]
 
-async function open(page: Page, { path, ready }: Route, keepDocument = false) {
+async function open(page: Page, { path, ready, tab }: Route, keepDocument = false) {
   const url = new URL(path, dashboard).href
   if (keepDocument) {
     await page.evaluate(destination => {
@@ -40,6 +43,7 @@ async function open(page: Page, { path, ready }: Route, keepDocument = false) {
     await page.goto(url)
   }
   await expect(page).toHaveURL(url)
+  if (tab) await layer(page).getByRole('tab', { name: tab }).click()
   await expect(layer(page).locator(ready).first()).toBeVisible()
   await expect(page.getByText('Session secured', { exact: true })).toHaveCount(0)
 }
@@ -105,7 +109,10 @@ for (const name of selectedRoutes) {
       const key = 'halcyon-console-preferences'
       if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ effectsTier: 'full' }))
     })
-    await signInForConsole(page, true, undefined, workflowReplies().reply, 'fresh')
+    const workflow = workflowReplies()
+    await signInForConsole(page, true, undefined, name === 'recurring'
+      ? (resource, request, body) => recurringReply(resource, request, body) ?? workflow.reply(resource, request, body)
+      : workflow.reply, 'fresh')
     for (const width of widths) {
       await page.setViewportSize({ width, height })
       await open(page, route)
@@ -133,9 +140,15 @@ for (const name of selectedRoutes) {
       await expect(spending).not.toContainText(/\$[\d,]+/)
       await expect(spending.locator('.console-plot-scrubber, .console-chart-values, .console-meter, .console-spending-column')).toHaveCount(0)
     }
+    if (name === 'recurring') {
+      const recurring = layer(page)
+      await expect(recurring.getByText('Chart values are hidden.')).toBeVisible()
+      await expect(recurring).not.toContainText(/\$[\d,]+/)
+      await expect(recurring.locator('.console-recurring-months, .console-recurring-spark, .console-chart-values')).toHaveCount(0)
+    }
     const selector = requestedRegion ? regions[requestedRegion] : undefined
     await capture(page, directory, selector ? `1440-${requestedRegion}-redacted` : '1440-redacted', { selector })
-    if (['overview', 'expenses'].includes(name) && !requestedRegion) {
+    if (['overview', 'expenses', 'recurring'].includes(name) && !requestedRegion) {
       await page.setViewportSize({ width: 390, height })
       await capture(page, directory, '390-redacted')
     }

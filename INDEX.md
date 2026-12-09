@@ -643,6 +643,14 @@ implemented but the remaining M6 verification gates are still open.
   `SpendingTransactions.tsx` the list, drawer and Ledger hand-off (`source: 'spending'` scopes
   the Ledger by accounts, dates and category, and carries the merchant search). The drawer honours
   the balance-redaction setting. `ConsoleMenu` in `ConsoleControls.tsx` is the Console filter popover.
+  The Recurring tab (`src/views/spending/ConsoleRecurring.tsx`) reads the viewport's shared
+  recurrence read (`usePlanReports`), narrowed by the same account menu. `lib/recurringView.ts`
+  owns the type of each series (housing, bills, subscriptions, transport), the 30-day projection
+  from each series' next expected date, the hero figures, six months by type and price steps from
+  `Series.charges`. Its modules are the price notice, Next 30 days, Recurring spend by month,
+  Recurring charges and Not in your totals (dormant, untracked and possible series). Classic keeps
+  `RecurringHub.tsx`, `RecurringDirectory.tsx` and `BillingCalendar.tsx`. Console Bills and Recurring
+  manage a series and offer Undo through `useSeriesManager` (`components/console/SeriesManager.tsx`).
   `ConsoleParts.tsx` provides rows, stats, meters, empty states and signed amounts.
   `ConsoleControls.tsx` provides Console selects, switches, buttons and links. `ConsolePills.tsx`
   provides segmented pills. `IconChip.tsx` has looks for transactions, account types, goals,
@@ -656,7 +664,8 @@ implemented but the remaining M6 verification gates are still open.
   analysis and workflow hubs, with a flat fill in Balanced and Reduced. `console-tokens.css` owns
   the 300-weight, 20px module title. The shared focus behaviours remain in `FocusRing` and `FocusRow`.
   `e2e/console-capture.spec.ts` uses the fictional fixture to capture a route at five widths and
-  with balances hidden. See [Phase 1 captures](docs/design/captures/console-v2-phase-1/README.md).
+  with balances hidden. `e2e/fixtures/console-recurring.ts` adds fictional recurring charges to a
+  suite through the reply override. See [Phase 1 captures](docs/design/captures/console-v2-phase-1/README.md).
   `WorkflowHub.tsx` provides the compact Home pill, route title, data-owned status and skeleton modules for Budget, Ledger, Ingestion and Transfers. Budget reuses cached current-period figures for the Home handoff and keeps the existing interrupted-save checkpoint. Ledger has a reading surface, companion modules and a Console detail sheet. Ingestion's stepper follows the existing bank and investment uploaders. Transfers keeps its queue and scan actions alongside decision guidance. The existing draft-exit, keyboard focus and grouped-confirmation guards remain in their workflow controllers.
   `AmbientBackground.tsx` owns the six-material scene, particle cutouts behind figures, effects tiers and suspension rules.
   `SoundEngine.ts` synthesizes cues and music from user gestures. `ConsoleSound.tsx`'s `ConsoleSoundProvider` sits at the App root and owns the one engine, so the sign-in click's AudioContext carries through the loader into Console Home. Sign-in, the loader and the signed-in Console each register while mounted. When none is left after a 150ms handover, the engine cuts its voices and music, so Classic stays silent. `ConsolePreferences.tsx`

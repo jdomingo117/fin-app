@@ -208,9 +208,8 @@ The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
 - **Shared gate so far.** Run: item 1 in full; item 2 for the four specs above on all three projects; item 5 for Money in and out, Where it went, Transactions and the investment account (each has a redaction assertion); item 6 in part (month bars by arrow keys, drawer focus return, Sync now's dialog returning focus). Not run this session: item 3's rendered leftover audit and axe on the new modules (the `console-analysis-hubs` axe check passed, but the leftover audit was not run separately); item 4's committed captures; item 7 (no look at real data this session); item 8 (Holdings against the picker).
 - **Fixture changes.** `console-review.ts`'s `movement_history` now returns fictional `observed_in_cents`/`observed_out_cents` scaled from the balance (zero for unscoped reads, so projections are unchanged), and `ledger_page` honours `p_account_flow`.
 - **Owner decisions (9 December) still stand.** Figures stay accurate first: the 30-day figures stay on `accountFlow`, labelled income and spending, with spending as the gross outflow; owed charts word their change; the picker stays a button menu; accounts are listed by kind.
-- **Open questions for the owner.**
-  1. Transactions pills read All, Income and Spending instead of the plan's In and Out, because the ledger's account flow excludes transfers. Keep that, or widen the read to every movement (a SQL change, so a migration decision)?
-  2. Coming up sits at the foot of Where it went, as in the prototype, rather than as its own module. Keep it there?
+- **Owner decisions (10 December).** The owner accepted both recommendations. Transactions pills stay All, Income and Spending on the existing account flow, with no SQL change. Coming up stays at the foot of Where it went.
+- **Open questions for the owner.** None.
 - **Fixture setup.** Port 5320 was already served from this checkout by another session's Vite; Playwright reused it. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
 
 ## Fresh-session resume prompt

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { chooseAccount, dashboard, signInForConsole } from './fixtures/console-review'
 import { accountsReply } from './fixtures/console-accounts'
+import { recurringReply } from './fixtures/console-recurring'
 
 test('the account picker switches by menu, buttons and the bracket keys', async ({ page }) => {
   // The fixture clock reads 22 November 2026 08:04 UTC, so this sync was ten minutes earlier.
@@ -171,3 +172,34 @@ test('money in and out pairs six months of bars, moves by arrow key, and hides f
   await expect(flow).not.toContainText('$')
   await expect(flow.locator('.console-flow-bars')).toHaveCount(0)
 })
+
+test('where it went ranks 30 days of spending and lists the bills drawn on this account', async ({ page }) => {
+  await signInForConsole(page, true, undefined, (resource, request, body) =>
+    recurringReply(resource, request, body) ?? accountsReply(resource, request, body), 'fresh')
+  await page.goto(new URL('/accounts', dashboard).href)
+  const went = page.getByRole('region', { name: 'Where it went' })
+  const categories = went.getByRole('list', { name: 'Spending by category' }).getByRole('listitem')
+  await expect(categories.first()).toContainText(/\d+% of spending/)
+  const amounts = await categories.locator('.console-row-amount').allTextContents()
+  const cents = amounts.map(text => Number(text.replace(/[^\d]/g, '')))
+  expect(cents).toEqual([...cents].sort((a, b) => b - a))
+
+  // Everyday pays the fictional rent and internet. Savings' only series, Cloud Notes, is no longer tracked,
+  // so savings has nothing coming up and the section is left out.
+  const coming = went.getByRole('region', { name: 'Coming up from this account' })
+  await expect(coming).toContainText('Harbour Lettings')
+  await expect(coming).toContainText('Northwind Internet')
+  await chooseAccount(page, 'High-interest savings')
+  await expect(went).toBeVisible()
+  await expect(coming).toHaveCount(0)
+  await chooseAccount(page, 'Everyday')
+
+  await page.goto(new URL('/settings', dashboard).href)
+  await page.getByRole('switch', { name: 'Redact balances' }).click()
+  await page.evaluate(() => { history.pushState(null, '', '/accounts'); dispatchEvent(new PopStateEvent('popstate')) })
+  await expect(went).toContainText('Category amounts are hidden.')
+  await expect(went).not.toContainText('$')
+  await expect(went).not.toContainText('%')
+  await expect(went.locator('.console-meter')).toHaveCount(0)
+})
+

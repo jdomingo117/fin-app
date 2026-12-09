@@ -35,6 +35,7 @@ import { AccountCard } from './accounts/AccountCard'
 import { AccountFacts } from './accounts/AccountFacts'
 import { BalanceHistory } from './accounts/BalanceHistory'
 import { MoneyInOut } from './accounts/MoneyInOut'
+import { WhereItWent } from './accounts/WhereItWent'
 import { useAccountIdentifiers } from '../hooks/useAccountIdentifiers'
 import './accounts/console-accounts.css'
 
@@ -93,7 +94,8 @@ export default function Accounts() {
   const range = timeframeRange(timeframe)
   const today = iso(new Date())
   const enabled = !!selectedAccount && selectedAccount.type !== 'Invest'
-  const flow = useReport([selectedAccount?.id,range,today],tenant=>accountFlow(tenant,selectedAccount.id,range,today),enabled)
+  // Console reads its figures from the 30-day flow; this period flow is Classic's.
+  const flow = useReport([selectedAccount?.id,range,today],tenant=>accountFlow(tenant,selectedAccount.id,range,today),enabled && !consoleRoute)
   const history = useReport([selectedAccount?.id,today],tenant=>movements(tenant,today,selectedAccount.id),enabled)
   const identified = useAccountIdentifiers(!!consoleRoute)
   const recentWindow = thirtyDayWindow(today)
@@ -375,16 +377,12 @@ export default function Accounts() {
       </>}>
       <div className="console-analysis-modules">
         {selectedAccount.type === 'Invest' ? <InvestmentAccountActivity accountId={selectedAccount.id} overview={investment} /> : <>
-          <ReportStatus report={flow} label="Account summary" />
           <FocusRow label="Account analysis" className="console-module-grid">
             <BalanceHistory key={selectedAccount.id} owed={owed} report={history} redacted={redacted} />
             <AccountFacts account={selectedAccount} recent={recent} redacted={redacted} />
             {inOut && <MoneyInOut key={selectedAccount.id} flow={inOut} today={today} redacted={redacted} />}
+            <WhereItWent accountId={selectedAccount.id} recent={recent} today={today} redacted={redacted} />
           </FocusRow>
-          <ConsoleModule title="Spending categories" order={2}>
-            {flow.data && (categories.length ? <AllocationDonut key={selectedAccount.id} data={categories}
-              consoleStyle totalLabel="Listed categories" /> : <p>No category spending in this period.</p>)}
-          </ConsoleModule>
           <ConsoleModule title="Account activity" order={3}>{ledgerContent}</ConsoleModule>
         </>}
       </div>

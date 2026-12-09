@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  accountFacts, accountKind, orderAccounts, creditMeter, dayGroups, moneyInOut, sliceMonths, thirtyDayFlow, thirtyDayWindow,
+  accountFacts, accountKind, orderAccounts, creditMeter, dayGroups, moneyInOut, sliceMonths, thirtyDayFlow, thirtyDayWindow, whereItWent,
 } from './accountView'
 
 describe('accountKind', () => {
@@ -148,5 +148,26 @@ describe('moneyInOut', () => {
 
   it('hides the module for accounts the cash metric leaves at zero', () => {
     expect(['Credit Card', 'Debt', 'Loan', 'Invest'].map(type => moneyInOut(type as never, months))).toEqual([null, null, null, null])
+  })
+})
+
+describe('whereItWent', () => {
+  const facet = (category: string, gross_cents: number, period: 'current' | 'prior' = 'current') => ({ category, gross_cents, period })
+
+  it('adds a category across facets, ranks the largest first and leaves out the prior period', () => {
+    expect(whereItWent([facet('Food', 3000), facet('Transport', 1000), facet('Food', 1000), facet('Housing', 9000, 'prior')])).toEqual([
+      { category: 'Food', cents: 4000, percent: 80, width: 100 },
+      { category: 'Transport', cents: 1000, percent: 20, width: 25 },
+    ])
+  })
+
+  it('keeps six named categories and gathers the rest as Other', () => {
+    const shares = whereItWent(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((name, i) => facet(name, (10 - i) * 100)))
+    expect(shares.map(share => share.category)).toEqual(['A', 'B', 'C', 'D', 'E', 'F', null])
+    expect(shares.at(-1)!.cents).toBe(300 + 400)
+  })
+
+  it('is empty without spending', () => {
+    expect(whereItWent([facet('Income', 0)])).toEqual([])
   })
 })

@@ -121,3 +121,21 @@ export function moneyInOut(type: Account['type'], months: readonly ObservedMonth
     ? { title: 'Deposits and withdrawals', inLabel: 'Deposits and interest', outLabel: 'Withdrawals', months: rows }
     : { title: 'Money in and out', inLabel: 'Money in', outLabel: 'Money out', months: rows }
 }
+
+/** One category's share of an account's spending. `category` is null for the rest, shown as Other. */
+export type CategoryShare = { category: string | null; cents: number; percent: number; width: number }
+type SpendFacet = { period: 'current' | 'prior'; category: string; gross_cents: number }
+
+/** Spending by category from an account's flow facets, largest first: six named, then the rest as Other. Width is against the largest. */
+export function whereItWent(facets: readonly SpendFacet[], named = 6): CategoryShare[] {
+  const totals = new Map<string, number>()
+  for (const facet of facets) {
+    if (facet.period === 'current' && facet.gross_cents > 0) totals.set(facet.category, (totals.get(facet.category) ?? 0) + facet.gross_cents)
+  }
+  const sorted = [...totals].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  const rest = sorted.slice(named).reduce((sum, [, cents]) => sum + cents, 0)
+  const rows: [string | null, number][] = [...sorted.slice(0, named), ...(rest > 0 ? [[null, rest] as [null, number]] : [])]
+  const total = rows.reduce((sum, [, cents]) => sum + cents, 0)
+  const largest = Math.max(0, ...rows.map(([, cents]) => cents))
+  return rows.map(([category, cents]) => ({ category, cents, percent: Math.round(cents / total * 100), width: cents / largest * 100 }))
+}

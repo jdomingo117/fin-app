@@ -642,7 +642,8 @@ implemented but the remaining M6 verification gates are still open.
   account menus, `SpendingModules.tsx` the chart, category and weekday modules, and
   `SpendingTransactions.tsx` the list, drawer and Ledger hand-off (`source: 'spending'` scopes
   the Ledger by accounts, dates and category, and carries the merchant search). The drawer honours
-  the balance-redaction setting. `ConsoleMenu` in `ConsoleControls.tsx` is the Console filter popover.
+  the balance-redaction setting. `ConsoleMenu` in `ConsoleControls.tsx` is the Console filter popover;
+  its styles live in `console-parts.css`.
   The Recurring tab (`src/views/spending/ConsoleRecurring.tsx`) reads the viewport's shared
   recurrence read (`usePlanReports`), narrowed by the same account menu. `lib/recurringView.ts`
   owns the type of each series (housing, bills, subscriptions, transport), the 30-day projection
@@ -651,6 +652,16 @@ implemented but the remaining M6 verification gates are still open.
   Recurring charges and Not in your totals (dormant, untracked and possible series). Classic keeps
   `RecurringHub.tsx`, `RecurringDirectory.tsx` and `BillingCalendar.tsx`. Console Bills and Recurring
   manage a series and offer Undo through `useSeriesManager` (`components/console/SeriesManager.tsx`).
+  Console `/accounts` shows one account at a time (`views/Accounts.tsx`'s Console branch, parts in
+  `src/views/accounts/`). `AccountPicker.tsx` is a `ConsoleMenu` of every account with previous
+  and next buttons, `[` and `]`, and "Account N of M · synced X ago". The hero shows the balance,
+  or the amount owed for cards and loans, with income less spending over the last 30 days from a
+  second `accountFlow` read; a Home account card hands its name and balance to it.
+  `AccountCard.tsx` draws the card art with the masked number from `useAccountIdentifiers(enabled)`,
+  read on Console only. `AccountFacts.tsx` shows the kind's figures and the credit-used meter
+  (`readAccounts` selects `credit_limit`). `BalanceHistory.tsx` plots `movement_history`'s month
+  ends with 3M, 6M and 12M. `lib/accountView.ts` owns the account kind, 30-day in and out, the
+  credit meter (owed negated for display only), the range slices and day groups.
   `ConsoleParts.tsx` provides rows, stats, meters, empty states and signed amounts.
   `ConsoleControls.tsx` provides Console selects, switches, buttons and links. `ConsolePills.tsx`
   provides segmented pills. `IconChip.tsx` has looks for transactions, account types, goals,
@@ -737,7 +748,7 @@ implemented but the remaining M6 verification gates are still open.
   - `hooks/` - Shared React behavior.
     - `useRecurrence.ts` / `lib/recurrenceScope.ts` - Lazy complete eligible expense evidence, keyset-paged over the isolated 3×366-day annual lookback; shared detector keeps normal cadence/reporting at today−364 through today. Parent grain feeds Projections charge exclusions; reporting grain feeds Recurring and Budget detected bills. All pages, hints, account-scoped overrides and SQL monetary facts must succeed before publication. `20261121020000_recurrence_scoped_helpers.sql` adds authenticated-only invoker `recurrence_scope_summary(uuid,date,uuid[],text,jsonb)` for uncapped per-series year/30-day sums and latest proposal account/merchant names; Budget service contracts are unchanged.
     - `usePlanning.ts` / `lib/projectionHistory.ts` - Complete lazy goal, composite-key goal membership, scenario and event scopes; Projections uses `movement_history` for selected/baseline run rates, cash history and completed-month reconciliation, excluding only active recurring parent charge IDs. Tenant-wide monthly valuations load on demand with explicit tenant equality. Failed/incomplete inputs suppress the forecast.
-    - `useTaxonomy.ts` / `useAccountIdentifiers.ts` - Lazy, tenant-filtered complete 500-row keyset scopes. Custom category editors/CSV staging join category labels; only Ingestion loads identifier display enrichment (user/provider/other priority, confidence, institution and masked suffix). `lib/scopedPages.ts` publishes only complete scopes.
+    - `useTaxonomy.ts` / `useAccountIdentifiers.ts` - Lazy, tenant-filtered complete 500-row keyset scopes. Custom category editors/CSV staging join category labels; Ingestion and Console Accounts load identifier display enrichment (user/provider/other priority, confidence, institution and masked suffix). `lib/scopedPages.ts` publishes only complete scopes.
     - `useResponsiveChartSize.ts` - Measured-container SVG sizing foundation for responsive charts. `useResponsiveChartSize()` observes a chart card with `ResizeObserver`; `resolveResponsiveChartSize()` is the tested pure sizing rule. Area, Bar, Projection and Sparkline all use their measured CSS-pixel width and returned height as SVG viewBox dimensions, never `preserveAspectRatio="none"` against a fixed-width viewBox.
     - `useDialogFocus.ts` - Shared modal keyboard contract for Ledger surfaces. It captures the opener, focuses the labelled dialog container, queries currently enabled/visible controls on every Tab, wraps in both directions, handles empty-control state, ignores an exiting Framer Motion dialog during restoration, and uses a declared fallback only when a completed workflow removed the opener.
   - `lib/` - Utilities and Clients.

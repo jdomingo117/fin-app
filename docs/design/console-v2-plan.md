@@ -126,6 +126,8 @@ The prototype's Spending page maps onto today's Expenses hub, which already has 
 - **Account dialogs** (`AddAccountModal`, `EditAccountModal`, `ConnectBankModal`): Console glass, sentence-case titles, Console controls.
 - Pure module `lib/accountView.ts`: kind facts, credit meter, range slices, day groups.
 
+**3, first half, as built (9 December 2026).** `lib/accountView.ts` and its tests hold the account kind (Liquid is cash, Savings savings, Credit Card credit, Debt and Loan debt, Invest invest), 30-day money in and out (refunds count as in, so in less out is earned less net spending), the credit meter, 3M/6M/12M slices and day groups. `accountFlow` excludes transfers, so the 30-day figures are income and spending, not every movement of the balance; the hero names it "Income less spending · last 30 days". The picker reuses `ConsoleMenu` (a popover of buttons with `aria-current`, like Spending's menus) rather than an ARIA listbox; its styles moved into `console-parts.css`, and closing after a choice always focuses the trigger, which WebKit skipped. Cards and loans show "amount owed" in the hero, the facts module and Balance history, negated for display only. Card art replaces the orb for every kind except Invest. A Home account card passes its own name and balance boxes as the hand-off origin; the Accounts tile does not hand off, because Home's hero shows cash assets. `e2e/console-accounts.spec.ts` covers the first half; `e2e/fixtures/console-accounts.ts` adds a fictional credit card, a loan and saved numbers through the reply override.
+
 **Additional verification:** each account kind (Liquid, Savings, Credit Card, Invest, Debt, Loan) renders without empty modules. Holdings on Overview and the picker show the same balances. Update `console-analysis-hubs` and `console-owner-fixes` account specs.
 
 ### Phase 4 · Income (size M)
@@ -189,16 +191,33 @@ The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
 ## Latest handoff
 
 - **Date.** 9 December 2026.
-- **Branch.** `codex/console-v2-spending-recurring`, from `main` at `43d95eb`. Not pushed. No PR yet.
-- **Last green commit.** `3256980`. All six type checks, 820 unit tests and the production build passed. The touched Console specs (`console-recurring`, `console-analysis-hubs`, `console-owner-fixes`, `console-phase-six-b`, `console-phase-six-c`) passed on Desktop, Phone and WebKit.
-- **State.** Phase 2b Recurring is built and gated on this branch. See "2B as built" above.
-- **Fixture evidence.** `e2e/fixtures/console-recurring.ts` adds fictional rent, streaming (with a September price step), internet, gym, transport, a dormant phone plan, a stopped subscription and a possible annual renewal through the reply override, so other suites keep their own data. The hero reads $2,089.16 a month, $2,101.49 due over nine charges and $2,064.49 paid this month, and Bills reports the same monthly commitment. Arrow keys move the 30-day timeline and the months chart. Redaction hides every amount, bar, sparkline and dot size. The rendered audit and axe pass in both hero states.
-- **Captures.** Recurring and Bills at 320, 390, 768, 1024 and 1440 in `docs/design/captures/console-v2-2b/`, with redacted captures at 1440 and 390. No width scrolls sideways.
-- **Real data (read-only, 9 December).** One active charge (an annual rewards fee), 11 dormant series and 31 possible series, because nothing has settled since 30 September. Only the Recurring tab was opened. Nothing was clicked that writes.
-- **Test changes.** `console-owner-fixes` now checks the Recurring pill is wider than it is tall, instead of the old directory chip's minimum width. `console-recurring` presses Enter on a type pill, because on WebKit the hero compacting after the scroll can move the pill under the pointer.
-- **Next step.** Owner review of the Phase 2b captures and the real-data look, then push and open the Phase 2b PR. Phase 3 (Accounts) starts from `main` after it merges.
-- **Open questions.** Is dropping the Console restyle of `RecurringDirectory` and `BillingCalendar` acceptable, given that Next 30 days and Recurring charges cover them? Should possible series stay in Recurring, or move to Ledger review later?
-- **Fixture setup.** Start Vite on 5320 with `halcyon-console-e2e` in `.claude/launch.json`. Set `CHOKIDAR_USEPOLLING=1` or restart Vite if it serves stale modules. The owner's dev server runs on 5300. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
+- **Branch.** `codex/console-v2-accounts`, from `main` at `d65c7e8` (PR #24, Phase 2b, merged 9 December). Not pushed. No PR: Phase 3 gets one PR after both halves.
+- **Last green commit.** `9cec581` (code), then this handoff commit. All six type checks, browser types, 837 unit tests and the production build pass.
+- **Phase 3 checklist.**
+  - [x] a. `lib/accountView.ts` with 17 unit tests (`937e9ca`).
+  - [x] b. Account picker (`cca0d39`).
+  - [x] c. Hero with the selected balance or amount owed, 30-day change and the Home card hand-off (`baa4efa`).
+  - [x] d. Card art with type and masked number; `credit_limit` in `readAccounts` (`3cbc629`).
+  - [x] e. Facts module by account kind (`d30c3e7`).
+  - [x] f. Balance history over 12 month ends with 3M, 6M and 12M (`9cec581`).
+- **Second half, not started.**
+  - Money in and out: six months of paired bars from `movement_history`. Widen the `movements()` type in `reports.ts` for `observed_in_cents` and `observed_out_cents`. Check credit cards first (see Risks) and hide the module when their figures are zero.
+  - Where it went: category bars from the account flow read, replacing the Console `AllocationDonut` ("Spending categories").
+  - Coming up from this account: `planBills` filtered by funding account. No projected balance.
+  - Transactions: `ConsoleRow` list with All, In and Out pills (`p_account_flow`), search, day headers with each day's net (`dayGroups` is ready in `accountView.ts`), the drawer. Replaces the Console "Account activity" ledger, its period chips and selects.
+  - Actions: Edit, Sync now through the `EditAccountModal` flow, Connect bank, Add account, Import statement with the account preselected through router state. The three plain buttons under the picker are placeholders until then.
+  - Investment accounts: keep the orb and `InvestmentAccountActivity`, restyled, and fix its table leaking amounts under redaction.
+  - Account dialogs (`AddAccountModal`, `EditAccountModal`, `ConnectBankModal`) in Console glass with sentence-case titles and Console controls.
+  - Delete Accounts' `consoleStyle` branches, the Console `Area`/`Bar` path and the unused Console CSS.
+  - Additional verification: every kind without empty modules; Holdings on Overview and the picker show the same balances; update the `console-analysis-hubs` and `console-owner-fixes` account specs; captures at five widths into `docs/design/captures/console-v2-3/`.
+- **Shared gate so far.** Run: item 1 (all of it); item 2 for `console-accounts`, `console-analysis-hubs`, `console-owner-fixes`, `console-recurring` and `console-foundation` (Desktop, Phone and WebKit, except `console-foundation` on Desktop only); item 3 on Accounts (the rendered audit and axe in `console-analysis-hubs`); item 4 only as the capture spec's no-sideways-scroll check at five widths for Accounts, Home and Overview (into the scratchpad, not committed); item 5 for the hero, facts, meter and chart; item 7 (below). Not run: committed captures, item 6's full keyboard pass across modules and dialogs, item 8 (Holdings against the picker).
+- **Real data (read-only, 9 December).** Nine accounts. The first, a credit card, shows its amount owed, credit-used meter and available credit consistent with its saved limit. The 30-day figure is $0.00 because nothing has settled since 30 September. No masked number is saved for it, so the card reads "No number saved". Only `/accounts` was opened; nothing was clicked.
+- **Open questions.**
+  1. Savings accounts move mostly through transfers, which `accountFlow` excludes, so their 30-day in and out shows little more than interest. Keep it, or take the 30-day figures from a read that includes transfers?
+  2. Balance history for an owed account colours "−$177 since Jan" as a loss, though owing less is good. Should owed charts invert the change colour?
+  3. The picker is a popover of buttons like Spending's menus, not an ARIA listbox. Is that acceptable?
+  4. Accounts are listed in database id order, as before. Should the picker group or sort them (cash, savings, cards, loans, investments)?
+- **Fixture setup.** Start Vite on 5320 with `halcyon-console-e2e` in `.claude/launch.json`. The owner's dev server runs on 5300. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
 
 ## Fresh-session resume prompt
 
@@ -206,12 +225,13 @@ Paste this into a new session to continue:
 
 ```text
 /pstack:poteto-mode
-Continue the Console v2 rollout in /Users/joel/Developer/fin-app.
+Continue the Console v2 rollout in /Users/joel/Developer/fin-app. This session does the SECOND HALF of Phase 3 (Accounts).
 
 1. Read AGENTS.md, app/CLAUDE.md, CURRENT_STATUS.md and SYSTEM_INTEGRITY.md.
-2. Read docs/design/console-v2-plan.md in full, especially "Latest handoff" and "Decisions for the owner". Check out the branch it names (git switch console-v2-plan, or the phase branch listed there).
-3. Check the real state before acting: git log --oneline -10, gh pr view 21 --json state,mergedAt, and whether main contains app/src/lib/overview.ts.
-4. Do only the next unchecked phase in the plan. Do not start a phase whose decisions are unanswered; ask me instead.
-5. Follow the plan's ground rules and shared gate evidence. Never write to the default local database. Browser checks use the fixture on port 5320.
-6. When you stop, for any reason, update the plan's "Latest handoff" section (date, branch, last green commit, next step, open questions) and commit it before ending.
+2. Read docs/design/console-v2-plan.md in full, especially "Phase 3 · Accounts", "3, first half, as built", "Latest handoff", the decisions (D5, D6, D7) and "Risks".
+3. git switch codex/console-v2-accounts. Check git log --oneline -10 and that the last green commit in the handoff is there.
+4. Do the "Second half, not started" items in the handoff, in that order, one green commit each (main tsc config and npm test). Check credit cards before Money in and out.
+5. Follow the ground rules and the shared gate evidence. Never write to the default local database. Browser checks use the fixture on 5320 (e2e/fixtures/console-accounts.ts adds a card and a loan). A read-only look at real data is allowed; click nothing that writes.
+6. When Phase 3 is complete, add the AGENTS.md Recent changes line, update INDEX.md, commit the captures, and stop for owner review. Do not push or open a PR without asking.
+7. When you stop, for any reason, update "Latest handoff" and commit it.
 ```

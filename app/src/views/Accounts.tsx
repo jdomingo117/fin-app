@@ -32,6 +32,7 @@ import { useView } from '../router'
 import { accountKind, accountTypeLabel, owedCents, thirtyDayFlow, thirtyDayWindow } from '../lib/accountView'
 import { AccountPicker } from './accounts/AccountPicker'
 import { AccountCard } from './accounts/AccountCard'
+import { AccountFacts } from './accounts/AccountFacts'
 import { useAccountIdentifiers } from '../hooks/useAccountIdentifiers'
 import './accounts/console-accounts.css'
 
@@ -385,12 +386,13 @@ export default function Accounts() {
                 <ConsoleChartValues labels={months.map(monthLabel)} series={series} />
               </>)}
             </ConsoleModule>
-            <ConsoleModule title="Spending categories" order={1}>
-              {flow.data && (categories.length ? <AllocationDonut key={selectedAccount.id} data={categories}
-                consoleStyle totalLabel="Listed categories" /> : <p>No category spending in this period.</p>)}
-            </ConsoleModule>
+            <AccountFacts account={selectedAccount} recent={recent} redacted={redacted} />
           </FocusRow>
-          <ConsoleModule title="Account activity" order={2}>{ledgerContent}</ConsoleModule>
+          <ConsoleModule title="Spending categories" order={2}>
+            {flow.data && (categories.length ? <AllocationDonut key={selectedAccount.id} data={categories}
+              consoleStyle totalLabel="Listed categories" /> : <p>No category spending in this period.</p>)}
+          </ConsoleModule>
+          <ConsoleModule title="Account activity" order={3}>{ledgerContent}</ConsoleModule>
         </>}
       </div>
       {dialogs}

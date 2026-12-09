@@ -85,3 +85,28 @@ test('each account shows its card art with type and masked number', async ({ pag
   await chooseAccount(page, 'Investments')
   await expect(card).toHaveCount(0)
 })
+
+test('the facts module shows what matters for each kind of account and hides with balances', async ({ page }) => {
+  await signInForConsole(page, true, undefined, accountsReply, 'fresh')
+  await page.goto(new URL('/accounts', dashboard).href)
+  const figures = (title: string) => page.getByRole('region', { name: title }).locator('.console-account-facts')
+  await expect(figures('Last 30 days')).toHaveText(/Money in · last 30 days\+\$7,080\.00.*Money out · last 30 days−\$2,810\.00/)
+
+  await chooseAccount(page, 'Rewards card')
+  const credit = page.getByRole('region', { name: 'Credit used' })
+  await expect(credit.locator('.console-stat-value')).toHaveText('30%')
+  await expect(credit.locator('.console-meter')).toHaveCount(1)
+  await expect(figures('Credit used')).toHaveText(/Amount owed\$2,400\.00.*Available credit\$5,600\.00.*Credit limit\$8,000\.00/)
+
+  await chooseAccount(page, 'Home loan')
+  await expect(figures('Amount owed')).toHaveText(/^Amount owed\$320,000\.00/)
+
+  await page.goto(new URL('/settings', dashboard).href)
+  await page.getByRole('switch', { name: 'Redact balances' }).click()
+  await page.evaluate(() => { history.pushState(null, '', '/accounts'); dispatchEvent(new PopStateEvent('popstate')) })
+  await chooseAccount(page, 'Rewards card')
+  await expect(page.locator('.console-expanded-hero .console-hero-amount')).toHaveText('Hidden')
+  await expect(credit).not.toContainText('$')
+  await expect(credit).not.toContainText('%')
+  await expect(credit.locator('.console-meter')).toHaveCount(0)
+})

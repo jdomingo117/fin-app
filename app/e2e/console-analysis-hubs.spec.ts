@@ -84,7 +84,7 @@ test('Accounts switches readings and closes each account dialog back to its open
   }
   await chooseAccount(page, 'High-interest savings')
   await expect(page.locator('.console-hero-amount')).toContainText('$75,000.00')
-  await expect(page.getByRole('img', { name: 'Monthly closing balances' })).toBeVisible()
+  await expect(page.getByRole('slider', { name: 'Monthly closing balances' })).toBeVisible()
 })
 
 test('Spending filters by range, account and category, and each menu returns focus', async ({ page }) => {

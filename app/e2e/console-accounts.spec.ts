@@ -110,3 +110,26 @@ test('the facts module shows what matters for each kind of account and hides wit
   await expect(credit).not.toContainText('%')
   await expect(credit.locator('.console-meter')).toHaveCount(0)
 })
+
+test('balance history plots month ends over 3, 6 or 12 months, and owed accounts as an amount owed', async ({ page }) => {
+  await signInForConsole(page, true, undefined, accountsReply, 'fresh')
+  await page.goto(new URL('/accounts', dashboard).href)
+  const history = page.getByRole('region', { name: 'Balance history' })
+  const rows = history.locator('.console-chart-values tbody tr')
+  // The fixture holds six month ends, June to November.
+  await expect(rows).toHaveCount(6)
+  // On WebKit the hero compacting after the scroll can move the pill from under the pointer, so press Enter.
+  await history.getByRole('button', { name: '3M' }).press('Enter')
+  await expect(history.getByRole('button', { name: '3M' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(rows).toHaveCount(3)
+  await expect(history.locator('.console-plot-readout')).toContainText('Nov 2026$12,880')
+  const slider = history.getByRole('slider', { name: 'Monthly closing balances' })
+  await slider.focus()
+  await page.keyboard.press('Home')
+  await expect(slider).toHaveAttribute('aria-valuetext', /^Sep 2026: /)
+
+  await chooseAccount(page, 'Rewards card')
+  const owed = page.getByRole('region', { name: 'Amount owed' }).first()
+  await expect(owed.getByRole('slider', { name: 'Amount owed at each month end' })).toBeVisible()
+  await expect(owed.locator('.console-plot-readout')).toContainText('Nov 2026$2,400')
+})

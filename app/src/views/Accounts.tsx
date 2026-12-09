@@ -4,7 +4,7 @@ import ReportStatus from '../components/ReportStatus'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useLocation, useOutletContext } from 'react-router-dom'
-import ConsoleHub, { ConsoleChartValues, ConsoleModule } from '../components/console/ConsoleHub'
+import ConsoleHub, { ConsoleModule } from '../components/console/ConsoleHub'
 import type { ConsoleOutlet } from '../components/console/ConsoleViewport'
 import { FocusRow } from '../components/console/FocusRow'
 import { Chip, SearchInput, Select } from '../components/Controls'
@@ -18,7 +18,7 @@ import Ledger from '../components/Ledger'
 import { categoryDisplayName, fmtCents, glowColor, type Glow } from '../data'
 import { gridStagger } from '../components/motion'
 import { useData } from '../contexts/DataContext'
-import { MONTHS, iso, TODAY, monthStart, monthEnd, addDays, auFyStart, LAST, monthLabel, monthAxisLabels, fullDayLabel } from '../lib/period'
+import { MONTHS, iso, TODAY, monthStart, monthEnd, addDays, auFyStart, LAST, monthLabel, fullDayLabel } from '../lib/period'
 import AddAccountModal from '../components/AddAccountModal'
 import InvestmentAccountActivity from '../components/InvestmentAccountActivity'
 import EditAccountModal from '../components/EditAccountModal'
@@ -33,6 +33,7 @@ import { accountKind, accountTypeLabel, owedCents, thirtyDayFlow, thirtyDayWindo
 import { AccountPicker } from './accounts/AccountPicker'
 import { AccountCard } from './accounts/AccountCard'
 import { AccountFacts } from './accounts/AccountFacts'
+import { BalanceHistory } from './accounts/BalanceHistory'
 import { useAccountIdentifiers } from '../hooks/useAccountIdentifiers'
 import './accounts/console-accounts.css'
 
@@ -338,8 +339,6 @@ export default function Accounts() {
     const pickerAccounts = identified.accounts.map(account => ({ ...account,
       meta: [accountTypeLabel(account.type), account.institution, account.identifier].filter(Boolean).join(' · ') }))
     const picked = pickerAccounts.find(account => account.id === selectedAccount.id)!
-    const months = history.data?.months.map(month => month.month) ?? []
-    const series = [{ label: 'Closing balance', data: trend, color: 'var(--console-chart-ink)' }]
     const valuations = investment.data?.monthly ?? []
     const art = selectedAccount.type === 'Invest'
       ? valuations.length > 1 ? {
@@ -374,18 +373,7 @@ export default function Accounts() {
         {selectedAccount.type === 'Invest' ? <InvestmentAccountActivity accountId={selectedAccount.id} overview={investment} /> : <>
           <ReportStatus report={flow} label="Account summary" />
           <FocusRow label="Account analysis" className="console-module-grid">
-            <ConsoleModule title="Balance history" tools={<div className="console-chart-switch">
-              <button type="button" aria-pressed={chartType === 'line'} onClick={() => setChartType('line')}>Line</button>
-              <button type="button" aria-pressed={chartType === 'bar'} onClick={() => setChartType('bar')}>Bar</button>
-            </div>}>
-              <ReportStatus report={history} label="Balance history" />
-              {history.data && (!trend.length ? <p>No closing balances yet.</p> : <>
-                {chartType === 'line' ? <Area key={selectedAccount.id} consoleStyle series={series} labels={monthAxisLabels(months)}
-                  height={265} ariaLabel="Monthly closing balances" /> : <Bar key={selectedAccount.id} consoleStyle series={series}
-                  labels={monthAxisLabels(months)} height={265} ariaLabel="Monthly closing balances by month" />}
-                <ConsoleChartValues labels={months.map(monthLabel)} series={series} />
-              </>)}
-            </ConsoleModule>
+            <BalanceHistory key={selectedAccount.id} owed={owed} report={history} redacted={redacted} />
             <AccountFacts account={selectedAccount} recent={recent} redacted={redacted} />
           </FocusRow>
           <ConsoleModule title="Spending categories" order={2}>

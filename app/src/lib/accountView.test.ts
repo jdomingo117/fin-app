@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  accountFacts, accountKind, orderAccounts, creditMeter, dayGroups, moneyInOut, sliceMonths, thirtyDayFlow, thirtyDayWindow, whereItWent,
+  accountFacts, accountKind, orderAccounts, creditMeter, dayGroups, moneyInOut, pageDays, sliceMonths, thirtyDayFlow, thirtyDayWindow, whereItWent,
 } from './accountView'
 
 describe('accountKind', () => {
@@ -169,5 +169,26 @@ describe('whereItWent', () => {
 
   it('is empty without spending', () => {
     expect(whereItWent([facet('Income', 0)])).toEqual([])
+  })
+})
+
+describe('pageDays', () => {
+  const row = (id: string, date: string, amount: number) => ({ id, date, amount })
+  const rows = [row('d', '2026-11-22', -500), row('c', '2026-11-22', 2000), row('b', '2026-11-21', -300), row('a', '2026-11-20', -100)]
+
+  it('shows every day when nothing follows', () => {
+    expect(pageDays(rows, false)).toMatchObject({ next: null, continues: false })
+    expect(pageDays(rows, false).days.map(day => [day.date, day.netCents])).toEqual([['2026-11-22', 1500], ['2026-11-21', -300], ['2026-11-20', -100]])
+  })
+
+  it('holds the last day back for the next page so no day is split', () => {
+    const page = pageDays(rows, true)
+    expect(page.days.map(day => day.date)).toEqual(['2026-11-22', '2026-11-21'])
+    expect(page.next).toEqual({ date: '2026-11-21', id: 'b' })
+    expect(page.continues).toBe(false)
+  })
+
+  it('keeps a single day that fills the page and says it continues', () => {
+    expect(pageDays(rows.slice(0, 2), true)).toMatchObject({ next: { date: '2026-11-22', id: 'c' }, continues: true })
   })
 })

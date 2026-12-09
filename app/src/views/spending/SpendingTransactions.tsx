@@ -32,7 +32,7 @@ export function SpendingTransactions({ filter: base, redacted }: { filter: Expen
   } })
   return <ConsoleModule title="Transactions" order={4}
     tools={<ConsoleButton variant="link" onClick={openLedger}>View these in the ledger →</ConsoleButton>}>
-    <div className="console-spending-search">
+    <div className="console-list-search">
       <input type="search" className="console-control" data-control-variant="console" value={query}
         onChange={event => setQuery(event.target.value)} placeholder="Search merchant" aria-label="Search spending transactions" />
       <span className="tabular-nums" aria-live="polite">{page.data ? `${matching} ${matching === 1 ? 'transaction' : 'transactions'}` : ''}</span>
@@ -46,7 +46,7 @@ export function SpendingTransactions({ filter: base, redacted }: { filter: Expen
         amount={{ cents: row.amount, redacted }}
         button={{ onClick: () => setEditing(row.parentTransactionId ?? row.id) }} />)}
     </ul>
-    {(page.page > 1 || page.data?.next) && <footer className="console-spending-pager">
+    {(page.page > 1 || page.data?.next) && <footer className="console-list-pager">
       <ConsoleButton disabled={page.page === 1} onClick={page.previous}>Previous</ConsoleButton>
       <span className="tabular-nums">Page {page.page}</span>
       <ConsoleButton disabled={!page.data?.next} onClick={() => page.data?.next && page.next(page.data.next)}>Next</ConsoleButton>

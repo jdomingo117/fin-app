@@ -160,3 +160,18 @@ button.console-row:is(:hover, [aria-pressed="true"]) { background: rgb(255 255 2
   .console-button { border-color: ButtonText; }
 }
 @keyframes console-meter-grow { from { transform: scaleX(0); } }
+
+/* List search and pager */
+.console-list-search { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block-end: 8px; }
+.console-list-search input {
+  flex: 1 1 200px;
+  min-block-size: var(--console-control-size);
+  padding-inline: 14px;
+  border: 1px solid var(--console-line);
+  border-radius: 12px;
+  background: var(--console-fill);
+  color: var(--console-ink);
+}
+.console-list-search input::placeholder { color: var(--console-label); }
+.console-list-search > span { color: var(--console-label); font-size: 13px; }
+.console-list-pager { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-block-start: 10px; color: var(--console-label); font-size: 13px; }

@@ -139,3 +139,18 @@ export function whereItWent(facets: readonly SpendFacet[], named = 6): CategoryS
   const largest = Math.max(0, ...rows.map(([, cents]) => cents))
   return rows.map(([category, cents]) => ({ category, cents, percent: Math.round(cents / total * 100), width: cents / largest * 100 }))
 }
+
+export type DayPage<T> = { days: DayGroup<T>[]; next: { date: string; id: string } | null; continues: boolean }
+
+/**
+ * A page of rows as whole days, so each day's net covers the whole day. When more rows follow,
+ * the last day is held back to start the next page, unless it is the page's only day; then it
+ * `continues` there and its net covers only these rows.
+ */
+export function pageDays<T extends { id: string; date: string; amount: number }>(rows: readonly T[], hasMore: boolean): DayPage<T> {
+  const days = dayGroups(rows)
+  if (!hasMore || !days.length) return { days, next: null, continues: false }
+  const kept = days.length > 1 ? days.slice(0, -1) : days
+  const last = kept.at(-1)!.rows.at(-1)!
+  return { days: kept, next: { date: last.date, id: last.id }, continues: kept.length === days.length }
+}

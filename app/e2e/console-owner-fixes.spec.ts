@@ -509,7 +509,7 @@ test('Rendered nested Console views, toasts and empty states use Australian sent
   await check(hub, 'Investment account')
 
   await chooseAccount(page, 'Everyday')
-  await page.getByRole('region', { name: 'Account activity' }).getByRole('button', { name: /Market grocer/ }).first().click()
+  await page.getByRole('region', { name: 'Transactions' }).getByRole('button', { name: /Market grocer/ }).first().click()
   const detail = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Close transaction detail' }) })
   await expect(detail).toBeVisible()
   await capture(page, '10-detail-case')
@@ -537,7 +537,7 @@ test('Rendered nested Console views, toasts and empty states use Australian sent
 test('Transaction detail aligns both selects and visibly fills the checked radio', async ({ page }) => {
   await openConsole(page)
   await page.goto(new URL('/accounts', dashboard).href)
-  await page.getByRole('region', { name: 'Account activity' }).getByRole('button', { name: /Market grocer/ }).first().click()
+  await page.getByRole('region', { name: 'Transactions' }).getByRole('button', { name: /Market grocer/ }).first().click()
   const detail = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Close transaction detail' }) })
   const category = detail.getByRole('combobox', { name: 'Transaction category' })
   const subcategory = detail.getByRole('combobox', { name: 'Transaction subcategory' })

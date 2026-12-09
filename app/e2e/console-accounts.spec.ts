@@ -203,3 +203,43 @@ test('where it went ranks 30 days of spending and lists the bills drawn on this 
   await expect(went.locator('.console-meter')).toHaveCount(0)
 })
 
+
+test('transactions group by day with each day net, filter by pill and search, and open the drawer', async ({ page }) => {
+  await signInForConsole(page, true, undefined, accountsReply, 'fresh')
+  await page.goto(new URL('/accounts', dashboard).href)
+  const list = page.getByRole('region', { name: 'Transactions' })
+  const days = list.locator('.console-account-day')
+  await expect(days.first()).toBeVisible()
+  // Each day's net is the sum of its rows.
+  for (const day of await days.all()) {
+    const net = await day.locator('header [data-sign], header span.tabular-nums').first().textContent()
+    const amounts = await day.locator('.console-row-amount').allTextContents()
+    const cents = (text: string) => (text.includes('−') || text.includes('-') ? -1 : 1) * Number(text.replace(/[^\d]/g, ''))
+    expect(cents(net!)).toBe(amounts.reduce((sum, text) => sum + cents(text), 0))
+  }
+
+  await list.getByRole('button', { name: 'Income', exact: true }).click()
+  await expect(list.getByRole('button', { name: 'Income', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(list.locator('.console-row-amount[data-sign="negative"]')).toHaveCount(0)
+  await list.getByRole('button', { name: 'Spending', exact: true }).click()
+  await expect(list.locator('.console-row-amount[data-sign="positive"]')).toHaveCount(0)
+  await list.getByRole('button', { name: 'All', exact: true }).click()
+
+  await list.getByRole('searchbox', { name: "Search this account's transactions" }).fill('market')
+  // Wait for the debounced search to settle, so the row clicked is the one that stays.
+  await expect(list.locator('.console-row').filter({ hasNotText: /Market grocer/i })).toHaveCount(0)
+  await expect(list.locator('.console-row').first()).toContainText(/Market grocer/i)
+  const row = list.getByRole('button', { name: /Market grocer/i }).first()
+  await row.click()
+  const detail = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Close transaction detail' }) })
+  await expect(detail).toBeVisible()
+  await detail.getByRole('button', { name: 'Close transaction detail' }).click()
+  await expect(detail).toHaveCount(0)
+  await expect(row).toBeFocused()
+
+  await page.goto(new URL('/settings', dashboard).href)
+  await page.getByRole('switch', { name: 'Redact balances' }).click()
+  await page.evaluate(() => { history.pushState(null, '', '/accounts'); dispatchEvent(new PopStateEvent('popstate')) })
+  await expect(days.first()).toBeVisible()
+  await expect(list).not.toContainText('$')
+})

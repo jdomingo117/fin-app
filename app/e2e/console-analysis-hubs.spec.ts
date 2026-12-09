@@ -35,7 +35,7 @@ for (const hub of hubs) {
     const surface = page.locator('.console-designed-scroll')
     await expect(surface).toHaveAttribute('data-hero-state', 'expanded')
     await expect(surface.getByRole('heading', { name: hub.name, exact: true, level: 1 })).toBeVisible()
-    await expect(surface.getByText('View chart values')).toBeVisible()
+    await expect(surface.getByText('View chart values').first()).toBeVisible()
     const viewport = page.locator('.console-viewport')
     const fullGlass = await viewport.getAttribute('data-effects-tier') === 'full'
       && await viewport.getAttribute('data-reduced') === 'false'

@@ -7,7 +7,6 @@ import { useLocation, useOutletContext } from 'react-router-dom'
 import ConsoleHub, { ConsoleModule } from '../components/console/ConsoleHub'
 import type { ConsoleOutlet } from '../components/console/ConsoleViewport'
 import { FocusRow } from '../components/console/FocusRow'
-import { Chip, SearchInput, Select } from '../components/Controls'
 import { Screen, ViewHeader } from '../components/Screen'
 import Tile from '../components/Tile'
 import Stat from '../components/Stat'
@@ -15,7 +14,7 @@ import Area from '../components/charts/Area'
 import Bar from '../components/charts/Bar'
 import AllocationDonut from '../components/AllocationDonut'
 import Ledger from '../components/Ledger'
-import { categoryDisplayName, fmtCents, glowColor, type Glow } from '../data'
+import { fmtCents, glowColor, type Glow } from '../data'
 import { gridStagger } from '../components/motion'
 import { useData } from '../contexts/DataContext'
 import { MONTHS, iso, TODAY, monthStart, monthEnd, addDays, auFyStart, LAST, monthLabel, fullDayLabel } from '../lib/period'
@@ -36,6 +35,7 @@ import { AccountFacts } from './accounts/AccountFacts'
 import { BalanceHistory } from './accounts/BalanceHistory'
 import { MoneyInOut } from './accounts/MoneyInOut'
 import { WhereItWent } from './accounts/WhereItWent'
+import { AccountTransactions } from './accounts/AccountTransactions'
 import { useAccountIdentifiers } from '../hooks/useAccountIdentifiers'
 import './accounts/console-accounts.css'
 
@@ -94,8 +94,9 @@ export default function Accounts() {
   const range = timeframeRange(timeframe)
   const today = iso(new Date())
   const enabled = !!selectedAccount && selectedAccount.type !== 'Invest'
+  const classic = enabled && !consoleRoute
   // Console reads its figures from the 30-day flow; this period flow is Classic's.
-  const flow = useReport([selectedAccount?.id,range,today],tenant=>accountFlow(tenant,selectedAccount.id,range,today),enabled && !consoleRoute)
+  const flow = useReport([selectedAccount?.id,range,today],tenant=>accountFlow(tenant,selectedAccount.id,range,today),classic)
   const history = useReport([selectedAccount?.id,today],tenant=>movements(tenant,today,selectedAccount.id),enabled)
   const identified = useAccountIdentifiers(!!consoleRoute)
   const recentWindow = thirtyDayWindow(today)
@@ -104,10 +105,10 @@ export default function Accounts() {
   const params = { p_account_ids: [selectedAccount?.id], p_from: range?.from, p_to: range?.to,
     p_category: filterCat === 'All' ? null : filterCat, p_account_search: searchQuery || null,
     p_account_flow: filterFlow === 'All' ? null : filterFlow.toLowerCase(), p_limit: 8 }
-  const activity = useKeysetPage(params, (tenant, cursor: LedgerCursor | null) => ledgerPage(tenant, params, cursor), enabled)
-  const options = useReport(['account categories', selectedAccount?.id], tenant => activityCategories(tenant, selectedAccount.id), enabled)
+  const activity = useKeysetPage(params, (tenant, cursor: LedgerCursor | null) => ledgerPage(tenant, params, cursor), classic)
+  const options = useReport(['account categories', selectedAccount?.id], tenant => activityCategories(tenant, selectedAccount.id), classic)
   const editor = useReport(['account editor',selectedAccount?.id,selectedTransactionId], tenant =>
-    hydrateParents(tenant,[selectedTransactionId!]), enabled && !!selectedTransactionId)
+    hydrateParents(tenant,[selectedTransactionId!]), classic && !!selectedTransactionId)
   if (!selectedAccount) {
     if (consoleRoute) return <ConsoleHub id="accounts" title="Accounts" period="" figure={{ label: 'Account balance' }}
       strip={[]} onBack={consoleRoute.back}>
@@ -165,28 +166,8 @@ export default function Accounts() {
   const pageCount = Math.max(1, Math.ceil(matching / itemsPerPage))
   const validPage = activity.page - 1
   const paginatedTxns = activity.data?.rows ?? []
-  const consolePeriods = [
-    ['All Time', 'All time'], ['This Week', 'This week'], ['This Month', 'This month'],
-    ['Last Month', 'Last month'], ['Last 3 Months', 'Last 3 months'],
-    ['This Year YTD', 'Calendar year to date'], ['Financial YTD', 'Financial year to date'],
-  ]
   const ledgerContent = <>
-    {consoleRoute ? <div className="mb-6 grid gap-4 border-b border-[var(--hair-soft)] pb-5">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Activity period">
-        {consolePeriods.map(([value, label]) => <Chip key={value} active={timeframe === value} onClick={() => setTimeframe(value)}>{label}</Chip>)}
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Search description" ariaLabel="Search description" />
-        <Select value={filterFlow} onChange={value => setFilterFlow(value as typeof filterFlow)} ariaLabel="Transaction type">
-          <option value="All">All transactions</option>
-          <option value="Income">Income</option>
-          <option value="Expense">Expenses</option>
-        </Select>
-        <Select value={filterCat} onChange={setFilterCat} ariaLabel="Category">
-          {allCategories.map(category => <option key={category} value={category}>{category === 'All' ? 'All categories' : categoryDisplayName(category)}</option>)}
-        </Select>
-      </div>
-    </div> : <div className="mb-6 flex flex-col gap-4 border-b border-[var(--hair-soft)] pb-5">
+    <div className="mb-6 flex flex-col gap-4 border-b border-[var(--hair-soft)] pb-5">
 
       {/* Quick Timeframe Selectors */}
       <div>
@@ -198,7 +179,6 @@ export default function Accounts() {
           {['All Time', 'This Week', 'This Month', 'Last Month', 'Last 3 Months', 'This Year YTD', 'Financial YTD'].map(tf => (
             <button
               key={tf}
-                  aria-pressed={consoleRoute ? timeframe === tf : undefined}
               onClick={() => { setTimeframe(tf) }}
               className={`px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-[0.04em] transition-colors duration-200 cursor-pointer whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-accent/50 ${
                 timeframe === tf
@@ -272,14 +252,14 @@ export default function Accounts() {
           </div>
         </div>
       </div>
-    </div>}
+    </div>
 
     <ReportStatus report={activity} label="Account activity" />
     <ReportStatus report={options} label="Category options" />
     {selectedTransactionId && <ReportStatus report={editor} label="Transaction" />}
     <div className="min-h-[300px]">
       {paginatedTxns.length > 0 ? (
-        <Ledger consoleStyle={theme === 'console'} rows={paginatedTxns} onEdit={(transaction) => setSelectedTransactionId(transaction.id)} />
+        <Ledger rows={paginatedTxns} onEdit={(transaction) => setSelectedTransactionId(transaction.id)} />
       ) : (
         <div className="py-10 text-center body-copy font-medium">No transactions found for this category.</div>
       )}
@@ -380,10 +360,10 @@ export default function Accounts() {
           <FocusRow label="Account analysis" className="console-module-grid">
             <BalanceHistory key={selectedAccount.id} owed={owed} report={history} redacted={redacted} />
             <AccountFacts account={selectedAccount} recent={recent} redacted={redacted} />
-            {inOut && <MoneyInOut key={selectedAccount.id} flow={inOut} today={today} redacted={redacted} />}
+            {inOut && <MoneyInOut key={'flow ' + selectedAccount.id} flow={inOut} today={today} redacted={redacted} />}
             <WhereItWent accountId={selectedAccount.id} recent={recent} today={today} redacted={redacted} />
           </FocusRow>
-          <ConsoleModule title="Account activity" order={3}>{ledgerContent}</ConsoleModule>
+          <AccountTransactions key={selectedAccount.id} accountId={selectedAccount.id} today={today} redacted={redacted} />
         </>}
       </div>
       {dialogs}

@@ -41,3 +41,23 @@ test('the account picker switches by menu, buttons and the bracket keys', async 
   await expect(trigger).toBeFocused()
   await expect(trigger).toContainText('Investments')
 })
+
+test('a Home account card hands its name and balance to the hero, and the hero shows 30 days', async ({ page }) => {
+  await signInForConsole(page, true, undefined, undefined, 'fresh')
+  const hero = page.locator('.console-expanded-hero')
+  const home = page.getByRole('tab', { name: 'Money' })
+  await home.click()
+  await page.getByRole('button', { name: /^Accounts/ }).first().focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/accounts$/)
+  // Home's hero shows cash assets, not this account, so the tile opens without a hand-off.
+  await expect(hero.locator('.console-handoff')).toHaveCount(0)
+  // Everyday's fictional month: $7,080 earned less $2,810 spent.
+  await expect(hero.locator('.console-figures')).toHaveText(/Income less spending · last 30 days\+\$4,270\.00/)
+  await page.getByRole('button', { name: 'Back to Home' }).click()
+
+  await page.getByRole('group', { name: 'Account cards' }).getByRole('button', { name: /High-interest savings/ }).click()
+  await expect(hero.locator('.console-hero-label')).toHaveText('High-interest savings')
+  await expect(hero.locator('.console-hero-amount')).toContainText('$75,000.00')
+  await expect(hero.locator('.console-headline > .console-handoff')).toHaveCount(2)
+})

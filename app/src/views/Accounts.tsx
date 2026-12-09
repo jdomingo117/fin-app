@@ -29,7 +29,7 @@ import { useRedactBalances } from '../hooks/useRedactBalances'
 import { useInvestmentOverview } from '../hooks/useInvestmentOverview'
 import { useKeysetPage } from '../hooks/useKeysetPage'
 import { useView } from '../router'
-import { accountTypeLabel } from '../lib/accountView'
+import { accountKind, accountTypeLabel, owedCents, thirtyDayFlow, thirtyDayWindow } from '../lib/accountView'
 import { AccountPicker } from './accounts/AccountPicker'
 import './accounts/console-accounts.css'
 
@@ -88,6 +88,8 @@ export default function Accounts() {
   const enabled = !!selectedAccount && selectedAccount.type !== 'Invest'
   const flow = useReport([selectedAccount?.id,range,today],tenant=>accountFlow(tenant,selectedAccount.id,range,today),enabled)
   const history = useReport([selectedAccount?.id,today],tenant=>movements(tenant,today,selectedAccount.id),enabled)
+  const recentWindow = thirtyDayWindow(today)
+  const recent = useReport(['account 30 days',selectedAccount?.id,today],tenant=>accountFlow(tenant,selectedAccount.id,recentWindow,today),enabled && !!consoleRoute)
   const investment = useInvestmentOverview(selectedAccount?.type === 'Invest' ? selectedAccount.id : undefined)
   const params = { p_account_ids: [selectedAccount?.id], p_from: range?.from, p_to: range?.to,
     p_category: filterCat === 'All' ? null : filterCat, p_account_search: searchQuery || null,
@@ -341,15 +343,17 @@ export default function Accounts() {
         comparison: valuations.map(point => Number(point.cumulative_contributions_cents)),
       } : selectedAccount.balance !== 0 ? { label: 'Current investment value', value: selectedAccount.balance } : undefined
       : trend.length ? { label: 'Monthly closing balances', values: trend } : undefined
+    const owed = ['credit', 'debt'].includes(accountKind(selectedAccount.type))
+    const thirtyDays = recent.data && thirtyDayFlow(recent.data.periods.current)
+    // Only a Home account card hands its name and balance to the hero; Home's own hero shows other figures.
+    const cardEntry = consoleRoute.entry?.id === 'accounts' && requestedAccountId
+      ? { ...consoleRoute.entry, origin: { label: consoleRoute.entry.origin?.label, figure: consoleRoute.entry.origin?.figure } } : undefined
     return <ConsoleHub id="accounts" title="Accounts" onBack={consoleRoute.back}
-      redacted={redacted}
+      redacted={redacted} entry={cardEntry}
       period={`Balance as of ${fullDayLabel(today)}`}
-      figure={{ label: selectedAccount.name, cents: selectedAccount.balance }}
-      strip={flow.data ? [
-        { label: 'Period income', cents: income, signed: true },
-        { label: 'Period spending', cents: -expenses, signed: true },
-        { label: 'Net cash flow', cents: netCashFlow, signed: true },
-      ] : []}
+      figure={owed ? { label: `${selectedAccount.name} · amount owed`, cents: owedCents(selectedAccount.balance) }
+        : { label: selectedAccount.name, cents: selectedAccount.balance }}
+      strip={thirtyDays ? [{ label: 'Income less spending · last 30 days', cents: thirtyDays.netCents, signed: true }] : []}
       art={art}
       filters={<>
         <AccountPicker accounts={pickerAccounts} selected={pickerAccounts.find(account => account.id === selectedAccount.id)!}

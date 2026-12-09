@@ -24,6 +24,7 @@ const routes = {
   settings: { path: '/settings', ready: '.console-module' },
 } satisfies Record<string, Route>
 const routeRegions: Partial<Record<keyof typeof routes, Record<string, string>>> = {
+  accounts: { modules: '.console-analysis-modules' },
   overview: { spending: '.console-overview-spending', 'activity-holdings': '.console-overview-secondary' },
   expenses: { analysis: '.console-spending-primary', detail: '.console-spending-secondary' },
   recurring: { detail: '.console-recurring .console-spending-secondary' },

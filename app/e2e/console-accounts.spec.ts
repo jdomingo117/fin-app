@@ -139,3 +139,35 @@ test('balance history plots month ends over 3, 6 or 12 months, and owed accounts
   await expect(owed.locator('.console-plot-readout')).toContainText('$1,200 more owed than in Jun')
   await expect(owed.locator('.console-plot-readout [data-sign]')).toHaveCount(0)
 })
+
+test('money in and out pairs six months of bars, moves by arrow key, and hides for cards and with balances', async ({ page }) => {
+  await signInForConsole(page, true, undefined, accountsReply, 'fresh')
+  await page.goto(new URL('/accounts', dashboard).href)
+  const flow = page.getByRole('region', { name: 'Money in and out' })
+  const months = flow.getByRole('group', { name: /^Months/ }).getByRole('button')
+  await expect(months).toHaveCount(6)
+  await expect(flow.locator('.console-chart-values tbody tr')).toHaveCount(6)
+  // Everyday's fictional November: $1,288 in, $1,159.20 out.
+  await expect(flow.locator('.console-flow-readout')).toHaveText(/^Nov 2026 so far\$1,288in\$1,159outNet \+\$129$/)
+  await months.last().focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(months.nth(4)).toBeFocused()
+  await expect(flow.locator('.console-flow-readout')).toContainText('Oct 2026')
+  await page.keyboard.press('Home')
+  await expect(months.first()).toBeFocused()
+  await expect(flow.locator('.console-flow-readout')).toContainText('Jun 2026')
+
+  await chooseAccount(page, 'High-interest savings')
+  await expect(page.getByRole('region', { name: 'Deposits and withdrawals' })).toBeVisible()
+  // The cash metric leaves cards and loans at zero, so the module is hidden for them.
+  await chooseAccount(page, 'Rewards card')
+  await expect(page.getByRole('region', { name: 'Purchases and payments' })).toHaveCount(0)
+  await expect(page.locator('.console-flow-bars')).toHaveCount(0)
+
+  await page.goto(new URL('/settings', dashboard).href)
+  await page.getByRole('switch', { name: 'Redact balances' }).click()
+  await page.evaluate(() => { history.pushState(null, '', '/accounts'); dispatchEvent(new PopStateEvent('popstate')) })
+  await expect(flow).toContainText('Chart values are hidden.')
+  await expect(flow).not.toContainText('$')
+  await expect(flow.locator('.console-flow-bars')).toHaveCount(0)
+})

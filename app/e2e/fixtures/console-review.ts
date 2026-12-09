@@ -154,6 +154,9 @@ export async function signInForConsole(page: Page, controlledClock = true, befor
       body = { months: [0.67, 0.72, 0.70, 0.84, 0.91, 1].map((ratio, index) => ({
         month: `2026-${String(6 + index).padStart(2, '0')}-01`,
         account_balance_cents: Math.round(balance * ratio),
+        // Every movement in and out, as the cash metric counts it. Zero for an unscoped read.
+        observed_in_cents: Math.round(Math.abs(balance) * .1),
+        observed_out_cents: -Math.round(Math.abs(balance) * .09 * ratio),
       })) }
     }
     if (key === 'cash_flow_report') {

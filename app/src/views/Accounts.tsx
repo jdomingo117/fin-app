@@ -29,11 +29,12 @@ import { useRedactBalances } from '../hooks/useRedactBalances'
 import { useInvestmentOverview } from '../hooks/useInvestmentOverview'
 import { useKeysetPage } from '../hooks/useKeysetPage'
 import { useView } from '../router'
-import { accountKind, accountTypeLabel, orderAccounts, owedCents, thirtyDayFlow, thirtyDayWindow } from '../lib/accountView'
+import { accountKind, accountTypeLabel, moneyInOut, orderAccounts, owedCents, thirtyDayFlow, thirtyDayWindow } from '../lib/accountView'
 import { AccountPicker } from './accounts/AccountPicker'
 import { AccountCard } from './accounts/AccountCard'
 import { AccountFacts } from './accounts/AccountFacts'
 import { BalanceHistory } from './accounts/BalanceHistory'
+import { MoneyInOut } from './accounts/MoneyInOut'
 import { useAccountIdentifiers } from '../hooks/useAccountIdentifiers'
 import './accounts/console-accounts.css'
 
@@ -351,6 +352,7 @@ export default function Accounts() {
       : undefined
     const owed = ['credit', 'debt'].includes(accountKind(selectedAccount.type))
     const thirtyDays = recent.data && thirtyDayFlow(recent.data.periods.current)
+    const inOut = history.data && moneyInOut(selectedAccount.type, history.data.months)
     // Only a Home account card hands its name and balance to the hero; Home's own hero shows other figures.
     const cardEntry = consoleRoute.entry?.id === 'accounts' && requestedAccountId
       ? { ...consoleRoute.entry, origin: { label: consoleRoute.entry.origin?.label, figure: consoleRoute.entry.origin?.figure } } : undefined
@@ -377,6 +379,7 @@ export default function Accounts() {
           <FocusRow label="Account analysis" className="console-module-grid">
             <BalanceHistory key={selectedAccount.id} owed={owed} report={history} redacted={redacted} />
             <AccountFacts account={selectedAccount} recent={recent} redacted={redacted} />
+            {inOut && <MoneyInOut key={selectedAccount.id} flow={inOut} today={today} redacted={redacted} />}
           </FocusRow>
           <ConsoleModule title="Spending categories" order={2}>
             {flow.data && (categories.length ? <AllocationDonut key={selectedAccount.id} data={categories}

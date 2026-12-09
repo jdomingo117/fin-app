@@ -100,3 +100,43 @@
 .console-account-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px 24px; margin: 0; }
 .console-account-facts dt { color: var(--console-label); font-size: 13px; }
 .console-account-facts dd { margin: 4px 0 0; font-size: 20px; font-weight: 300; }
+
+/* Money in and out */
+.console-flow-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--console-label); font-size: 12px; }
+.console-flow-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.console-flow-legend span::before { content: ""; inline-size: 12px; block-size: 12px; border-radius: 3px; background: var(--flow); }
+[data-flow="in"] { --flow: var(--color-console-pos); }
+[data-flow="out"] { --flow: var(--console-chart-tint); }
+.console-flow-readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; margin-block: 4px 10px; }
+.console-flow-readout > span:first-child { flex-basis: 100%; color: var(--console-label); font-size: 13px; }
+.console-flow-readout strong { font: 300 22px/1.2 var(--font-display); }
+.console-flow-readout small { margin-inline-start: 6px; color: var(--console-label); font: 400 12px var(--font-sans, inherit); }
+.console-flow-readout > span:last-child { font-size: 15px; }
+.console-flow-bars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; block-size: 200px; }
+.console-flow-bars button {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 6px 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--console-label);
+  cursor: pointer;
+}
+.console-flow-bars button[data-active] { background: var(--console-fill); color: var(--console-ink); font-weight: 600; }
+.console-flow-pair { display: flex; align-items: flex-end; justify-content: center; gap: 3px; min-block-size: 0; }
+.console-flow-pair i {
+  inline-size: 32%;
+  max-inline-size: 26px;
+  min-block-size: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--flow);
+  opacity: .55;
+  transform-origin: bottom;
+  animation: console-plot-rise .5s cubic-bezier(.2, .8, .2, 1) both;
+}
+.console-flow-bars button[data-active] i { opacity: 1; box-shadow: 0 0 14px var(--flow); }
+.console-flow-month { font-size: 12px; text-align: center; white-space: nowrap; }
+.console-viewport:is([data-reduced="true"], [data-effects-tier="balanced"]) .console-flow-pair i { animation: none; }

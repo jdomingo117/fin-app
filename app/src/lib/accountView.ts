@@ -102,3 +102,22 @@ export function dayGroups<T extends { date: string; amount: number }>(rows: read
   }
   return groups
 }
+
+export type FlowMonth = { month: string; inCents: number; outCents: number; netCents: number }
+export type MoneyInOut = { title: string; inLabel: string; outLabel: string; months: FlowMonth[] }
+type ObservedMonth = { month: string; observed_in_cents: number; observed_out_cents: number }
+
+/**
+ * Six months of every movement in and out of a cash or savings account, transfers included.
+ * Out is positive here. The cash metric counts only Liquid and Savings accounts, so cards,
+ * loans and debts would always read zero: they get null and the module is hidden.
+ */
+export function moneyInOut(type: Account['type'], months: readonly ObservedMonth[]): MoneyInOut | null {
+  const kind = accountKind(type)
+  if (kind !== 'cash' && kind !== 'savings') return null
+  const rows = months.slice(-6).map(({ month, observed_in_cents: inCents, observed_out_cents }) =>
+    ({ month, inCents, outCents: -observed_out_cents, netCents: inCents + observed_out_cents }))
+  return kind === 'savings'
+    ? { title: 'Deposits and withdrawals', inLabel: 'Deposits and interest', outLabel: 'Withdrawals', months: rows }
+    : { title: 'Money in and out', inLabel: 'Money in', outLabel: 'Money out', months: rows }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  accountFacts, accountKind, orderAccounts, creditMeter, dayGroups, sliceMonths, thirtyDayFlow, thirtyDayWindow,
+  accountFacts, accountKind, orderAccounts, creditMeter, dayGroups, moneyInOut, sliceMonths, thirtyDayFlow, thirtyDayWindow,
 } from './accountView'
 
 describe('accountKind', () => {
@@ -127,5 +127,26 @@ describe('dayGroups', () => {
 
   it('has no groups without rows', () => {
     expect(dayGroups([])).toEqual([])
+  })
+})
+
+describe('moneyInOut', () => {
+  const months = Array.from({ length: 12 }, (_, i) => ({
+    month: `2026-${String(i + 1).padStart(2, '0')}-01`, observed_in_cents: (i + 1) * 1000, observed_out_cents: -(i + 1) * 400,
+  }))
+
+  it('keeps the latest six months with out as a positive amount and a net', () => {
+    const flow = moneyInOut('Liquid', months)!
+    expect(flow.title).toBe('Money in and out')
+    expect(flow.months.map(month => month.month)).toEqual(['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01', '2026-12-01'])
+    expect(flow.months.at(-1)).toEqual({ month: '2026-12-01', inCents: 12000, outCents: 4800, netCents: 7200 })
+  })
+
+  it('names savings movements as deposits and withdrawals', () => {
+    expect(moneyInOut('Savings', months)).toMatchObject({ title: 'Deposits and withdrawals', inLabel: 'Deposits and interest', outLabel: 'Withdrawals' })
+  })
+
+  it('hides the module for accounts the cash metric leaves at zero', () => {
+    expect(['Credit Card', 'Debt', 'Loan', 'Invest'].map(type => moneyInOut(type as never, months))).toEqual([null, null, null, null])
   })
 })

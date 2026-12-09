@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom'
 import { Select } from '../components/Controls'
 import './console-ingestion.css'
 import { useBudget } from '../contexts/BudgetContext'
@@ -38,7 +39,9 @@ export default function Ingestion() {
   const { accounts } = identifiers
   const { go, theme } = useView()
   const { guardTaskNavigation } = useBudget()
-  const [accountId, setAccountId] = useState<string>(INITIAL_TARGET_ACCOUNT_ID)
+  // Accounts' Import statement arrives with its account chosen.
+  const requested = (useLocation().state as { accountId?: string } | null)?.accountId
+  const [accountId, setAccountId] = useState<string>(requested ?? INITIAL_TARGET_ACCOUNT_ID)
   const [importActive, setImportActive] = useState(false)
   const [progress, setProgress] = useState<ImportProgress>({ phase: 'upload', rows: 0 })
 

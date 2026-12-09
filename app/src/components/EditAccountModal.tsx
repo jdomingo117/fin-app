@@ -14,6 +14,8 @@ type Props = {
   account: Account
   isOpen: boolean
   onClose: () => void
+  /** Start the provider sync once the connection loads, as if Sync now were pressed. */
+  startSync?: boolean
 }
 
 interface Identifier {
@@ -60,7 +62,7 @@ function timeAgo(iso: string | null): string {
   return `${days}d ago`
 }
 
-export default function EditAccountModal({ account, isOpen, onClose }: Props) {
+export default function EditAccountModal({ account, isOpen, onClose, startSync }: Props) {
   const consoleStyle = useView().theme === 'console'
   const dialog = useDialogFocus({ active: consoleStyle && isOpen })
   const { refreshData } = useData()
@@ -238,6 +240,15 @@ export default function EditAccountModal({ account, isOpen, onClose }: Props) {
   useEffect(() => {
     if (isOpen) { void loadIdentifiers(); void loadConnection() }
   }, [isOpen, account.id])
+
+  // Fires once per opening, through the same flow as the Sync now button.
+  const syncStarted = useRef(false)
+  useEffect(() => {
+    if (!isOpen) { syncStarted.current = false; return }
+    if (!startSync || syncStarted.current || !connection || connection.syncRunning || connection.providerStatus === 'revoked') return
+    syncStarted.current = true
+    void syncNow()
+  }, [isOpen, startSync, connection])
 
   const addIdentifier = async () => {
     if (!newIdentifier) return

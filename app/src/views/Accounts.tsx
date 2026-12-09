@@ -68,7 +68,7 @@ function timeframeRange(tf: string): { from: string; to: string } | null {
 
 export default function Accounts() {
   const { accounts, refreshData } = useData()
-  const { toast, theme } = useView()
+  const { toast, theme, go } = useView()
   const redacted = useRedactBalances()
   const route = useOutletContext<ConsoleOutlet | null>()
   const consoleRoute = theme === 'console' ? route : null
@@ -82,6 +82,7 @@ export default function Accounts() {
   const [chartType, setChartType] = useState<'line' | 'bar'>('line')
   const [isAddingAccount, setIsAddingAccount] = useState(false)
   const [isEditingAccount, setIsEditingAccount] = useState(false)
+  const [syncing, setSyncing] = useState(false)
   const [isConnectingBank, setIsConnectingBank] = useState(false)
 
   // Filter States
@@ -305,8 +306,10 @@ export default function Accounts() {
     <EditAccountModal
       account={selectedAccount}
       isOpen={isEditingAccount}
+      startSync={syncing}
       onClose={() => {
         setIsEditingAccount(false)
+        setSyncing(false)
         // If the account was deleted, select the first available one
         if (!accounts.find(a => a.id === selectedAccountId) && accounts.length > 0) {
           setSelectedAccountId(accounts[0].id)
@@ -350,9 +353,12 @@ export default function Accounts() {
         <AccountPicker accounts={pickerAccounts} selected={picked}
           redacted={redacted} onSelect={setSelectedAccountId} />
         <div className="console-account-actions" role="group" aria-label="Account actions">
-        <button type="button" className="console-hub-back" onClick={() => setIsEditingAccount(true)}>Edit account</button>
-        <button type="button" className="console-hub-back" onClick={() => setIsConnectingBank(true)}>Connect bank</button>
-        <button type="button" className="console-hub-back" onClick={() => setIsAddingAccount(true)}>Add account</button>
+          <button type="button" className="console-hub-back" onClick={() => setIsEditingAccount(true)}>Edit account</button>
+          {selectedAccount.accountConnectionId && <button type="button" className="console-hub-back"
+            onClick={() => { setSyncing(true); setIsEditingAccount(true) }}>Sync now</button>}
+          <button type="button" className="console-hub-back" onClick={() => go('ingestion', { state: { accountId: selectedAccount.id } })}>Import statement</button>
+          <button type="button" className="console-hub-back" onClick={() => setIsConnectingBank(true)}>Connect bank</button>
+          <button type="button" className="console-hub-back" onClick={() => setIsAddingAccount(true)}>Add account</button>
         </div>
       </>}>
       <div className="console-analysis-modules">

@@ -243,3 +243,32 @@ test('transactions group by day with each day net, filter by pill and search, an
   await expect(days.first()).toBeVisible()
   await expect(list).not.toContainText('$')
 })
+
+test('actions sync a connected account through its dialog and open Import with the account chosen', async ({ page }) => {
+  const syncs: unknown[] = []
+  await signInForConsole(page, true, undefined, (resource, request, body) => {
+    if (resource === 'sync-provider') {
+      syncs.push(request.postDataJSON())
+      return { json: { done: true } }
+    }
+    return accountsReply(resource, request, body)
+  }, 'fresh')
+  await page.goto(new URL('/accounts', dashboard).href)
+  const actions = page.getByRole('group', { name: 'Account actions' })
+  // Everyday is the fixture's Up connection; savings is not connected, so it has no Sync now.
+  const sync = actions.getByRole('button', { name: 'Sync now' })
+  await sync.click()
+  const dialog = page.getByRole('dialog', { name: 'Edit account' })
+  await expect(dialog.getByRole('status').filter({ hasText: /^Up to date/ })).toBeVisible()
+  expect(syncs).toHaveLength(1)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(sync).toBeFocused()
+  expect(syncs).toHaveLength(1)
+
+  await chooseAccount(page, 'High-interest savings')
+  await expect(actions.getByRole('button', { name: 'Sync now' })).toHaveCount(0)
+  await actions.getByRole('button', { name: 'Import statement' }).click()
+  await expect(page).toHaveURL(/\/ingestion$/)
+  await expect(page.getByLabel('Import into')).toHaveValue('2b36ecb2-2ade-4b81-b26a-cb73d95d829b')
+})

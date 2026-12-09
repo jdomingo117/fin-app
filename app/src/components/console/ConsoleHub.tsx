@@ -206,7 +206,7 @@ export function ConsoleHomeButton({ onBack }: { onBack: () => void }) {
   </button>
 }
 
-export default function ConsoleHub({ id, title, compactLabel = title, period, figure, strip, art, filters, tabs, entry, onBack, children, redacted }: {
+export default function ConsoleHub({ id, title, compactLabel = title, period, figure, strip, art, heroArt, filters, tabs, entry, onBack, children, redacted }: {
   id: 'income' | 'dashboard' | 'accounts' | 'expenses' | 'goals' | 'bills'
   title: string
   /** Names the figure in the compact dock when the title alone wouldn't. */
@@ -215,6 +215,8 @@ export default function ConsoleHub({ id, title, compactLabel = title, period, fi
   figure: ConsoleFigure
   strip: ConsoleFigure[]
   art?: ConsoleArt
+  /** Drawn in place of the orb, such as an account's card. */
+  heroArt?: ReactNode
   filters?: ReactNode
   tabs?: ReactNode
   entry?: ConsoleEntry
@@ -284,7 +286,7 @@ export default function ConsoleHub({ id, title, compactLabel = title, period, fi
           <ConsoleHeadline id={id} label={figure.label} figure={figure} reduced={reduce} title={title} period={period} origin={entry?.origin} redacted={redacted} />
           {strip.length > 0 && <ConsoleFigureStrip figures={strip} redacted={redacted} />}
         </div>
-        <ConsoleHeroArt id={id} art={art} reduced={reduce} origin={entry?.origin?.art} redacted={redacted} />
+        {heroArt ?? <ConsoleHeroArt id={id} art={art} reduced={reduce} origin={entry?.origin?.art} redacted={redacted} />}
       </motion.section>
       {filters && filtersBelowHero && <div className="console-hub-filters console-hub-filters-mobile">{filters}</div>}
       <div className="console-hub-body">{children}</div>

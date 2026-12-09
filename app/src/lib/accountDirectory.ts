@@ -3,7 +3,7 @@ import { completePages, SCOPE_PAGE_SIZE } from './scopedPages'
 
 export function readAccounts(tenant:string) {
   return completePages(async(cursor:string|null)=>{
-    let q=supabase.from('accounts').select('id,name,type,balance,balance_source,balance_as_of')
+    let q=supabase.from('accounts').select('id,name,type,balance,balance_source,balance_as_of,credit_limit')
       .eq('tenant_id',tenant).order('id').limit(SCOPE_PAGE_SIZE)
     if(cursor)q=q.gt('id',cursor)
     const {data,error}=await q

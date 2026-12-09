@@ -4,7 +4,7 @@ import { useReport } from './useReport'
 import { supabase } from '../lib/supabaseClient'
 import { completePages, SCOPE_PAGE_SIZE } from '../lib/scopedPages'
 
-export function useAccountIdentifiers() {
+export function useAccountIdentifiers(enabled = true) {
   const {accounts} = useData()
   const report = useReport('account identifiers',async tenant => completePages(async (cursor: string | null) => {
     let query = supabase.from('account_identifiers').select('id,account_id,kind,value,source,confidence')
@@ -13,7 +13,7 @@ export function useAccountIdentifiers() {
     const {data,error} = await query
     if (error) throw error
     return {rows:data,next:data.length === SCOPE_PAGE_SIZE ? data.at(-1)!.id as string : null}
-  }))
+  }),enabled)
   const enriched = useMemo(()=>{
     const sourceRank = (source:string) => source === 'user' ? 0 : source === 'provider' ? 1 : 2
     const byAccount = new Map<string, NonNullable<typeof report.data>>()

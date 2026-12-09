@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { chooseAccount, dashboard, signInForConsole } from './fixtures/console-review'
+import { accountsReply } from './fixtures/console-accounts'
 
 test('the account picker switches by menu, buttons and the bracket keys', async ({ page }) => {
   // The fixture clock reads 22 November 2026 08:04 UTC, so this sync was ten minutes earlier.
@@ -60,4 +61,27 @@ test('a Home account card hands its name and balance to the hero, and the hero s
   await expect(hero.locator('.console-hero-label')).toHaveText('High-interest savings')
   await expect(hero.locator('.console-hero-amount')).toContainText('$75,000.00')
   await expect(hero.locator('.console-headline > .console-handoff')).toHaveCount(2)
+})
+
+test('each account shows its card art with type and masked number', async ({ page }) => {
+  await signInForConsole(page, true, undefined, accountsReply, 'fresh')
+  await page.goto(new URL('/accounts', dashboard).href)
+  const card = page.locator('[data-console-account-card]')
+  await expect(card).toHaveAccessibleName('Everyday, debit, ending 4417')
+  await expect(page.getByRole('button', { name: /^Viewing account/ })).toContainText('Transaction account · Up Bank · •••• 4417')
+
+  await chooseAccount(page, 'Rewards card')
+  await expect(card).toContainText('Fictional Bank')
+  await expect(card).toContainText('•••• 9032')
+  await expect(card.locator('.console-account-card-chip')).toHaveCount(1)
+  // A card's balance is owed: the hero shows it as a positive amount owed.
+  await expect(page.locator('.console-expanded-hero .console-hero-label')).toHaveText('Rewards card · amount owed')
+  await expect(page.locator('.console-expanded-hero .console-hero-amount')).toContainText('$2,400.00')
+
+  await chooseAccount(page, 'High-interest savings')
+  await expect(card).toContainText('No number saved')
+  await expect(card.locator('.console-account-card-chip')).toHaveCount(0)
+
+  await chooseAccount(page, 'Investments')
+  await expect(card).toHaveCount(0)
 })

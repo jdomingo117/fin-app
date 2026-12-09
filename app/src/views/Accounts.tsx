@@ -31,6 +31,8 @@ import { useKeysetPage } from '../hooks/useKeysetPage'
 import { useView } from '../router'
 import { accountKind, accountTypeLabel, owedCents, thirtyDayFlow, thirtyDayWindow } from '../lib/accountView'
 import { AccountPicker } from './accounts/AccountPicker'
+import { AccountCard } from './accounts/AccountCard'
+import { useAccountIdentifiers } from '../hooks/useAccountIdentifiers'
 import './accounts/console-accounts.css'
 
 /* Resolves a "Quick Timeframe Selector" label to a concrete ISO date range.
@@ -88,6 +90,7 @@ export default function Accounts() {
   const enabled = !!selectedAccount && selectedAccount.type !== 'Invest'
   const flow = useReport([selectedAccount?.id,range,today],tenant=>accountFlow(tenant,selectedAccount.id,range,today),enabled)
   const history = useReport([selectedAccount?.id,today],tenant=>movements(tenant,today,selectedAccount.id),enabled)
+  const identified = useAccountIdentifiers(!!consoleRoute)
   const recentWindow = thirtyDayWindow(today)
   const recent = useReport(['account 30 days',selectedAccount?.id,today],tenant=>accountFlow(tenant,selectedAccount.id,recentWindow,today),enabled && !!consoleRoute)
   const investment = useInvestmentOverview(selectedAccount?.type === 'Invest' ? selectedAccount.id : undefined)
@@ -331,8 +334,9 @@ export default function Accounts() {
   </>
 
   if (consoleRoute) {
-    const pickerAccounts = accounts.map(account => ({ ...account,
-      meta: [accountTypeLabel(account.type), account.institution].filter(Boolean).join(' · ') }))
+    const pickerAccounts = identified.accounts.map(account => ({ ...account,
+      meta: [accountTypeLabel(account.type), account.institution, account.identifier].filter(Boolean).join(' · ') }))
+    const picked = pickerAccounts.find(account => account.id === selectedAccount.id)!
     const months = history.data?.months.map(month => month.month) ?? []
     const series = [{ label: 'Closing balance', data: trend, color: 'var(--console-chart-ink)' }]
     const valuations = investment.data?.monthly ?? []
@@ -342,7 +346,7 @@ export default function Accounts() {
         values: valuations.map(point => Number(point.value_cents)),
         comparison: valuations.map(point => Number(point.cumulative_contributions_cents)),
       } : selectedAccount.balance !== 0 ? { label: 'Current investment value', value: selectedAccount.balance } : undefined
-      : trend.length ? { label: 'Monthly closing balances', values: trend } : undefined
+      : undefined
     const owed = ['credit', 'debt'].includes(accountKind(selectedAccount.type))
     const thirtyDays = recent.data && thirtyDayFlow(recent.data.periods.current)
     // Only a Home account card hands its name and balance to the hero; Home's own hero shows other figures.
@@ -355,8 +359,9 @@ export default function Accounts() {
         : { label: selectedAccount.name, cents: selectedAccount.balance }}
       strip={thirtyDays ? [{ label: 'Income less spending · last 30 days', cents: thirtyDays.netCents, signed: true }] : []}
       art={art}
+      heroArt={selectedAccount.type === 'Invest' ? undefined : <AccountCard account={picked} />}
       filters={<>
-        <AccountPicker accounts={pickerAccounts} selected={pickerAccounts.find(account => account.id === selectedAccount.id)!}
+        <AccountPicker accounts={pickerAccounts} selected={picked}
           redacted={redacted} onSelect={setSelectedAccountId} />
         <div className="console-account-actions" role="group" aria-label="Account actions">
         <button type="button" className="console-hub-back" onClick={() => setIsEditingAccount(true)}>Edit account</button>

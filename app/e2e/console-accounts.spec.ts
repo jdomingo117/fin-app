@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { auditConsoleChrome } from './fixtures/console-leftovers'
 import { chooseAccount, dashboard, signInForConsole } from './fixtures/console-review'
-import { accountsReply } from './fixtures/console-accounts'
+import { accountsReply, investmentReply } from './fixtures/console-accounts'
 import { recurringReply } from './fixtures/console-recurring'
 
 test('the account picker switches by menu, buttons and the bracket keys', async ({ page }) => {
@@ -73,9 +73,9 @@ test('each account shows its card art with type and masked number', async ({ pag
   await expect(card).toHaveAccessibleName('Everyday, debit, ending 4417')
   await expect(page.getByRole('button', { name: /^Viewing account/ })).toContainText('Transaction account · Up Bank · •••• 4417')
 
-  // Accounts are listed by kind: everyday, savings, cards, loans, then investments.
+  // Accounts are listed by kind: everyday, savings, cards, loans and debts, then investments.
   await chooseAccount(page, 'Rewards card')
-  await expect(page.locator('.console-account-position')).toHaveText('Account 3 of 5')
+  await expect(page.locator('.console-account-position')).toHaveText('Account 3 of 6')
   await expect(card).toContainText('Fictional Bank')
   await expect(card).toContainText('•••• 9032')
   await expect(card.locator('.console-account-card-chip')).toHaveCount(1)
@@ -88,7 +88,7 @@ test('each account shows its card art with type and masked number', async ({ pag
   await expect(card.locator('.console-account-card-chip')).toHaveCount(0)
 
   await chooseAccount(page, 'Investments')
-  await expect(page.locator('.console-account-position')).toHaveText('Account 5 of 5')
+  await expect(page.locator('.console-account-position')).toHaveText('Account 6 of 6')
   await expect(card).toHaveCount(0)
 })
 
@@ -220,17 +220,26 @@ test('transactions group by day with each day net, filter by pill and search, an
     expect(cents(net!)).toBe(amounts.reduce((sum, text) => sum + cents(text), 0))
   }
 
+  // The list empties while each read loads, so "no rows of the other kind" alone would pass on an empty list.
+  // Wait for the new rows first: once a pill is pressed, the rows of the previous filter are gone.
+  const amounts = list.locator('.console-row-amount')
   await list.getByRole('button', { name: 'Income', exact: true }).click()
   await expect(list.getByRole('button', { name: 'Income', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(amounts.first()).toHaveAttribute('data-sign', 'positive')
   await expect(list.locator('.console-row-amount[data-sign="negative"]')).toHaveCount(0)
   await list.getByRole('button', { name: 'Spending', exact: true }).click()
+  await expect(list.getByRole('button', { name: 'Spending', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(amounts.first()).toHaveAttribute('data-sign', 'negative')
   await expect(list.locator('.console-row-amount[data-sign="positive"]')).toHaveCount(0)
   await list.getByRole('button', { name: 'All', exact: true }).click()
+  await expect(list.locator('.console-list-search')).toContainText('8 transactions')
 
   await list.getByRole('searchbox', { name: "Search this account's transactions" }).fill('market')
-  // Wait for the debounced search to settle, so the row clicked is the one that stays.
+  // The unfiltered list also starts with Market grocer, so wait for the search's own count before clicking a row.
+  // Clicking earlier picks a row the search result then replaces, and the drawer cannot return focus to it.
+  await expect(list.locator('.console-list-search')).toContainText('2 transactions')
+  await expect(list.locator('.console-row')).toHaveCount(2)
   await expect(list.locator('.console-row').filter({ hasNotText: /Market grocer/i })).toHaveCount(0)
-  await expect(list.locator('.console-row').first()).toContainText(/Market grocer/i)
   const row = list.getByRole('button', { name: /Market grocer/i }).first()
   await row.click()
   const detail = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Close transaction detail' }) })
@@ -276,21 +285,7 @@ test('actions sync a connected account through its dialog and open Import with t
 })
 
 test('an investment account hides every amount, unit, price and chart line with balances hidden', async ({ page }) => {
-  await signInForConsole(page, true, undefined, resource => {
-    if (resource === 'investment_account_overview') return { json: {
-      holding_id: 'fixture-investment', instrument_name: 'Example index fund', identifier: 'EXF', calculated_units: '7684.2',
-      confirmed_units: null, reconciliation_status: 'Confirmed', net_external_contributions_cents: 7820000,
-      reinvested_distributions_cents: 14200, activity_count: 1, value_cents: 9644000, nav_price: '12.55', price_date: '2026-11-20',
-      valuation_status: 'current', market_movement_cents: 84000, cash_distributions_cents: 1200,
-    } }
-    if (resource === 'investment_account_monthly') return { json: [
-      { valuation_date: '2026-11-01', value_cents: 9644000, cumulative_contributions_cents: 7820000 },
-      { valuation_date: '2026-10-01', value_cents: 8580000, cumulative_contributions_cents: 7480000 },
-    ] }
-    if (resource === 'investment_activities') return { json: [{ id: 'fixture-activity', trade_date: '2026-11-03',
-      activity_type: 'purchase', quantity_delta: '79.6', unit_price: '12.5612', value_cents: 100000, brokerage_cents: 950 }] }
-    return undefined
-  }, 'fresh')
+  await signInForConsole(page, true, undefined, investmentReply, 'fresh')
   await page.goto(new URL('/accounts', dashboard).href)
   await chooseAccount(page, 'Investments')
   const modules = page.locator('.console-analysis-modules')
@@ -362,3 +357,71 @@ async function checkDialogAxe(page: Page) {
   await test.info().attach('axe', { body: JSON.stringify(results.violations), contentType: 'application/json' })
   expect.soft(results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))).toEqual([])
 }
+
+const kinds = ['Everyday', 'High-interest savings', 'Rewards card', 'Home loan', 'Tax instalments', 'Investments']
+const withHolding = (resource: string, request: Parameters<typeof accountsReply>[1], body: unknown) =>
+  investmentReply(resource) ?? accountsReply(resource, request, body)
+
+test('every kind of account renders each module with content', async ({ page }) => {
+  await signInForConsole(page, true, undefined, withHolding, 'fresh')
+  await page.goto(new URL('/accounts', dashboard).href)
+  const area = page.locator('.console-analysis-modules')
+  // A module is empty when nothing but its header, notes and loading status shows.
+  const contents = () => area.evaluate(root => ({
+    loading: root.querySelectorAll('[role="status"]').length,
+    modules: [...root.querySelectorAll('section.console-module')].map(module => ({
+      title: module.getAttribute('aria-label'),
+      filled: [...module.children].some(child => !child.matches('header, .console-account-note, [role="status"]')
+        && child.getClientRects().length > 0 && !!(child.textContent?.trim() || child.querySelector('svg'))),
+    })),
+  }))
+  for (const name of kinds) {
+    await chooseAccount(page, name)
+    await expect(page.getByRole('button', { name: /^Viewing account/ })).toContainText(name)
+    await expect.poll(async () => (await contents()).loading, { message: `${name} finishes loading` }).toBe(0)
+    const { modules } = await contents()
+    expect(modules.length, `${name} module count`).toBeGreaterThan(1)
+    expect(modules.filter(module => !module.filled).map(module => module.title), `${name} empty modules`).toEqual([])
+  }
+})
+
+test('holdings on the Overview and the account picker show the same balance for each account', async ({ page }) => {
+  await signInForConsole(page, true, undefined, accountsReply, 'fresh')
+  await page.goto(new URL('/dashboard?hub=overview', dashboard).href)
+  const holdings = page.getByRole('region', { name: 'Holdings' }).getByRole('list', { name: 'Accounts' }).getByRole('listitem')
+  await expect(holdings).toHaveCount(6)
+  const overview = await holdings.evaluateAll(items => items.map(item => {
+    const [name, balance] = item.querySelectorAll('.console-holding-line')[0].children
+    return [name.textContent, balance.textContent]
+  }))
+
+  await page.evaluate(() => { history.pushState(null, '', '/accounts'); dispatchEvent(new PopStateEvent('popstate')) })
+  await page.getByRole('button', { name: /^Viewing account/ }).click()
+  const options = page.getByRole('dialog', { name: 'Choose an account' }).getByRole('list', { name: 'Accounts' }).getByRole('button')
+  await expect(options).toHaveCount(6)
+  const picker = await options.evaluateAll(buttons => buttons.map(button =>
+    [button.querySelector(':scope > span > span')!.textContent, button.querySelector(':scope > span.tabular-nums')!.textContent]))
+  const byName = (rows: (string | null)[][]) => Object.fromEntries(rows.map(([name, balance]) => [name, balance]))
+  expect(byName(picker)).toEqual(byName(overview))
+  expect(byName(picker)['Rewards card']).toBe('−$2,400.00')
+})
+
+test('a cash account, a card and the investment account pass the leftover audit and axe', async ({ page }) => {
+  await signInForConsole(page, true, undefined, withHolding, 'fresh')
+  await page.goto(new URL('/accounts', dashboard).href)
+  const surface = page.locator('.console-designed-scroll')
+  for (const name of ['Everyday', 'Rewards card', 'Investments']) {
+    await chooseAccount(page, name)
+    await expect(page.getByRole('button', { name: /^Viewing account/ })).toContainText(name)
+    await expect(surface.locator('.console-analysis-modules [role="status"]')).toHaveCount(0)
+    // A new account's modules rise in; axe would measure a half-faded pill.
+    await surface.evaluate(node => Promise.all(node.getAnimations({ subtree: true })
+      .filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity)
+      .map(animation => animation.finished.catch(() => undefined))))
+    await page.keyboard.press('Tab')
+    await auditConsoleChrome(surface, `Accounts ${name}`)
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+    await test.info().attach(`axe ${name}`, { body: JSON.stringify(results.violations), contentType: 'application/json' })
+    expect.soft(results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), name).toEqual([])
+  }
+})

@@ -55,7 +55,7 @@
 .console-hub-tabs { margin-inline-start: auto; }
 .console-hub-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .console-hub-filters-mobile { position: relative; z-index: 3; margin: 0 var(--console-gutter) 16px; }
-.console-designed-scroll :is(.console-hub-filters button[aria-haspopup], .console-chart-switch button) {
+.console-designed-scroll .console-hub-filters button[aria-haspopup] {
   min-height: 42px;
   border-radius: 99px;
   border: 1px solid var(--console-line);
@@ -128,9 +128,6 @@
 .console-chart-legend span + span::before { border-top: 2px dashed var(--console-chart-net); }
 .console-area-line { filter: drop-shadow(0 0 4px var(--console-chart-tint)); }
 .console-chart-end { font-size: 12px; font-weight: 500; }
-.console-chart-switch { display: flex; align-items: center; gap: 5px; }
-.console-chart-switch button { padding: 0 12px; font-size: 13px; }
-.console-chart-switch button[aria-pressed="true"] { background: rgb(255 255 255 / .18); }
 .console-chart-values { margin-top: 12px; color: var(--console-label); font-size: 13px; }
 .console-chart-values summary { cursor: pointer; width: fit-content; min-height: 24px; }
 .console-values-scroll { overflow-x: auto; }
@@ -220,8 +217,6 @@ html[data-theme="console"] :is(.console-designed-scroll, [data-console-date-pick
 .console-analysis-modules { display: grid; gap: var(--console-analysis-gap); }
 .console-designed-scroll { --console-analysis-gap: clamp(14px, 1.6vw, 24px); }
 .console-analysis-modules :is(.glass, .console-module) { min-width: 0; }
-.console-analysis-modules .console-chart-switch { display: flex; gap: 5px; }
-.console-analysis-modules .console-chart-switch button { padding-inline: 12px; }
 
 .console-analysis-modules [data-console-row-item] { min-width: 0; }
 

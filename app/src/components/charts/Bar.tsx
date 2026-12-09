@@ -1,11 +1,9 @@
-import { consoleAxis, formatConsoleTick } from '../../lib/consoleAxis'
 import { useId, useState } from 'react'
 import anime from 'animejs'
 import { useChartReveal, CHART_EASE } from '../../hooks/useChartReveal'
 import { useResponsiveChartSize } from '../../hooks/useResponsiveChartSize'
 import { chartYTickCount, visibleTickIndices } from '../../lib/chartDensity'
 import { chartIndexFromPointer } from '../../lib/chartInteraction'
-import { fmtCents } from '../../data'
 import SharedChartTooltip from './SharedChartTooltip'
 
 export interface BarSeries {
@@ -39,7 +37,6 @@ export default function Bar({
   selectedIndex = null,
   onClickDataPoint,
   ariaLabel = "Outflow per-period bar chart",
-  consoleStyle = false,
 }: {
   series: BarSeries[]
   labels?: string[]
@@ -47,7 +44,6 @@ export default function Bar({
   selectedIndex?: number | null
   onClickDataPoint?: (idx: number) => void
   ariaLabel?: string
-  consoleStyle?: boolean
 }) {
   const { ref: containerRef, width: W, height: H, ready } = useResponsiveChartSize({
     // Preserve each existing call site's intended desktop proportion while
@@ -65,10 +61,8 @@ export default function Bar({
   const uid = useId().replace(/:/g, '')
 
   const all = series.flatMap((s) => s.data)
-  const maxValue = (all.length ? Math.max(...all) : 0) * 1.15
-  const minValue = Math.min(0, ...all) * 0.95
-  const axis = consoleStyle ? consoleAxis(Math.min(minValue, ...all), maxValue, yTickCount) : undefined
-  const { min, max } = axis ?? { min: minValue, max: maxValue }
+  const max = (all.length ? Math.max(...all) : 0) * 1.15
+  const min = Math.min(0, ...all) * 0.95
   const span = max - min || 1
 
   const yOf = (v: number) => padT + innerH - ((v - min) / span) * innerH
@@ -154,14 +148,14 @@ export default function Bar({
       <defs>
         {series.map((s, si) => (
           <linearGradient key={si} id={`bar-grad-${uid}-${si}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={consoleStyle ? 'var(--console-chart-tint)' : s.color} stopOpacity={consoleStyle ? .28 : .85} />
-            <stop offset="100%" stopColor={consoleStyle ? 'var(--console-chart-tint)' : s.color} stopOpacity={consoleStyle ? 0 : .12} />
+            <stop offset="0%" stopColor={s.color} stopOpacity={.85} />
+            <stop offset="100%" stopColor={s.color} stopOpacity={.12} />
           </linearGradient>
         ))}
       </defs>
 
       {/* Gridlines + Y Ticks */}
-      {(axis?.ticks ?? Array.from({ length: yTickCount }, (_, g) => max - (g / (yTickCount - 1)) * span)).map((val, g) => {
+      {Array.from({ length: yTickCount }, (_, g) => max - (g / (yTickCount - 1)) * span).map((val, g) => {
         const y = yOf(val)
         return (
           <g key={g}>
@@ -173,9 +167,9 @@ export default function Bar({
               fontSize={12}
               textAnchor="end"
               letterSpacing="0.04em"
-              className="tabular-nums" data-console-axis-tick={axis ? val : undefined}
+              className="tabular-nums"
             >
-              {axis ? formatConsoleTick(val) : formatChartTick(val)}
+              {formatChartTick(val)}
             </text>
           </g>
         )
@@ -218,7 +212,7 @@ export default function Bar({
             return (
               <rect
                 key={i}
-                className={consoleStyle ? 'console-area-line' : 'bar-rect'}
+                className="bar-rect"
                 data-y={y}
                 data-h={h}
                 x={x}
@@ -229,7 +223,7 @@ export default function Bar({
                 fill={`url(#${gradId})`}
                 stroke={isSelected ? 'var(--color-accent)' : s.color}
                 strokeWidth={isSelected ? 2 : 1.2}
-                style={{ opacity, transition: consoleStyle ? 'opacity var(--dur-reduced) ease' : 'opacity 0.15s ease, stroke 0.15s ease, stroke-width 0.15s ease', filter: isSelected ? 'drop-shadow(0 0 3px var(--color-accent))' : undefined }}
+                style={{ opacity, transition: 'opacity 0.15s ease, stroke 0.15s ease, stroke-width 0.15s ease', filter: isSelected ? 'drop-shadow(0 0 3px var(--color-accent))' : undefined }}
               />
             )
           })}
@@ -244,7 +238,7 @@ export default function Bar({
             items={series.map((s, index) => ({
               color: s.color,
               label: s.label ?? (series.length === 1 ? 'Value' : `Series ${index + 1}`),
-              value: consoleStyle ? fmtCents(s.data[hoveredIdx]) : formatChartVal(s.data[hoveredIdx]),
+              value: formatChartVal(s.data[hoveredIdx]),
             }))}
             anchorX={padL + hoveredIdx * spacing + spacing / 2}
             pointYs={series.map((s) => yOf(s.data[hoveredIdx]))}

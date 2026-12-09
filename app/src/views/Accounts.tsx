@@ -17,7 +17,7 @@ import Ledger from '../components/Ledger'
 import { fmtCents, glowColor, type Glow } from '../data'
 import { gridStagger } from '../components/motion'
 import { useData } from '../contexts/DataContext'
-import { MONTHS, iso, TODAY, monthStart, monthEnd, addDays, auFyStart, LAST, monthLabel, fullDayLabel } from '../lib/period'
+import { MONTHS, iso, TODAY, monthStart, monthEnd, addDays, auFyStart, LAST, fullDayLabel } from '../lib/period'
 import AddAccountModal from '../components/AddAccountModal'
 import InvestmentAccountActivity from '../components/InvestmentAccountActivity'
 import EditAccountModal from '../components/EditAccountModal'
@@ -532,7 +532,7 @@ export default function Accounts() {
             >
               <div className="mt-2">
                 <ReportStatus report={history} label="Balance history" />
-                <ol aria-label="Monthly closing balances" className="sr-only">{history.data?.months.map(m=><li key={m.month}>{theme === 'console' ? monthLabel(m.month) : m.month.slice(0,7)} · {fmtCents(m.account_balance_cents)}</li>)}</ol>
+                <ol aria-label="Monthly closing balances" className="sr-only">{history.data?.months.map(m=><li key={m.month}>{m.month.slice(0,7)} · {fmtCents(m.account_balance_cents)}</li>)}</ol>
                 {history.data && (chartType === 'line' ? (
                   <Area
                     key={selectedAccount.name + 'line'} // Force re-render on account swap for visual reveal animations

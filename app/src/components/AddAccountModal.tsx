@@ -24,7 +24,7 @@ const TYPE_DESCRIPTIONS: Record<AccountType, string> = {
   Savings: "Accounts intended for storing money. Typically earns interest with limited withdrawals.",
   Invest: "Brokerage accounts, superannuation, or other investment vehicles subject to market volatility.",
   'Credit Card': "Revolving line of credit. Highly active, usually paid off monthly.",
-  Loan: "Amortizing debt like a mortgage or car loan. Slowly paid off over time."
+  Loan: "Amortising debt like a mortgage or car loan. Slowly paid off over time."
 }
 
 export default function AddAccountModal({ isOpen, onClose }: Props) {

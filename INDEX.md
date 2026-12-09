@@ -660,9 +660,19 @@ implemented but the remaining M6 verification gates are still open.
   `AccountCard.tsx` draws the card art with the masked number from `useAccountIdentifiers(enabled)`,
   read on Console only. `AccountFacts.tsx` shows the kind's figures and the credit-used meter
   (`readAccounts` selects `credit_limit`). `BalanceHistory.tsx` plots `movement_history`'s month
-  ends with 3M, 6M and 12M. `lib/accountView.ts` owns the account kind and order, 30-day income and
-  spending (gross outflow, as Spending), the credit meter (owed negated for display only), the
-  range slices and day groups.
+  ends with 3M, 6M and 12M. `MoneyInOut.tsx` pairs six months of `movement_history`'s
+  `observed_in_cents` and `observed_out_cents` (every movement, transfers included) for cash and
+  savings only: the cash metric leaves cards, loans and debts at zero. `WhereItWent.tsx` ranks the
+  30-day flow's categories and lists the recurrence read's bills whose funding account is this one.
+  `AccountTransactions.tsx` pages `ledger_page` by whole days with each day's net, with All, Income
+  and Spending pills on `p_account_flow` (transfers excluded), search and the category drawer.
+  Sync now opens `EditAccountModal` with `startSync`, which runs its own Sync now flow; Import
+  statement opens Ingestion with `state.accountId`. `InvestmentAccountActivity` and
+  `InvestmentTaxAwareness` take `redacted`. `lib/accountView.ts` owns the account kind and order,
+  30-day income and spending (gross outflow, as Spending), the credit meter (owed negated for
+  display only), the range slices, day groups, `pageDays`, `moneyInOut` and `whereItWent`.
+  `console-parts.css` holds the list search and pager (`console-list-search`, `console-list-pager`)
+  shared by Spending and Accounts transactions.
   `ConsoleParts.tsx` provides rows, stats, meters, empty states and signed amounts.
   `ConsoleControls.tsx` provides Console selects, switches, buttons and links. `ConsolePills.tsx`
   provides segmented pills. `IconChip.tsx` has looks for transactions, account types, goals,

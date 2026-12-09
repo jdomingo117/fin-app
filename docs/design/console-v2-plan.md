@@ -190,31 +190,28 @@ The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
 
 ## Latest handoff
 
-- **Date.** 9 December 2026.
-- **Branch.** `codex/console-v2-accounts`, from `main` at `d65c7e8` (PR #24, Phase 2b, merged 9 December). Not pushed. No PR: Phase 3 gets one PR after both halves.
-- **Last green commit.** The owner-decisions commit after `16767ad` (code), which is also the latest handoff. All six type checks, browser types, 837 unit tests and the production build pass.
+- **Date.** 10 December 2026.
+- **Branch.** `codex/console-v2-accounts`, from `main` at `d65c7e8` (PR #24, Phase 2b). Not pushed. No PR: Phase 3 gets one PR once it is complete.
+- **Last green commit.** `ee8209e` (code), then this handoff commit. All six type checks, unused declarations, browser types, 847 unit tests and the production build pass. Console Playwright passes for `console-accounts`, `console-owner-fixes`, `console-analysis-hubs` and `console-workflows` on Desktop, Phone and WebKit (Phone skips owner-fixes by config).
+- **Why it stopped.** Session limits: the context window reached 70%, short of the 82% stop point, but the next item (the three dialogs) would have crossed it.
 - **Phase 3 checklist.**
-  - [x] a. `lib/accountView.ts` with 17 unit tests (`937e9ca`).
-  - [x] b. Account picker (`cca0d39`).
-  - [x] c. Hero with the selected balance or amount owed, 30-day change and the Home card hand-off (`baa4efa`).
-  - [x] d. Card art with type and masked number; `credit_limit` in `readAccounts` (`3cbc629`).
-  - [x] e. Facts module by account kind (`d30c3e7`).
-  - [x] f. Balance history over 12 month ends with 3M, 6M and 12M (`9cec581`).
-- **Second half, not started.**
-  - Money in and out: six months of paired bars from `movement_history`. Widen the `movements()` type in `reports.ts` for `observed_in_cents` and `observed_out_cents`. Check credit cards first (see Risks) and hide the module when their figures are zero.
-  - Where it went: category bars from the account flow read, replacing the Console `AllocationDonut` ("Spending categories").
-  - Coming up from this account: `planBills` filtered by funding account. No projected balance.
-  - Transactions: `ConsoleRow` list with All, In and Out pills (`p_account_flow`), search, day headers with each day's net (`dayGroups` is ready in `accountView.ts`), the drawer. Replaces the Console "Account activity" ledger, its period chips and selects.
-  - Actions: Edit, Sync now through the `EditAccountModal` flow, Connect bank, Add account, Import statement with the account preselected through router state. The three plain buttons under the picker are placeholders until then.
-  - Investment accounts: keep the orb and `InvestmentAccountActivity`, restyled, and fix its table leaking amounts under redaction.
-  - Account dialogs (`AddAccountModal`, `EditAccountModal`, `ConnectBankModal`) in Console glass with sentence-case titles and Console controls.
-  - Delete Accounts' `consoleStyle` branches, the Console `Area`/`Bar` path and the unused Console CSS.
-  - Additional verification: every kind without empty modules; Holdings on Overview and the picker show the same balances; update the `console-analysis-hubs` and `console-owner-fixes` account specs; captures at five widths into `docs/design/captures/console-v2-3/`.
-- **Shared gate so far.** Run: item 1 (all of it); item 2 for `console-accounts`, `console-analysis-hubs`, `console-owner-fixes`, `console-recurring` and `console-foundation` (Desktop, Phone and WebKit, except `console-foundation` on Desktop only); item 3 on Accounts (the rendered audit and axe in `console-analysis-hubs`); item 4 only as the capture spec's no-sideways-scroll check at five widths for Accounts, Home and Overview (into the scratchpad, not committed); item 5 for the hero, facts, meter and chart; item 7 (below). Not run: committed captures, item 6's full keyboard pass across modules and dialogs, item 8 (Holdings against the picker).
-- **Real data (read-only, 9 December).** Nine accounts. The first, a credit card, shows its amount owed, credit-used meter and available credit consistent with its saved limit. The 30-day figure is $0.00 because nothing has settled since 30 September. No masked number is saved for it, so the card reads "No number saved". Only `/accounts` was opened; nothing was clicked.
-- **Owner decisions (9 December).** The owner accepted the recommendations on the four first-half questions, provided figures stay accurate. The 30-day figures stay on `accountFlow`, relabelled income and spending, with spending as the gross outflow so it matches Spending. Owed charts word their change instead of colouring it. The picker stays a button menu. Accounts are listed by kind.
-- **Open questions.** None for the first half.
-- **Fixture setup.** Start Vite on 5320 with `halcyon-console-e2e` in `.claude/launch.json`. The owner's dev server runs on 5300. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
+  - [x] a–f. First half (see "3, first half, as built").
+  - [x] Money in and out (`c101435`). Six months of paired bars from `movement_history`; the `movements()` type carries `observed_in_cents` and `observed_out_cents`. Credit cards were checked in the SQL: under the cash metric `eligible` is true only for Liquid and Savings, so cards, loans and debts always read zero. The module is hidden for them, not tested at run time. Savings is titled "Deposits and withdrawals". Transfers are included, as the note under the title says.
+  - [x] Where it went and Coming up (`eba1393`). Category bars from the 30-day `accountFlow` read the facts module already makes, so both cover the same days: six named and Other, with share of spending. Coming up is a section at the foot of the same module, as in the prototype. It lists the shared recurrence read's active bills whose `accountId` is this account (five, then "And N more in Bills"), and is left out when there are none, so no kind gets an empty module. No projected balance. The Classic period flow no longer loads on Console.
+  - [x] Transactions (`f276c4a`). `AccountTransactions.tsx` replaces the Console activity ledger, its period chips and selects (deleted). Pills read **All, Income and Spending**, not In and Out: `p_account_flow` excludes transfers, the same reason the 30-day figures were relabelled. Search uses `p_account_search`. `pageDays` holds a page's last day back for the next page, so each day header's net covers the whole day; a day longer than 25 rows says it continues. The drawer returns focus to its row. The list search and pager styles moved to `console-parts.css` as `console-list-search`/`console-list-pager`, and Spending uses them too.
+  - [x] Actions (`19bc9fe`). Edit account, Sync now (provider accounts only), Import statement, Connect bank, Add account. Sync now opens `EditAccountModal` with a new `startSync` prop, which runs the modal's own Sync now once the connection loads, so the deferred `refreshData()` rule still holds. Import statement opens Ingestion with `state.accountId` preselected.
+  - [ ] Investment accounts, **partly done** (`ee8209e`). The redaction leak is fixed: metrics, units, NAV, the value chart, the activity table and the tax-time totals read Hidden or "Chart values are hidden." Still to do: the restyle. The module still renders the Classic `Metric` grid, the `Area` chart and an HTML table inside Console modules. Move them to `ConsoleStat`, `ConsoleLineChart` (value, with contributions as the values table or a second series) and `ConsoleRow`s.
+  - [ ] Account dialogs, not started. `AddAccountModal`, `EditAccountModal` and `ConnectBankModal` in Console glass with sentence-case titles and Console controls.
+  - [ ] Delete Accounts' `consoleStyle` branches, not started. Remaining: `AllocationDonut`'s `consoleStyle` path if nothing else uses it, `Area`'s `consoleStyle` path once investments move to `ConsoleLineChart`, `Ledger consoleStyle` callers outside Accounts (check before deleting), and unused Console CSS. Accounts' own Console activity branch is already gone.
+  - [ ] Additional verification, not started: every kind renders without empty modules (Liquid, Savings, Credit Card, Invest, Debt, Loan; the fixture has all but Debt); Holdings on Overview and the picker show the same balances; captures at five widths into `docs/design/captures/console-v2-3/`. The capture lever now has an Accounts region (`CONSOLE_CAPTURE_ROUTE=accounts CONSOLE_CAPTURE_REGION=modules`). The `console-analysis-hubs` and `console-owner-fixes` account specs are updated for the new modules (the "Account activity" region is now "Transactions", and a hub may hold several chart tables).
+  - [ ] AGENTS.md Recent changes line, when Phase 3 is complete.
+- **Shared gate so far.** Run: item 1 in full; item 2 for the four specs above on all three projects; item 5 for Money in and out, Where it went, Transactions and the investment account (each has a redaction assertion); item 6 in part (month bars by arrow keys, drawer focus return, Sync now's dialog returning focus). Not run this session: item 3's rendered leftover audit and axe on the new modules (the `console-analysis-hubs` axe check passed, but the leftover audit was not run separately); item 4's committed captures; item 7 (no look at real data this session); item 8 (Holdings against the picker).
+- **Fixture changes.** `console-review.ts`'s `movement_history` now returns fictional `observed_in_cents`/`observed_out_cents` scaled from the balance (zero for unscoped reads, so projections are unchanged), and `ledger_page` honours `p_account_flow`.
+- **Owner decisions (9 December) still stand.** Figures stay accurate first: the 30-day figures stay on `accountFlow`, labelled income and spending, with spending as the gross outflow; owed charts word their change; the picker stays a button menu; accounts are listed by kind.
+- **Open questions for the owner.**
+  1. Transactions pills read All, Income and Spending instead of the plan's In and Out, because the ledger's account flow excludes transfers. Keep that, or widen the read to every movement (a SQL change, so a migration decision)?
+  2. Coming up sits at the foot of Where it went, as in the prototype, rather than as its own module. Keep it there?
+- **Fixture setup.** Port 5320 was already served from this checkout by another session's Vite; Playwright reused it. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
 
 ## Fresh-session resume prompt
 
@@ -222,13 +219,14 @@ Paste this into a new session to continue:
 
 ```text
 /pstack:poteto-mode
-Continue the Console v2 rollout in /Users/joel/Developer/fin-app. This session does the SECOND HALF of Phase 3 (Accounts).
+Continue the Console v2 rollout in /Users/joel/Developer/fin-app. This session finishes Phase 3 (Accounts).
 
 1. Read AGENTS.md, app/CLAUDE.md, CURRENT_STATUS.md and SYSTEM_INTEGRITY.md.
-2. Read docs/design/console-v2-plan.md in full, especially "Phase 3 · Accounts", "3, first half, as built", "Latest handoff", the decisions (D5, D6, D7) and "Risks".
-3. git switch codex/console-v2-accounts. Check git log --oneline -10 and that the last green commit in the handoff is there.
-4. Do the "Second half, not started" items in the handoff, in that order, one green commit each (main tsc config and npm test). Check credit cards before Money in and out.
-5. Follow the ground rules and the shared gate evidence. Never write to the default local database. Browser checks use the fixture on 5320 (e2e/fixtures/console-accounts.ts adds a card and a loan). A read-only look at real data is allowed; click nothing that writes.
-6. When Phase 3 is complete, add the AGENTS.md Recent changes line, update INDEX.md, commit the captures, and stop for owner review. Do not push or open a PR without asking.
-7. When you stop, for any reason, update "Latest handoff" and commit it.
+2. Read docs/design/console-v2-plan.md, especially "Phase 3 · Accounts", "3, first half, as built", "Latest handoff" (its checklist and open questions), the decisions (D5, D6, D7) and "Risks".
+3. git switch codex/console-v2-accounts. Check git log --oneline -12 and that ee8209e and the handoff commit are there.
+4. Do the unchecked items in the handoff's Phase 3 checklist, in order, one green commit each (main tsc config and npm test): the investment restyle, the account dialogs in Console glass, deleting Accounts' consoleStyle branches and unused Console CSS, then the additional verification and captures in docs/design/captures/console-v2-3/.
+5. Follow the ground rules and the shared gate evidence, including the items the handoff lists as not run. Never write to the default local database. Browser checks use the fixture on 5320. A read-only look at real data is allowed; click nothing that writes.
+6. Check context and usage before each item; stop at a green commit before the auto-compact limit.
+7. When Phase 3 is complete, add the AGENTS.md Recent changes line, update INDEX.md, commit the captures, and stop for owner review. Do not push or open a PR without asking.
+8. When you stop, for any reason, update "Latest handoff" and commit it.
 ```

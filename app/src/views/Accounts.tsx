@@ -36,6 +36,7 @@ import { BalanceHistory } from './accounts/BalanceHistory'
 import { MoneyInOut } from './accounts/MoneyInOut'
 import { WhereItWent } from './accounts/WhereItWent'
 import { AccountTransactions } from './accounts/AccountTransactions'
+import { InvestmentModules } from './accounts/InvestmentModules'
 import { useAccountIdentifiers } from '../hooks/useAccountIdentifiers'
 import './accounts/console-accounts.css'
 
@@ -362,7 +363,7 @@ export default function Accounts() {
         </div>
       </>}>
       <div className="console-analysis-modules">
-        {selectedAccount.type === 'Invest' ? <InvestmentAccountActivity accountId={selectedAccount.id} overview={investment} redacted={redacted} /> : <>
+        {selectedAccount.type === 'Invest' ? <InvestmentModules key={selectedAccount.id} accountId={selectedAccount.id} overview={investment} redacted={redacted} /> : <>
           <FocusRow label="Account analysis" className="console-module-grid">
             <BalanceHistory key={selectedAccount.id} owed={owed} report={history} redacted={redacted} />
             <AccountFacts account={selectedAccount} recent={recent} redacted={redacted} />

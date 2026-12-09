@@ -300,7 +300,7 @@ test('an investment account hides every amount, unit, price and chart line with 
   await page.evaluate(() => { history.pushState(null, '', '/accounts'); dispatchEvent(new PopStateEvent('popstate')) })
   await chooseAccount(page, 'Investments')
   await expect(modules).toContainText('Chart values are hidden.')
-  await expect(modules.getByRole('row', { name: /Purchase/i })).toContainText('Hidden')
+  await expect(modules.getByRole('listitem').filter({ hasText: /Purchase/i })).toContainText('Hidden')
   for (const leak of ['$', '7684.2', '79.6', '12.5612', '12.55']) await expect(modules).not.toContainText(leak)
   await expect(modules.locator('svg path, .console-chart-values')).toHaveCount(0)
 })

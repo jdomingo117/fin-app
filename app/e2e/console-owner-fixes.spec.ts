@@ -670,7 +670,7 @@ test('Full effects masks particles behind each visible hero and signed figure', 
       await chooseAccount(page, 'Investments')
       const summary = page.getByRole('region', { name: 'Example index fund' })
       await expect(summary).toHaveCSS('opacity', '1')
-      const investmentReturn = summary.getByText('Investment return', { exact: true }).locator('..').locator('.tabular-nums')
+      const investmentReturn = summary.getByText('Investment return', { exact: true }).locator('..').locator('.console-stat-value')
       await investmentReturn.scrollIntoViewIfNeeded()
       await expect(investmentReturn).toBeInViewport({ ratio: 1 })
       const investmentBox = (await investmentReturn.boundingBox())!

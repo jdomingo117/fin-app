@@ -23,6 +23,8 @@ type ChartProps = {
   changeLabel?: (cents: number, since: string) => string
   /** A dashed reference line, such as the average bar. */
   average?: { cents: number; label: string }
+  /** More columns for the values table only, such as contributions beside a value. */
+  tableSeries?: readonly { label: string; data: number[] }[]
   redacted?: boolean
 }
 
@@ -42,7 +44,7 @@ function ConsoleChart(props: ChartProps & { mode: ChartMode }) {
   return <ConsolePlot {...props} />
 }
 
-function ConsolePlot({ points, mode, label, seriesLabel, showChange, changeLabel, average }: ChartProps & { mode: ChartMode }) {
+function ConsolePlot({ points, mode, label, seriesLabel, showChange, changeLabel, average, tableSeries = [] }: ChartProps & { mode: ChartMode }) {
   const id = useId()
   const audio = useConsolePreferences()
   const [active, setActive] = useState<number | null>(null)
@@ -141,6 +143,6 @@ function ConsolePlot({ points, mode, label, seriesLabel, showChange, changeLabel
         </g>}
       </svg>}
     </div>
-    <ConsoleChartValues labels={points.map(point => point.tableLabel ?? point.label)} series={[{ label: seriesLabel, data: values }]} />
+    <ConsoleChartValues labels={points.map(point => point.tableLabel ?? point.label)} series={[{ label: seriesLabel, data: values }, ...tableSeries]} />
   </>
 }

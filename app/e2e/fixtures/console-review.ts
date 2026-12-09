@@ -89,6 +89,12 @@ type FixtureResponse = { json: unknown; status?: number; headers?: Record<string
  */
 export type FixtureAppearance = 'classic' | 'fresh'
 
+/** Chooses an account in the Console Accounts picker by the start of its name. */
+export async function chooseAccount(page: Page, name: string) {
+  await page.getByRole('button', { name: /^Viewing account/ }).click()
+  await page.getByRole('dialog', { name: 'Choose an account' }).getByRole('button', { name: new RegExp('^' + name) }).click()
+}
+
 /** Fills and submits the sign-in form with the fixture account. */
 export async function submitSignIn(page: Page) {
   await page.locator('input[type="email"]').fill(fixtureEmail)
@@ -148,6 +154,9 @@ export async function signInForConsole(page: Page, controlledClock = true, befor
       body = { months: [0.67, 0.72, 0.70, 0.84, 0.91, 1].map((ratio, index) => ({
         month: `2026-${String(6 + index).padStart(2, '0')}-01`,
         account_balance_cents: Math.round(balance * ratio),
+        // Every movement in and out, as the cash metric counts it. Zero for an unscoped read.
+        observed_in_cents: Math.round(Math.abs(balance) * .1),
+        observed_out_cents: -Math.round(Math.abs(balance) * .09 * ratio),
       })) }
     }
     if (key === 'cash_flow_report') {
@@ -178,7 +187,9 @@ export async function signInForConsole(page: Page, controlledClock = true, befor
         (!params.p_account_ids || params.p_account_ids.includes(row.account_id)) &&
         (!params.p_category || row.category === params.p_category) &&
         (!params.p_query || row.merchant.toLowerCase().includes(params.p_query.toLowerCase())) &&
-        (!params.p_account_search || row.merchant.toLowerCase().includes(params.p_account_search.toLowerCase())))
+        (!params.p_account_search || row.merchant.toLowerCase().includes(params.p_account_search.toLowerCase())) &&
+        (!params.p_account_flow || (params.p_account_flow === 'income' ? row.amount > 0 && row.kind === 'income'
+          : row.amount < 0 && row.kind === 'expense')))
       body = {
         rows: (override ? rows : rows.slice(0, params.p_limit)).map(row => ({ ...row, id: row.parent_id,
           account_name: accounts.find(account => account.id === row.account_id)?.name, allocations: [] })),

@@ -1,0 +1,158 @@
+/* Picker */
+.console-account-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; inline-size: 100%; max-inline-size: 100%; }
+.console-designed-scroll .console-hub-filters .console-account-trigger {
+  flex: 0 1 560px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 72px;
+  gap: 14px;
+  padding: 10px 16px 10px 12px;
+  border-radius: 18px;
+}
+.console-account-trigger .console-menu-text { flex: 1; }
+.console-account-trigger .console-menu-text > span:last-child { font-size: 20px; font-weight: 300; }
+.console-account-trail { display: grid; justify-items: end; gap: 3px; min-inline-size: 0; font-size: 16px; white-space: nowrap; }
+.console-account-trail small { max-inline-size: 22ch; overflow: hidden; text-overflow: ellipsis; color: var(--console-label); font-size: 12px; }
+.console-account-step { display: flex; align-items: center; gap: 8px; }
+.console-account-arrow.console-plain {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  background: var(--console-fill);
+  color: var(--console-ink);
+}
+.console-account-arrow svg { inline-size: 20px; block-size: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.console-account-keys { display: inline-flex; align-items: center; gap: 8px; margin-inline-start: 4px; color: var(--console-label); font-size: 13px; }
+.console-account-keys kbd { padding: 2px 7px; border: 1px solid var(--console-line); border-radius: 6px; font: inherit; font-size: 12px; }
+.console-account-position { margin: 0 0 0 auto; color: var(--console-label); font-size: 13px; }
+.console-account-menu { inline-size: min(440px, calc(100vw - 16px)); }
+.console-account-menu .console-menu-option > :last-child { white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .console-account-keys { display: none; }
+  .console-account-position { flex-basis: 100%; margin-inline-start: 0; }
+  .console-account-trail small { display: none; }
+}
+.console-account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Card art */
+.console-account-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  inline-size: min(100%, 300px);
+  aspect-ratio: 1.586;
+  margin: 0;
+  padding: 18px 20px;
+  overflow: hidden;
+  border-radius: 18px;
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 100% 0%, oklch(0.72 0.15 var(--card-hue) / .9) 0%, transparent 60%),
+    linear-gradient(145deg, oklch(0.52 0.15 var(--card-hue)) 0%, oklch(0.26 0.1 calc(var(--card-hue) + 30)) 100%);
+  box-shadow: 0 24px 50px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .3);
+  justify-self: center;
+  align-self: center;
+}
+.console-account-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, rgb(255 255 255 / .3) 0%, rgb(255 255 255 / 0) 45%);
+  pointer-events: none;
+}
+.console-account-card > span { position: relative; }
+.console-account-card-top, .console-account-card-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; font-size: 12px; }
+.console-account-card-top > :last-child, .console-account-card-bottom > :last-child { color: rgb(255 255 255 / .88); text-align: end; }
+.console-account-card-bottom > :first-child { font-size: 17px; letter-spacing: .12em; white-space: nowrap; }
+.console-account-card-bottom > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.console-account-card-chip {
+  inline-size: 42px;
+  block-size: 32px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, rgb(255 255 255 / .75), rgb(255 255 255 / .35));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5);
+}
+@media (max-width: 760px) {
+  .console-designed-scroll .console-expanded-hero > .console-account-card {
+    grid-area: art;
+    inline-size: var(--console-overview-phone-art);
+    padding: 8px 9px;
+    border-radius: 9px;
+    justify-self: end;
+  }
+  .console-account-card-top { font-size: 8.5px; }
+  .console-account-card-top > :first-child, .console-account-card-bottom > :last-child { display: none; }
+  .console-account-card-bottom > :first-child { font-size: 9.5px; letter-spacing: .04em; }
+  .console-account-card-bottom > [data-missing] { visibility: hidden; }
+  .console-account-card-chip { inline-size: 18px; block-size: 13px; border-radius: 3px; }
+}
+@media (forced-colors: active) {
+  .console-account-card { border: 1px solid CanvasText; }
+}
+
+/* Facts */
+.console-account-meter { display: grid; gap: 10px; margin-block-end: 18px; }
+.console-account-note { margin: 0; color: var(--console-label); font-size: 13px; }
+.console-account-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px 24px; margin: 0; }
+.console-account-facts dt { color: var(--console-label); font-size: 13px; }
+.console-account-facts dd { margin: 4px 0 0; font-size: 20px; font-weight: 300; }
+
+/* Money in and out */
+.console-flow-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--console-label); font-size: 12px; }
+.console-flow-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.console-flow-legend span::before { content: ""; inline-size: 12px; block-size: 12px; border-radius: 3px; background: var(--flow); }
+[data-flow="in"] { --flow: var(--color-console-pos); }
+[data-flow="out"] { --flow: var(--console-chart-tint); }
+.console-flow-readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; margin-block: 4px 10px; }
+.console-flow-readout > span:first-child { flex-basis: 100%; color: var(--console-label); font-size: 13px; }
+.console-flow-readout strong { font: 300 22px/1.2 var(--font-display); }
+.console-flow-readout small { margin-inline-start: 6px; color: var(--console-label); font: 400 12px var(--font-sans, inherit); }
+.console-flow-readout > span:last-child { font-size: 15px; }
+.console-flow-bars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; block-size: 200px; }
+.console-flow-bars button {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 6px 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--console-label);
+  cursor: pointer;
+}
+.console-flow-bars button[data-active] { background: var(--console-fill); color: var(--console-ink); font-weight: 600; }
+.console-flow-pair { display: flex; align-items: flex-end; justify-content: center; gap: 3px; min-block-size: 0; }
+.console-flow-pair i {
+  inline-size: 32%;
+  max-inline-size: 26px;
+  min-block-size: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--flow);
+  opacity: .55;
+  transform-origin: bottom;
+  animation: console-plot-rise .5s cubic-bezier(.2, .8, .2, 1) both;
+}
+.console-flow-bars button[data-active] i { opacity: 1; box-shadow: 0 0 14px var(--flow); }
+.console-flow-month { font-size: 12px; text-align: center; white-space: nowrap; }
+.console-viewport:is([data-reduced="true"], [data-effects-tier="balanced"]) .console-flow-pair i { animation: none; }
+
+/* Where it went */
+.console-account-coming { display: grid; gap: 6px; margin-block-start: 16px; padding-block-start: 14px; border-block-start: 1px solid var(--console-line); }
+.console-account-coming h3 { margin: 0; color: var(--console-label); font-size: 13px; font-weight: 400; }
+
+/* Transactions */
+.console-account-day { display: grid; gap: 2px; margin-block-start: 14px; }
+.console-account-day header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-block-end: 4px; border-block-end: 1px solid var(--console-line); font-size: 13px; }
+.console-account-day h3 { margin: 0; color: var(--console-label); font-size: 13px; font-weight: 400; }
+
+/* Investments */
+.console-investment-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 24px; }
+.console-investment-price { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-block-start: 18px; padding-block-start: 14px; border-block-start: 1px solid var(--console-line); }
+.console-investment-price p { flex: 1 1 220px; }
+.console-investment-pct { margin-inline-start: 8px; color: var(--console-label); font: 400 13px var(--font-sans, inherit); white-space: nowrap; }
+.console-investment-status { flex: none; inline-size: 13rem; }

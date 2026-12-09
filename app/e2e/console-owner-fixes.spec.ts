@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { collectConsoleChrome } from './fixtures/console-leftovers'
 import { workflowReplies } from './fixtures/console-workflow-replies'
 import { recurringReply } from './fixtures/console-recurring'
-import { dashboard, signInForConsole } from './fixtures/console-review'
+import { chooseAccount, dashboard, signInForConsole } from './fixtures/console-review'
 
 const sections = (page: Page) => page.getByRole('toolbar', { name: 'Money sections' })
 
@@ -424,8 +424,7 @@ test('Investment orb compares history and pads the fallback value inside the rin
     return investmentReply(resource)
   })
   await page.goto(new URL('/accounts', dashboard).href)
-  const select = page.getByRole('combobox', { name: 'Select account' })
-  await select.selectOption({ label: 'Investments (Invest)' })
+  await chooseAccount(page, 'Investments')
   const hero = page.locator('.console-expanded-hero')
   await expect(hero.locator('.console-hero-amount')).toContainText('$96,440')
   await expect(hero.getByText(/Holdings appear here/)).toHaveCount(0)
@@ -445,11 +444,11 @@ test('Investment orb compares history and pads the fallback value inside the rin
     expect(padding, `inner-ring padding at ${width}px`).toBeGreaterThanOrEqual(.12)
     if (width === 1440) await capture(page, '09-investment-fallback')
   }
-  await select.selectOption({ label: 'Empty fixture holding (Invest)' })
+  await chooseAccount(page, 'Empty fixture holding')
   await expect(hero.getByText(/Holdings appear here/)).toBeVisible()
   hasHistory = true
   await page.setViewportSize({ width: 1440, height: 900 })
-  await select.selectOption({ label: 'Investments (Invest)' })
+  await chooseAccount(page, 'Investments')
   const lines = hero.locator('.console-orb-line')
   await expect(lines).toHaveCount(2)
   await expect(fallback).toHaveCount(0)
@@ -500,7 +499,7 @@ test('Rendered nested Console views, toasts and empty states use Australian sent
   await check(picker, 'Date range picker')
 
   await page.goto(new URL('/accounts', dashboard).href)
-  await page.getByRole('combobox', { name: 'Select account' }).selectOption({ label: 'Investments (Invest)' })
+  await chooseAccount(page, 'Investments')
   const price = page.getByRole('button', { name: 'Refresh price', exact: true })
   const investmentReturn = page.getByText('Investment return', { exact: true }).locator('..').locator('[data-sign="positive"]')
   await expect(investmentReturn).toHaveText(/^\+\$/)
@@ -509,8 +508,8 @@ test('Rendered nested Console views, toasts and empty states use Australian sent
   await capture(page, '10-investment-case')
   await check(hub, 'Investment account')
 
-  await page.getByRole('combobox', { name: 'Select account' }).selectOption({ label: 'Everyday (Liquid)' })
-  await page.getByRole('region', { name: 'Account activity' }).getByRole('button', { name: /Market grocer/ }).first().click()
+  await chooseAccount(page, 'Everyday')
+  await page.getByRole('region', { name: 'Transactions' }).getByRole('button', { name: /Market grocer/ }).first().click()
   const detail = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Close transaction detail' }) })
   await expect(detail).toBeVisible()
   await capture(page, '10-detail-case')
@@ -538,7 +537,7 @@ test('Rendered nested Console views, toasts and empty states use Australian sent
 test('Transaction detail aligns both selects and visibly fills the checked radio', async ({ page }) => {
   await openConsole(page)
   await page.goto(new URL('/accounts', dashboard).href)
-  await page.getByRole('region', { name: 'Account activity' }).getByRole('button', { name: /Market grocer/ }).first().click()
+  await page.getByRole('region', { name: 'Transactions' }).getByRole('button', { name: /Market grocer/ }).first().click()
   const detail = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Close transaction detail' }) })
   const category = detail.getByRole('combobox', { name: 'Transaction category' })
   const subcategory = detail.getByRole('combobox', { name: 'Transaction subcategory' })
@@ -668,10 +667,10 @@ test('Full effects masks particles behind each visible hero and signed figure', 
     const box = (await figure.boundingBox())!
     expect(await spriteDelta(Math.floor(box.x + box.width / 2) - 4, Math.floor(box.y + box.height / 2) - 4)).toBeLessThan(3)
     if (route === '/accounts') {
-      await page.getByRole('combobox', { name: 'Select account' }).selectOption({ label: 'Investments (Invest)' })
+      await chooseAccount(page, 'Investments')
       const summary = page.getByRole('region', { name: 'Example index fund' })
       await expect(summary).toHaveCSS('opacity', '1')
-      const investmentReturn = summary.getByText('Investment return', { exact: true }).locator('..').locator('.tabular-nums')
+      const investmentReturn = summary.getByText('Investment return', { exact: true }).locator('..').locator('.console-stat-value')
       await investmentReturn.scrollIntoViewIfNeeded()
       await expect(investmentReturn).toBeInViewport({ ratio: 1 })
       const investmentBox = (await investmentReturn.boundingBox())!

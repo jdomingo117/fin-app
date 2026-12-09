@@ -43,7 +43,7 @@ export interface FlowParams {
 }
 export const cashFlow = (tenant:string, params:FlowParams) => report<Flow>(supabase.rpc('cash_flow_report',{p_tenant:tenant,...params}))
 export const movements = (tenant:string, date:string, account:string) =>
-  report<{months:{month:string;account_balance_cents:number}[]}>(supabase.rpc('movement_history',{p_tenant:tenant,p_as_of:date,p_account_ids:[account]}))
+  report<{months:{month:string;account_balance_cents:number;observed_in_cents:number;observed_out_cents:number}[]}>(supabase.rpc('movement_history',{p_tenant:tenant,p_as_of:date,p_account_ids:[account]}))
 
 export async function monthlyWorth(tenant:string) {
   const {data,error} = await supabase.from('net_worth_monthly').select('month,value_cents::text').eq('tenant_id',tenant)

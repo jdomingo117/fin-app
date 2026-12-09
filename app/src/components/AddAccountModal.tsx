@@ -6,6 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabaseClient'
 import { useData } from '../contexts/DataContext'
 import { Button } from './Controls'
+import { ConsoleSelect, consoleButtonClass } from './console/ConsoleControls'
+import './console/glass-surface.css'
 import { InlineActivity } from './OperationStatus'
 
 type Props = {
@@ -15,12 +17,14 @@ type Props = {
 
 type AccountType = 'Liquid' | 'Savings' | 'Invest' | 'Credit Card' | 'Loan'
 
+const TYPES: AccountType[] = ['Liquid', 'Savings', 'Invest', 'Credit Card', 'Loan']
+
 const TYPE_DESCRIPTIONS: Record<AccountType, string> = {
   Liquid: "Everyday transactional accounts like your checking account. Funds are highly accessible.",
   Savings: "Accounts intended for storing money. Typically earns interest with limited withdrawals.",
   Invest: "Brokerage accounts, superannuation, or other investment vehicles subject to market volatility.",
   'Credit Card': "Revolving line of credit. Highly active, usually paid off monthly.",
-  Loan: "Amortizing debt like a mortgage or car loan. Slowly paid off over time."
+  Loan: "Amortising debt like a mortgage or car loan. Slowly paid off over time."
 }
 
 export default function AddAccountModal({ isOpen, onClose }: Props) {
@@ -110,6 +114,7 @@ export default function AddAccountModal({ isOpen, onClose }: Props) {
             role={consoleStyle ? 'dialog' : undefined}
             aria-modal={consoleStyle ? true : undefined}
             aria-label={consoleStyle ? 'Add account' : undefined}
+            data-console-surface={consoleStyle ? 'sheet' : undefined}
             tabIndex={consoleStyle ? -1 : undefined}
             onKeyDown={consoleStyle ? event => {
               if (event.key === 'Escape' && !event.defaultPrevented) {
@@ -121,15 +126,15 @@ export default function AddAccountModal({ isOpen, onClose }: Props) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className={`relative w-full max-w-md ${consoleStyle ? 'max-h-[85dvh] overflow-y-auto' : 'overflow-hidden'} rounded-2xl bg-surface shadow-2xl ring-1 ring-black/5`}
+            className={`relative w-full max-w-md ${consoleStyle ? 'console-dialog max-h-[85dvh] overflow-y-auto' : 'overflow-hidden rounded-2xl bg-surface shadow-2xl ring-1 ring-black/5'}`}
           >
             <div className="p-6">
-              <h2 className="text-[18px] font-bold tracking-tight text-ink">Add Account</h2>
-              <p className="mt-1 text-[13px] text-muted">Initialize a new ledger for your portfolio.</p>
+              <h2 className="text-[18px] font-bold tracking-tight text-ink">{consoleStyle ? 'Add account' : 'Add Account'}</h2>
+              <p className="mt-1 text-[13px] text-muted">{consoleStyle ? 'Start a ledger for an account you keep by hand.' : 'Initialize a new ledger for your portfolio.'}</p>
 
               <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5">
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">Account Name</span>
+                  <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">Account name</span>
                   <input
                     type="text"
                     value={name}
@@ -141,25 +146,23 @@ export default function AddAccountModal({ isOpen, onClose }: Props) {
                 </label>
 
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">Account Type</span>
-                  <select
+                  <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">Account type</span>
+                  {consoleStyle ? <ConsoleSelect value={type} onChange={value => setType(value as AccountType)}>
+                    {TYPES.map(value => <option key={value} value={value}>{value}</option>)}
+                  </ConsoleSelect> : <select
                     value={type}
                     onChange={e => setType(e.target.value as AccountType)}
                     className="rounded-lg border border-[var(--hair)] bg-[var(--input-bg)] px-3.5 py-2.5 text-[14px] text-ink outline-none transition focus:border-accent appearance-none cursor-pointer"
                   >
-                    <option value="Liquid">Liquid</option>
-                    <option value="Savings">Savings</option>
-                    <option value="Invest">Invest</option>
-                    <option value="Credit Card">Credit Card</option>
-                    <option value="Loan">Loan</option>
-                  </select>
+                    {TYPES.map(value => <option key={value} value={value}>{value}</option>)}
+                  </select>}
                   <p className="mt-1.5 text-[12.5px] text-muted leading-relaxed">
                     {TYPE_DESCRIPTIONS[type]}
                   </p>
                 </label>
 
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">{type === 'Invest' ? 'Initial valuation' : 'Initial Balance ($)'}</span>
+                  <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">{type === 'Invest' ? 'Initial valuation' : 'Initial balance ($)'}</span>
                   <input
                     type="number"
                     step="0.01"
@@ -179,7 +182,7 @@ export default function AddAccountModal({ isOpen, onClose }: Props) {
 
                 {type === 'Credit Card' && (
                   <label className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">Credit Limit ($) (Optional)</span>
+                    <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">Credit limit ($) (optional)</span>
                     <input
                       type="number"
                       step="0.01"
@@ -192,7 +195,7 @@ export default function AddAccountModal({ isOpen, onClose }: Props) {
                 )}
 
                 {type !== 'Invest' && <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">Last 4 digits (Optional)</span>
+                  <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">Last 4 digits (optional)</span>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -208,7 +211,7 @@ export default function AddAccountModal({ isOpen, onClose }: Props) {
                 </label>}
 
                 {error && (
-                  <div className="rounded-lg bg-red-500/10 p-3 text-[13px] text-red-500 font-medium">
+                  <div role={consoleStyle ? 'alert' : undefined} className={consoleStyle ? 'text-warn text-[13px]' : 'rounded-lg bg-red-500/10 p-3 text-[13px] text-red-500 font-medium'}>
                     {error}
                   </div>
                 )}
@@ -217,7 +220,7 @@ export default function AddAccountModal({ isOpen, onClose }: Props) {
                   <button
                     type="button"
                     onClick={handleClose}
-                    className="px-4 py-2 text-[13px] font-semibold text-muted hover:text-ink transition cursor-pointer"
+                    className={consoleStyle ? consoleButtonClass() : 'px-4 py-2 text-[13px] font-semibold text-muted hover:text-ink transition cursor-pointer'}
                   >
                     Cancel
                   </button>

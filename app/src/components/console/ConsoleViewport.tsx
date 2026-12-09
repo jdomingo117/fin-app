@@ -136,7 +136,8 @@ function ConsoleViewportContent({ visible, startEntrySeen }: { visible: boolean;
 
   function begin(next: ConsoleEntry) {
     audio.playFromGesture('select')
-    setEntry({ ...next, origin: home && next.id === active ? captureConsoleOrigin(root.current) : undefined })
+    // An account card names its own origin; otherwise the hub grows from Home's hero.
+    setEntry({ ...next, origin: home && next.id === active ? next.origin ?? captureConsoleOrigin(root.current) : undefined })
     setActive(next.id)
     remember(next.id)
     if (ambient !== next.id) {

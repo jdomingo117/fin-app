@@ -1,7 +1,7 @@
 import { ConsoleEmpty } from './ConsoleParts'
 import { motion } from 'framer-motion'
 import type { Account, Txn } from '../../data'
-import { ConsoleFigureStrip, ConsoleHeadline, ConsoleHeroArt, consoleMoney, type ConsoleArt, type ConsoleFigure } from './ConsoleHub'
+import { ConsoleFigureStrip, ConsoleHeadline, ConsoleHeroArt, consoleMoney, type ConsoleArt, type ConsoleEntry, type ConsoleFigure } from './ConsoleHub'
 import { homeRows, rowOf, type HomeRowId, type SectionId } from './sections'
 import { HomeRowTabs, homeRowPanelId, homeRowTabId } from './HomeRowTabs'
 import { FocusRow, SectionFocusRow } from './FocusRow'
@@ -38,7 +38,7 @@ type Props = {
   restoreFocus: boolean
   covered: boolean
   redacted: boolean
-  open: (section: SectionId, accountId?: string) => void
+  open: (section: SectionId, accountId?: string, origin?: ConsoleEntry['origin']) => void
   openTransaction: (transaction: Txn) => void
 }
 
@@ -86,7 +86,7 @@ export default function ConsoleHome({
           <h2>Accounts</h2>
           {accounts.length ? <FocusRow label="Account cards" className="console-activity-row">
             {accounts.map(account => <GlassSurface as="button" material="activity" key={account.id} className="console-activity-card"
-              data-console-row-item onClick={() => open('accounts', account.id)}>
+              data-console-row-item onClick={event => open('accounts', account.id, cardOrigin(event.currentTarget))}>
               <FocusRing layer="sweep" />
               <span className="console-card-emblem"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 10h18M7 15h4" /></svg></span>
               <span className="console-card-category">{account.type}{account.institution ? ` · ${account.institution}` : ''}</span>
@@ -149,6 +149,17 @@ export default function ConsoleHome({
       <ConsoleKeyHints centreShortcut={audio?.preferences.centreShortcut ?? true} />
     </section>
   )
+}
+
+/** The clicked account card's name and balance, so they fly into the hub's label and figure. */
+function cardOrigin(card: HTMLElement): ConsoleEntry['origin'] {
+  const box = (selector: string) => {
+    const node = card.querySelector(selector)
+    if (!node) return undefined
+    const { x, y, width, height } = node.getBoundingClientRect()
+    return width && height ? { x, y, width, height } : undefined
+  }
+  return { label: box('.console-card-title'), figure: box('strong') }
 }
 
 function ActivityIcon({ transaction }: { transaction: Txn }) {

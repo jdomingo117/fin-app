@@ -19,8 +19,12 @@ type ChartProps = {
   label: string
   seriesLabel: string
   showChange?: boolean
+  /** Words for the change instead of a signed amount, where up is not good, such as an amount owed. */
+  changeLabel?: (cents: number, since: string) => string
   /** A dashed reference line, such as the average bar. */
   average?: { cents: number; label: string }
+  /** More columns for the values table only, such as contributions beside a value. */
+  tableSeries?: readonly { label: string; data: number[] }[]
   redacted?: boolean
 }
 
@@ -40,7 +44,7 @@ function ConsoleChart(props: ChartProps & { mode: ChartMode }) {
   return <ConsolePlot {...props} />
 }
 
-function ConsolePlot({ points, mode, label, seriesLabel, showChange, average }: ChartProps & { mode: ChartMode }) {
+function ConsolePlot({ points, mode, label, seriesLabel, showChange, changeLabel, average, tableSeries = [] }: ChartProps & { mode: ChartMode }) {
   const id = useId()
   const audio = useConsolePreferences()
   const [active, setActive] = useState<number | null>(null)
@@ -92,6 +96,7 @@ function ConsolePlot({ points, mode, label, seriesLabel, showChange, average }: 
       <strong className="tabular-nums">{consoleMoney(value, false, true)}</strong>
       {showChange && (index === 0 ? <span>Start of range</span> : change === 0
         ? <span>No change since {labels[0]}</span>
+        : changeLabel ? <span className="tabular-nums">{changeLabel(change, labels[0])}</span>
         : <SignedAmount cents={change} whole> since {labels[0]}</SignedAmount>)}
     </div>
     <div ref={ref} className="console-plot-scrubber" role="slider" tabIndex={0} aria-label={label}
@@ -138,6 +143,6 @@ function ConsolePlot({ points, mode, label, seriesLabel, showChange, average }: 
         </g>}
       </svg>}
     </div>
-    <ConsoleChartValues labels={points.map(point => point.tableLabel ?? point.label)} series={[{ label: seriesLabel, data: values }]} />
+    <ConsoleChartValues labels={points.map(point => point.tableLabel ?? point.label)} series={[{ label: seriesLabel, data: values }, ...tableSeries]} />
   </>
 }

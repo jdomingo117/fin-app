@@ -24,6 +24,7 @@ const routes = {
   settings: { path: '/settings', ready: '.console-module' },
 } satisfies Record<string, Route>
 const routeRegions: Partial<Record<keyof typeof routes, Record<string, string>>> = {
+  accounts: { modules: '.console-analysis-modules' },
   overview: { spending: '.console-overview-spending', 'activity-holdings': '.console-overview-secondary' },
   expenses: { analysis: '.console-spending-primary', detail: '.console-spending-secondary' },
   recurring: { detail: '.console-recurring .console-spending-secondary' },
@@ -146,9 +147,16 @@ for (const name of selectedRoutes) {
       await expect(recurring).not.toContainText(/\$[\d,]+/)
       await expect(recurring.locator('.console-recurring-months, .console-recurring-spark, .console-chart-values')).toHaveCount(0)
     }
+    if (name === 'accounts') {
+      const accounts = layer(page)
+      await expect(accounts.locator('.console-expanded-hero .console-hero-amount')).toHaveText('Hidden')
+      await expect(accounts.getByText('Chart values are hidden.').first()).toBeVisible()
+      await expect(accounts).not.toContainText(/\$[\d,]+/)
+      await expect(accounts.locator('.console-plot-scrubber, .console-chart-values, .console-meter, .console-flow-bars')).toHaveCount(0)
+    }
     const selector = requestedRegion ? regions[requestedRegion] : undefined
     await capture(page, directory, selector ? `1440-${requestedRegion}-redacted` : '1440-redacted', { selector })
-    if (['overview', 'expenses', 'recurring'].includes(name) && !requestedRegion) {
+    if (['overview', 'accounts', 'expenses', 'recurring'].includes(name) && !requestedRegion) {
       await page.setViewportSize({ width: 390, height })
       await capture(page, directory, '390-redacted')
     }

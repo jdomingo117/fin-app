@@ -21,65 +21,8 @@
 
 /* Filters */
 .console-spending-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.console-menu-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-block-size: 52px;
-  max-inline-size: min(100%, 320px);
-  padding: 6px 12px 6px 14px;
-  border: 1px solid var(--console-line);
-  border-radius: 14px;
-  background: var(--console-fill);
-  color: var(--console-ink);
-  text-align: start;
-  cursor: pointer;
-}
-.console-menu-trigger:hover { background: rgb(255 255 255 / .12); }
-.console-menu-trigger svg { flex-shrink: 0; transition: transform var(--dur-micro) var(--console-ease); }
-.console-menu-trigger svg[data-open] { transform: rotate(180deg); }
-.console-menu-text { display: grid; min-inline-size: 0; }
-.console-menu-text > span:first-child { color: var(--console-label); font-size: 12px; }
-.console-menu-text > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .console-spending-chip.console-button { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; }
 
-/* The panel is portalled outside the viewport, so it carries its own copies of the viewport tokens. */
-.console-menu-panel {
-  --console-label: rgb(255 255 255 / .85);
-  --console-fill: rgb(255 255 255 / .075);
-  --console-line: rgb(255 255 255 / .14);
-  position: fixed;
-  z-index: 55;
-  inline-size: min(340px, calc(100vw - 16px));
-  max-block-size: calc(100dvh - 16px);
-  overflow: auto;
-  padding: 8px;
-  border: 1px solid var(--console-line);
-  border-radius: 16px;
-  background: var(--console-sheet-fill);
-  box-shadow: 0 24px 60px rgb(0 0 0 / .45);
-  color: var(--console-ink);
-}
-.console-menu-options { display: grid; gap: 2px; }
-.console-menu-option {
-  inline-size: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-block-size: 46px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  color: var(--console-ink);
-  font-size: 15px;
-  text-align: start;
-  cursor: pointer;
-}
-.console-menu-option:hover, .console-menu-option[aria-current="true"] { background: rgb(255 255 255 / .09); }
-.console-menu-option > span:first-child, .console-menu-option > span:nth-of-type(1):not(:first-child) { flex: 1; min-inline-size: 0; }
-.console-menu-option small { color: var(--console-label); font-size: 12.5px; }
-.console-menu-option > span:has(> small) { display: grid; flex: 1; }
-.console-menu-option[data-disabled] { cursor: default; }
-.console-menu-option input[type="checkbox"] { inline-size: 18px; block-size: 18px; accent-color: #fff; flex-shrink: 0; }
 .console-menu-custom, .console-menu-accounts { display: grid; gap: 8px; margin: 0; padding: 10px; border: 0; }
 .console-menu-custom { border-block-start: 1px solid var(--console-line); margin-block-start: 6px; }
 .console-menu-custom legend, .console-menu-accounts legend { float: left; inline-size: 100%; color: var(--console-label); font-size: 13px; margin-block-end: 4px; }
@@ -122,19 +65,6 @@
 .console-spending-weekdays li[data-top] .console-spending-column i { opacity: 1; }
 
 /* Transactions */
-.console-spending-search { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block-end: 8px; }
-.console-spending-search input {
-  flex: 1 1 200px;
-  min-block-size: var(--console-control-size);
-  padding-inline: 14px;
-  border: 1px solid var(--console-line);
-  border-radius: 12px;
-  background: var(--console-fill);
-  color: var(--console-ink);
-}
-.console-spending-search input::placeholder { color: var(--console-label); }
-.console-spending-search > span { color: var(--console-label); font-size: 13px; }
-.console-spending-pager { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-block-start: 10px; color: var(--console-label); font-size: 13px; }
 
 /* Recurring */
 .console-recurring-timing { display: grid; gap: var(--spending-gap); }
@@ -239,7 +169,6 @@
 .console-viewport:is([data-reduced="true"], [data-effects-tier="balanced"]) .console-spending-column i { animation: none; }
 .console-viewport:is([data-reduced="true"], [data-effects-tier="balanced"]) .console-recurring-stack { animation: none; }
 @media (forced-colors: active) {
-  .console-menu-panel, .console-menu-trigger { border-color: CanvasText; }
   .console-spending-column i { forced-color-adjust: none; background: CanvasText; }
   .console-recurring-legend i, .console-recurring-track > i, .console-recurring-stack > i, .console-recurring-spark > i { forced-color-adjust: none; background: CanvasText; }
   .console-recurring-notice { border-color: CanvasText; }

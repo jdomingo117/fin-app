@@ -4,10 +4,9 @@ import ReportStatus from '../components/ReportStatus'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useLocation, useOutletContext } from 'react-router-dom'
-import ConsoleHub, { ConsoleChartValues, ConsoleModule } from '../components/console/ConsoleHub'
+import ConsoleHub, { ConsoleModule } from '../components/console/ConsoleHub'
 import type { ConsoleOutlet } from '../components/console/ConsoleViewport'
 import { FocusRow } from '../components/console/FocusRow'
-import { Chip, SearchInput, Select } from '../components/Controls'
 import { Screen, ViewHeader } from '../components/Screen'
 import Tile from '../components/Tile'
 import Stat from '../components/Stat'
@@ -15,10 +14,10 @@ import Area from '../components/charts/Area'
 import Bar from '../components/charts/Bar'
 import AllocationDonut from '../components/AllocationDonut'
 import Ledger from '../components/Ledger'
-import { categoryDisplayName, fmtCents, glowColor, type Glow } from '../data'
+import { fmtCents, glowColor, type Glow } from '../data'
 import { gridStagger } from '../components/motion'
 import { useData } from '../contexts/DataContext'
-import { MONTHS, iso, TODAY, monthStart, monthEnd, addDays, auFyStart, LAST, monthLabel, monthAxisLabels, fullDayLabel } from '../lib/period'
+import { MONTHS, iso, TODAY, monthStart, monthEnd, addDays, auFyStart, LAST, fullDayLabel } from '../lib/period'
 import AddAccountModal from '../components/AddAccountModal'
 import InvestmentAccountActivity from '../components/InvestmentAccountActivity'
 import EditAccountModal from '../components/EditAccountModal'
@@ -29,6 +28,17 @@ import { useRedactBalances } from '../hooks/useRedactBalances'
 import { useInvestmentOverview } from '../hooks/useInvestmentOverview'
 import { useKeysetPage } from '../hooks/useKeysetPage'
 import { useView } from '../router'
+import { accountKind, accountTypeLabel, moneyInOut, orderAccounts, owedCents, thirtyDayFlow, thirtyDayWindow } from '../lib/accountView'
+import { AccountPicker } from './accounts/AccountPicker'
+import { AccountCard } from './accounts/AccountCard'
+import { AccountFacts } from './accounts/AccountFacts'
+import { BalanceHistory } from './accounts/BalanceHistory'
+import { MoneyInOut } from './accounts/MoneyInOut'
+import { WhereItWent } from './accounts/WhereItWent'
+import { AccountTransactions } from './accounts/AccountTransactions'
+import { InvestmentModules } from './accounts/InvestmentModules'
+import { useAccountIdentifiers } from '../hooks/useAccountIdentifiers'
+import './accounts/console-accounts.css'
 
 /* Resolves a "Quick Timeframe Selector" label to a concrete ISO date range.
    `null` means unbounded ('All Time'). Mirrors the semantics already
@@ -59,18 +69,21 @@ function timeframeRange(tf: string): { from: string; to: string } | null {
 
 export default function Accounts() {
   const { accounts, refreshData } = useData()
-  const { toast, theme } = useView()
+  const { toast, theme, go } = useView()
   const redacted = useRedactBalances()
   const route = useOutletContext<ConsoleOutlet | null>()
   const consoleRoute = theme === 'console' ? route : null
   const requestedAccountId = (useLocation().state as { accountId?: string } | null)?.accountId
+  // Console lists accounts by kind; Classic keeps the directory order.
+  const ordered = consoleRoute ? orderAccounts(accounts) : accounts
   const [selectedAccountId, setSelectedAccountId] = useState(() =>
-    (consoleRoute && accounts.find(account => account.id === requestedAccountId)?.id) || accounts[0]?.id)
+    (consoleRoute && accounts.find(account => account.id === requestedAccountId)?.id) || ordered[0]?.id)
 
-  const selectedAccount = accounts.find(a => a.id === selectedAccountId) || accounts[0]
+  const selectedAccount = accounts.find(a => a.id === selectedAccountId) || ordered[0]
   const [chartType, setChartType] = useState<'line' | 'bar'>('line')
   const [isAddingAccount, setIsAddingAccount] = useState(false)
   const [isEditingAccount, setIsEditingAccount] = useState(false)
+  const [syncing, setSyncing] = useState(false)
   const [isConnectingBank, setIsConnectingBank] = useState(false)
 
   // Filter States
@@ -83,16 +96,21 @@ export default function Accounts() {
   const range = timeframeRange(timeframe)
   const today = iso(new Date())
   const enabled = !!selectedAccount && selectedAccount.type !== 'Invest'
-  const flow = useReport([selectedAccount?.id,range,today],tenant=>accountFlow(tenant,selectedAccount.id,range,today),enabled)
+  const classic = enabled && !consoleRoute
+  // Console reads its figures from the 30-day flow; this period flow is Classic's.
+  const flow = useReport([selectedAccount?.id,range,today],tenant=>accountFlow(tenant,selectedAccount.id,range,today),classic)
   const history = useReport([selectedAccount?.id,today],tenant=>movements(tenant,today,selectedAccount.id),enabled)
+  const identified = useAccountIdentifiers(!!consoleRoute)
+  const recentWindow = thirtyDayWindow(today)
+  const recent = useReport(['account 30 days',selectedAccount?.id,today],tenant=>accountFlow(tenant,selectedAccount.id,recentWindow,today),enabled && !!consoleRoute)
   const investment = useInvestmentOverview(selectedAccount?.type === 'Invest' ? selectedAccount.id : undefined)
   const params = { p_account_ids: [selectedAccount?.id], p_from: range?.from, p_to: range?.to,
     p_category: filterCat === 'All' ? null : filterCat, p_account_search: searchQuery || null,
     p_account_flow: filterFlow === 'All' ? null : filterFlow.toLowerCase(), p_limit: 8 }
-  const activity = useKeysetPage(params, (tenant, cursor: LedgerCursor | null) => ledgerPage(tenant, params, cursor), enabled)
-  const options = useReport(['account categories', selectedAccount?.id], tenant => activityCategories(tenant, selectedAccount.id), enabled)
+  const activity = useKeysetPage(params, (tenant, cursor: LedgerCursor | null) => ledgerPage(tenant, params, cursor), classic)
+  const options = useReport(['account categories', selectedAccount?.id], tenant => activityCategories(tenant, selectedAccount.id), classic)
   const editor = useReport(['account editor',selectedAccount?.id,selectedTransactionId], tenant =>
-    hydrateParents(tenant,[selectedTransactionId!]), enabled && !!selectedTransactionId)
+    hydrateParents(tenant,[selectedTransactionId!]), classic && !!selectedTransactionId)
   if (!selectedAccount) {
     if (consoleRoute) return <ConsoleHub id="accounts" title="Accounts" period="" figure={{ label: 'Account balance' }}
       strip={[]} onBack={consoleRoute.back}>
@@ -150,28 +168,8 @@ export default function Accounts() {
   const pageCount = Math.max(1, Math.ceil(matching / itemsPerPage))
   const validPage = activity.page - 1
   const paginatedTxns = activity.data?.rows ?? []
-  const consolePeriods = [
-    ['All Time', 'All time'], ['This Week', 'This week'], ['This Month', 'This month'],
-    ['Last Month', 'Last month'], ['Last 3 Months', 'Last 3 months'],
-    ['This Year YTD', 'Calendar year to date'], ['Financial YTD', 'Financial year to date'],
-  ]
   const ledgerContent = <>
-    {consoleRoute ? <div className="mb-6 grid gap-4 border-b border-[var(--hair-soft)] pb-5">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Activity period">
-        {consolePeriods.map(([value, label]) => <Chip key={value} active={timeframe === value} onClick={() => setTimeframe(value)}>{label}</Chip>)}
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Search description" ariaLabel="Search description" />
-        <Select value={filterFlow} onChange={value => setFilterFlow(value as typeof filterFlow)} ariaLabel="Transaction type">
-          <option value="All">All transactions</option>
-          <option value="Income">Income</option>
-          <option value="Expense">Expenses</option>
-        </Select>
-        <Select value={filterCat} onChange={setFilterCat} ariaLabel="Category">
-          {allCategories.map(category => <option key={category} value={category}>{category === 'All' ? 'All categories' : categoryDisplayName(category)}</option>)}
-        </Select>
-      </div>
-    </div> : <div className="mb-6 flex flex-col gap-4 border-b border-[var(--hair-soft)] pb-5">
+    <div className="mb-6 flex flex-col gap-4 border-b border-[var(--hair-soft)] pb-5">
 
       {/* Quick Timeframe Selectors */}
       <div>
@@ -183,7 +181,6 @@ export default function Accounts() {
           {['All Time', 'This Week', 'This Month', 'Last Month', 'Last 3 Months', 'This Year YTD', 'Financial YTD'].map(tf => (
             <button
               key={tf}
-                  aria-pressed={consoleRoute ? timeframe === tf : undefined}
               onClick={() => { setTimeframe(tf) }}
               className={`px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-[0.04em] transition-colors duration-200 cursor-pointer whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-accent/50 ${
                 timeframe === tf
@@ -257,14 +254,14 @@ export default function Accounts() {
           </div>
         </div>
       </div>
-    </div>}
+    </div>
 
     <ReportStatus report={activity} label="Account activity" />
     <ReportStatus report={options} label="Category options" />
     {selectedTransactionId && <ReportStatus report={editor} label="Transaction" />}
     <div className="min-h-[300px]">
       {paginatedTxns.length > 0 ? (
-        <Ledger consoleStyle={theme === 'console'} rows={paginatedTxns} onEdit={(transaction) => setSelectedTransactionId(transaction.id)} />
+        <Ledger rows={paginatedTxns} onEdit={(transaction) => setSelectedTransactionId(transaction.id)} />
       ) : (
         <div className="py-10 text-center body-copy font-medium">No transactions found for this category.</div>
       )}
@@ -310,8 +307,10 @@ export default function Accounts() {
     <EditAccountModal
       account={selectedAccount}
       isOpen={isEditingAccount}
+      startSync={syncing}
       onClose={() => {
         setIsEditingAccount(false)
+        setSyncing(false)
         // If the account was deleted, select the first available one
         if (!accounts.find(a => a.id === selectedAccountId) && accounts.length > 0) {
           setSelectedAccountId(accounts[0].id)
@@ -326,8 +325,9 @@ export default function Accounts() {
   </>
 
   if (consoleRoute) {
-    const months = history.data?.months.map(month => month.month) ?? []
-    const series = [{ label: 'Closing balance', data: trend, color: 'var(--console-chart-ink)' }]
+    const pickerAccounts = orderAccounts(identified.accounts).map(account => ({ ...account,
+      meta: [accountTypeLabel(account.type), account.institution, account.identifier].filter(Boolean).join(' · ') }))
+    const picked = pickerAccounts.find(account => account.id === selectedAccount.id)!
     const valuations = investment.data?.monthly ?? []
     const art = selectedAccount.type === 'Invest'
       ? valuations.length > 1 ? {
@@ -335,47 +335,42 @@ export default function Accounts() {
         values: valuations.map(point => Number(point.value_cents)),
         comparison: valuations.map(point => Number(point.cumulative_contributions_cents)),
       } : selectedAccount.balance !== 0 ? { label: 'Current investment value', value: selectedAccount.balance } : undefined
-      : trend.length ? { label: 'Monthly closing balances', values: trend } : undefined
+      : undefined
+    const owed = ['credit', 'debt'].includes(accountKind(selectedAccount.type))
+    const thirtyDays = recent.data && thirtyDayFlow(recent.data.periods.current)
+    const inOut = history.data && moneyInOut(selectedAccount.type, history.data.months)
+    // Only a Home account card hands its name and balance to the hero; Home's own hero shows other figures.
+    const cardEntry = consoleRoute.entry?.id === 'accounts' && requestedAccountId
+      ? { ...consoleRoute.entry, origin: { label: consoleRoute.entry.origin?.label, figure: consoleRoute.entry.origin?.figure } } : undefined
     return <ConsoleHub id="accounts" title="Accounts" onBack={consoleRoute.back}
-      redacted={redacted}
+      redacted={redacted} entry={cardEntry}
       period={`Balance as of ${fullDayLabel(today)}`}
-      figure={{ label: selectedAccount.name, cents: selectedAccount.balance }}
-      strip={flow.data ? [
-        { label: 'Period income', cents: income, signed: true },
-        { label: 'Period spending', cents: -expenses, signed: true },
-        { label: 'Net cash flow', cents: netCashFlow, signed: true },
-      ] : []}
+      figure={owed ? { label: `${selectedAccount.name} · amount owed`, cents: owedCents(selectedAccount.balance) }
+        : { label: selectedAccount.name, cents: selectedAccount.balance }}
+      strip={thirtyDays ? [{ label: 'Income less spending · last 30 days', cents: thirtyDays.netCents, signed: true }] : []}
       art={art}
-      filters={<div className="console-hub-filters console-account-picker" role="group" aria-label="Account controls">
-        <Select ariaLabel="Select account" value={selectedAccount.id} onChange={setSelectedAccountId}>
-          {accounts.map(account => <option key={account.id} value={account.id}>{account.name} ({account.type})</option>)}
-        </Select>
-        <button type="button" className="console-hub-back" onClick={() => setIsEditingAccount(true)}>Edit account</button>
-        <button type="button" className="console-hub-back" onClick={() => setIsConnectingBank(true)}>Connect bank</button>
-        <button type="button" className="console-hub-back" onClick={() => setIsAddingAccount(true)}>Add account</button>
-      </div>}>
+      heroArt={selectedAccount.type === 'Invest' ? undefined : <AccountCard account={picked} />}
+      filters={<>
+        <AccountPicker accounts={pickerAccounts} selected={picked}
+          redacted={redacted} onSelect={setSelectedAccountId} />
+        <div className="console-account-actions" role="group" aria-label="Account actions">
+          <button type="button" className="console-hub-back" onClick={() => setIsEditingAccount(true)}>Edit account</button>
+          {selectedAccount.accountConnectionId && <button type="button" className="console-hub-back"
+            onClick={() => { setSyncing(true); setIsEditingAccount(true) }}>Sync now</button>}
+          <button type="button" className="console-hub-back" onClick={() => go('ingestion', { state: { accountId: selectedAccount.id } })}>Import statement</button>
+          <button type="button" className="console-hub-back" onClick={() => setIsConnectingBank(true)}>Connect bank</button>
+          <button type="button" className="console-hub-back" onClick={() => setIsAddingAccount(true)}>Add account</button>
+        </div>
+      </>}>
       <div className="console-analysis-modules">
-        {selectedAccount.type === 'Invest' ? <InvestmentAccountActivity accountId={selectedAccount.id} overview={investment} /> : <>
-          <ReportStatus report={flow} label="Account summary" />
+        {selectedAccount.type === 'Invest' ? <InvestmentModules key={selectedAccount.id} accountId={selectedAccount.id} overview={investment} redacted={redacted} /> : <>
           <FocusRow label="Account analysis" className="console-module-grid">
-            <ConsoleModule title="Balance history" tools={<div className="console-chart-switch">
-              <button type="button" aria-pressed={chartType === 'line'} onClick={() => setChartType('line')}>Line</button>
-              <button type="button" aria-pressed={chartType === 'bar'} onClick={() => setChartType('bar')}>Bar</button>
-            </div>}>
-              <ReportStatus report={history} label="Balance history" />
-              {history.data && (!trend.length ? <p>No closing balances yet.</p> : <>
-                {chartType === 'line' ? <Area key={selectedAccount.id} consoleStyle series={series} labels={monthAxisLabels(months)}
-                  height={265} ariaLabel="Monthly closing balances" /> : <Bar key={selectedAccount.id} consoleStyle series={series}
-                  labels={monthAxisLabels(months)} height={265} ariaLabel="Monthly closing balances by month" />}
-                <ConsoleChartValues labels={months.map(monthLabel)} series={series} />
-              </>)}
-            </ConsoleModule>
-            <ConsoleModule title="Spending categories" order={1}>
-              {flow.data && (categories.length ? <AllocationDonut key={selectedAccount.id} data={categories}
-                consoleStyle totalLabel="Listed categories" /> : <p>No category spending in this period.</p>)}
-            </ConsoleModule>
+            <BalanceHistory key={selectedAccount.id} owed={owed} report={history} redacted={redacted} />
+            <AccountFacts account={selectedAccount} recent={recent} redacted={redacted} />
+            {inOut && <MoneyInOut key={'flow ' + selectedAccount.id} flow={inOut} today={today} redacted={redacted} />}
+            <WhereItWent accountId={selectedAccount.id} recent={recent} today={today} redacted={redacted} />
           </FocusRow>
-          <ConsoleModule title="Account activity" order={2}>{ledgerContent}</ConsoleModule>
+          <AccountTransactions key={selectedAccount.id} accountId={selectedAccount.id} today={today} redacted={redacted} />
         </>}
       </div>
       {dialogs}
@@ -457,7 +452,7 @@ export default function Accounts() {
         className="mt-5 grid grid-cols-1 gap-3.5"
       >
         {selectedAccount.type === 'Invest' ? (
-          <InvestmentAccountActivity accountId={selectedAccount.id} overview={investment} />
+          <InvestmentAccountActivity accountId={selectedAccount.id} overview={investment} redacted={redacted} />
         ) : <>
 
         <ReportStatus report={flow} label="Account summary" />
@@ -537,7 +532,7 @@ export default function Accounts() {
             >
               <div className="mt-2">
                 <ReportStatus report={history} label="Balance history" />
-                <ol aria-label="Monthly closing balances" className="sr-only">{history.data?.months.map(m=><li key={m.month}>{theme === 'console' ? monthLabel(m.month) : m.month.slice(0,7)} · {fmtCents(m.account_balance_cents)}</li>)}</ol>
+                <ol aria-label="Monthly closing balances" className="sr-only">{history.data?.months.map(m=><li key={m.month}>{m.month.slice(0,7)} · {fmtCents(m.account_balance_cents)}</li>)}</ol>
                 {history.data && (chartType === 'line' ? (
                   <Area
                     key={selectedAccount.name + 'line'} // Force re-render on account swap for visual reveal animations

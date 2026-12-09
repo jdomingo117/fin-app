@@ -163,6 +163,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           name: a.name,
           type: a.type,
           balance: a.balance,
+          credit_limit: a.credit_limit ?? undefined,
           glow: a.balance < 0 ? 'red' : 'cyan',
           balanceSource: a.balance_source,
           balanceAsOf: a.balance_as_of,

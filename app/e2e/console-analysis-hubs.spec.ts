@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { auditConsoleChrome, collectConsoleChrome } from './fixtures/console-leftovers'
-import { dashboard, signInForConsole } from './fixtures/console-review'
+import { chooseAccount, dashboard, signInForConsole } from './fixtures/console-review'
 
 const hubs = [
   { name: 'Accounts', slug: 'accounts', module: 'Balance history' },
@@ -35,7 +35,7 @@ for (const hub of hubs) {
     const surface = page.locator('.console-designed-scroll')
     await expect(surface).toHaveAttribute('data-hero-state', 'expanded')
     await expect(surface.getByRole('heading', { name: hub.name, exact: true, level: 1 })).toBeVisible()
-    await expect(surface.getByText('View chart values')).toBeVisible()
+    await expect(surface.getByText('View chart values').first()).toBeVisible()
     const viewport = page.locator('.console-viewport')
     const fullGlass = await viewport.getAttribute('data-effects-tier') === 'full'
       && await viewport.getAttribute('data-reduced') === 'false'
@@ -82,10 +82,9 @@ test('Accounts switches readings and closes each account dialog back to its open
     await expect(page.getByRole('dialog', { name: action })).toHaveCount(0)
     await expect(opener).toBeFocused()
   }
-  const select = page.getByRole('combobox', { name: 'Select account' })
-  await select.selectOption({ label: 'High-interest savings (Savings)' })
+  await chooseAccount(page, 'High-interest savings')
   await expect(page.locator('.console-hero-amount')).toContainText('$75,000.00')
-  await expect(page.getByRole('img', { name: 'Monthly closing balances' })).toBeVisible()
+  await expect(page.getByRole('slider', { name: 'Monthly closing balances' })).toBeVisible()
 })
 
 test('Spending filters by range, account and category, and each menu returns focus', async ({ page }) => {

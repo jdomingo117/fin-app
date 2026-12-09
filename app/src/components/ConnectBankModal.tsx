@@ -10,6 +10,11 @@ import { runDetectRecurrenceHints } from '../lib/detectRecurrenceHints'
 import { Button } from './Controls'
 import { OperationStatusPanel } from './OperationStatus'
 import { fmtCents, type Account } from '../data'
+import { ConsoleSelect, ConsoleSwitch, consoleButtonClass } from './console/ConsoleControls'
+import { ConsolePills } from './console/ConsolePills'
+import './console/glass-surface.css'
+import { useRedactBalances } from '../hooks/useRedactBalances'
+import { fullDayLabel } from '../lib/period'
 
 type Props = {
   isOpen: boolean
@@ -83,6 +88,7 @@ function resolvePreset(preset: HistoryPreset, upAccount: UpAccountOption, noOver
 export default function ConnectBankModal({ isOpen, onClose }: Props) {
   const consoleStyle = useView().theme === 'console'
   const dialog = useDialogFocus({ active: consoleStyle && isOpen })
+  const redacted = useRedactBalances() && consoleStyle
   const { accounts, refreshData } = useData()
   const [step, setStep] = useState<Step>('token')
   const [busy, setBusy] = useState(false)
@@ -166,6 +172,10 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
     const floor = data ? addDaysIso(data.date, 1) : todayIso()
     patchConfig(upId, { noOverlapFloor: floor, cutoverDate: floor })
   }
+
+  const pickMode = (upAccount: UpAccountOption, mode: PerAccountConfig['mode']) => patchConfig(upAccount.provider_account_id, mode === 'new'
+    ? { mode, historyPreset: 'all', cutoverDate: upAccount.created_at.slice(0, 10), floorDate: null, acknowledgeOverlap: false }
+    : { mode, existingAccountId: '', historyPreset: 'no-overlap', noOverlapFloor: null, floorDate: null, acknowledgeOverlap: false })
 
   const pickHistoryPreset = (upId: string, preset: HistoryPreset) => {
     const upAccount = upAccounts.find((a) => a.provider_account_id === upId)
@@ -305,6 +315,7 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
             role={consoleStyle ? 'dialog' : undefined}
             aria-modal={consoleStyle ? true : undefined}
             aria-label={consoleStyle ? 'Connect bank' : undefined}
+            data-console-surface={consoleStyle ? 'sheet' : undefined}
             tabIndex={consoleStyle ? -1 : undefined}
             onKeyDown={consoleStyle ? event => {
               if (event.key === 'Escape' && !event.defaultPrevented) {
@@ -316,7 +327,7 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="relative w-full max-w-lg overflow-hidden rounded-2xl bg-surface shadow-2xl ring-1 ring-black/5"
+            className={`relative w-full max-w-lg overflow-hidden ${consoleStyle ? 'console-dialog' : 'rounded-2xl bg-surface shadow-2xl ring-1 ring-black/5'}`}
           >
             <div className="max-h-[85vh] overflow-y-auto p-6">
               {step === 'token' && (
@@ -337,7 +348,7 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
                   </div>
 
                   <label className="mt-5 flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">Personal Access Token</span>
+                    <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">Personal access token</span>
                     <input
                       type="password"
                       value={token}
@@ -349,11 +360,11 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
                   </label>
 
                   {error && (
-                    <div className="mt-3 rounded-lg bg-red-500/10 p-3 text-[13px] text-red-500 font-medium">{error}</div>
+                    <div role={consoleStyle ? 'alert' : undefined} className={consoleStyle ? 'mt-3 text-warn text-[13px]' : 'mt-3 rounded-lg bg-red-500/10 p-3 text-[13px] text-red-500 font-medium'}>{error}</div>
                   )}
 
                   <div className="mt-5 flex items-center justify-end gap-3 border-t border-[var(--hair-soft)] pt-5">
-                    <button type="button" onClick={handleClose} className="px-4 py-2 text-[13px] font-semibold text-muted hover:text-ink transition cursor-pointer">
+                    <button type="button" onClick={handleClose} className={consoleStyle ? consoleButtonClass() : 'px-4 py-2 text-[13px] font-semibold text-muted hover:text-ink transition cursor-pointer'}>
                       Cancel
                     </button>
                     <Button onClick={submitToken} disabled={busy || !token.trim()}>
@@ -377,9 +388,15 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
                       return (
                         <div
                           key={a.provider_account_id}
-                          className={`rounded-lg border p-3.5 transition ${c.mapped ? 'border-[var(--color-pos)]/40 bg-[var(--color-pos)]/5' : 'border-[var(--hair)]'}`}
+                          className={consoleStyle ? 'console-dialog-group' : `rounded-lg border p-3.5 transition ${c.mapped ? 'border-[var(--color-pos)]/40 bg-[var(--color-pos)]/5' : 'border-[var(--hair)]'}`}
                         >
-                          <label className="flex items-center gap-2.5">
+                          {consoleStyle ? <>
+                            <ConsoleSwitch on={c.selected} disabled={c.mapped} label={a.display_name}
+                              onToggle={() => patchConfig(a.provider_account_id, { selected: !c.selected })} />
+                            <p className="text-[12.5px] text-muted">
+                              {a.account_type === 'SAVER' ? 'Saver' : 'Transactional'} · {redacted ? 'Balance hidden' : fmtCents(a.balance_cents)}
+                            </p>
+                          </> : <label className="flex items-center gap-2.5">
                             <input
                               type="checkbox"
                               checked={c.selected}
@@ -391,44 +408,46 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
                               <span className="ml-1.5 text-[11px] uppercase tracking-wide text-muted">{a.account_type}</span>
                             </span>
                             <span className="font-mono text-[12.5px] text-ink2">{fmtCents(a.balance_cents)}</span>
-                          </label>
+                          </label>}
 
                           {c.mapped ? (
-                            <p className="mt-2 text-[12px] font-medium text-[var(--color-pos)]">Linked ✓</p>
+                            <p className={`mt-2 text-[12px] font-medium ${consoleStyle ? 'text-ink' : 'text-[var(--color-pos)]'}`}>Linked ✓</p>
                           ) : c.selected && (
-                            <div className="mt-3 grid gap-2.5 pl-6">
-                              <div className="flex gap-2">
+                            <div className={`mt-3 grid gap-2.5${consoleStyle ? '' : ' pl-6'}`}>
+                              {consoleStyle ? unconnected.length > 0 && <ConsolePills label={`Link ${a.display_name} to`} value={c.mode}
+                                options={[{ value: 'new', label: 'New account' }, { value: 'existing', label: 'Existing account' }]}
+                                onChange={mode => pickMode(a, mode)} /> : <div className="flex gap-2">
                                 <button
                                   type="button"
-                                  onClick={() => patchConfig(a.provider_account_id, {
-                                    mode: 'new', historyPreset: 'all', cutoverDate: a.created_at.slice(0, 10),
-                                    floorDate: null, acknowledgeOverlap: false,
-                                  })}
+                                  onClick={() => pickMode(a, 'new')}
                                   className={`flex-1 rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition ${c.mode === 'new' ? 'border-accent bg-[var(--accent-wash)] text-accent-ink' : 'border-[var(--hair)] text-ink2'}`}
                                 >
                                   New account
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => patchConfig(a.provider_account_id, {
-                                    mode: 'existing', existingAccountId: '', historyPreset: 'no-overlap',
-                                    noOverlapFloor: null, floorDate: null, acknowledgeOverlap: false,
-                                  })}
+                                  onClick={() => pickMode(a, 'existing')}
                                   disabled={unconnected.length === 0}
                                   className={`flex-1 rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition disabled:opacity-40 ${c.mode === 'existing' ? 'border-accent bg-[var(--accent-wash)] text-accent-ink' : 'border-[var(--hair)] text-ink2'}`}
                                 >
                                   Existing account
                                 </button>
-                              </div>
+                              </div>}
 
                               {c.mode === 'new' ? (
                                 <input
+                                  aria-label={consoleStyle ? 'New account name' : undefined}
                                   type="text"
                                   value={c.newAccountName}
                                   onChange={(e) => patchConfig(a.provider_account_id, { newAccountName: e.target.value })}
                                   placeholder={a.display_name}
                                   className="rounded-lg border border-[var(--hair)] bg-[var(--input-bg)] px-3 py-2 text-[13px] text-ink outline-none transition focus:border-accent"
                                 />
+                              ) : consoleStyle ? (
+                                <ConsoleSelect ariaLabel="Existing account" value={c.existingAccountId} onChange={value => void pickExisting(a.provider_account_id, value)}>
+                                  <option value="">Choose…</option>
+                                  {unconnected.map((acc: Account) => <option key={acc.id} value={acc.id}>{acc.name} ({acc.type})</option>)}
+                                </ConsoleSelect>
                               ) : (
                                 <select
                                   value={c.existingAccountId}
@@ -445,7 +464,11 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
                               {(c.mode === 'new' || c.existingAccountId) && (
                                 <label className="grid gap-1">
                                   <span className="text-[11px] font-semibold tracking-wide text-ink2 uppercase">History to import</span>
-                                  <select
+                                  {consoleStyle ? <ConsoleSelect value={c.historyPreset} onChange={value => pickHistoryPreset(a.provider_account_id, value as HistoryPreset)}>
+                                    {(c.mode === 'new' ? NEW_ACCOUNT_PRESETS : EXISTING_ACCOUNT_PRESETS).map((p) => (
+                                      <option key={p.value} value={p.value}>{p.label}</option>
+                                    ))}
+                                  </ConsoleSelect> : <select
                                     value={c.historyPreset}
                                     onChange={(e) => pickHistoryPreset(a.provider_account_id, e.target.value as HistoryPreset)}
                                     className="rounded-lg border border-[var(--hair)] bg-[var(--input-bg)] px-3 py-2 text-[13px] text-ink outline-none transition focus:border-accent appearance-none cursor-pointer"
@@ -453,7 +476,7 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
                                     {(c.mode === 'new' ? NEW_ACCOUNT_PRESETS : EXISTING_ACCOUNT_PRESETS).map((p) => (
                                       <option key={p.value} value={p.value}>{p.label}</option>
                                     ))}
-                                  </select>
+                                  </select>}
                                   {c.historyPreset === 'custom' ? (
                                     <input
                                       type="date"
@@ -464,7 +487,7 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
                                     />
                                   ) : (
                                     <span className="text-[11.5px] text-muted leading-relaxed">
-                                      From <strong className="text-ink2">{c.cutoverDate}</strong> onward
+                                      From <strong className="text-ink2">{consoleStyle ? fullDayLabel(c.cutoverDate) : c.cutoverDate}</strong> onward
                                       {c.mode === 'existing' ? '. Existing history stays exactly as it is.' : '.'}
                                     </span>
                                   )}
@@ -472,20 +495,22 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
                               )}
 
                               {c.floorDate && (
-                                <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[12px] text-amber-700 dark:text-amber-400">
+                                <div className={consoleStyle ? 'text-warn text-[12px]' : 'rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[12px] text-amber-700 dark:text-amber-400'}>
                                   {c.error}
-                                  <label className="mt-1.5 flex items-center gap-2 font-semibold">
+                                  {consoleStyle ? <ConsoleSwitch on={c.acknowledgeOverlap} label="Import anyway — this may create duplicates"
+                                    onToggle={() => patchConfig(a.provider_account_id, { acknowledgeOverlap: !c.acknowledgeOverlap })} />
+                                    : <label className="mt-1.5 flex items-center gap-2 font-semibold">
                                     <input
                                       type="checkbox"
                                       checked={c.acknowledgeOverlap}
                                       onChange={(e) => patchConfig(a.provider_account_id, { acknowledgeOverlap: e.target.checked })}
                                     />
                                     Import anyway — this may create duplicates
-                                  </label>
+                                  </label>}
                                 </div>
                               )}
                               {c.error && !c.floorDate && (
-                                <p className="text-[12px] font-medium text-red-500">{c.error}</p>
+                                <p className={consoleStyle ? 'text-warn text-[12px]' : 'text-[12px] font-medium text-red-500'}>{c.error}</p>
                               )}
                             </div>
                           )}
@@ -494,10 +519,10 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
                     })}
                   </div>
 
-                  {error && <div className="mt-3 rounded-lg bg-red-500/10 p-3 text-[13px] text-red-500 font-medium">{error}</div>}
+                  {error && <div role={consoleStyle ? 'alert' : undefined} className={consoleStyle ? 'mt-3 text-warn text-[13px]' : 'mt-3 rounded-lg bg-red-500/10 p-3 text-[13px] text-red-500 font-medium'}>{error}</div>}
 
                   <div className="mt-5 flex items-center justify-end gap-3 border-t border-[var(--hair-soft)] pt-5">
-                    <button type="button" onClick={handleClose} className="px-4 py-2 text-[13px] font-semibold text-muted hover:text-ink transition cursor-pointer">
+                    <button type="button" onClick={handleClose} className={consoleStyle ? consoleButtonClass() : 'px-4 py-2 text-[13px] font-semibold text-muted hover:text-ink transition cursor-pointer'}>
                       Cancel
                     </button>
                     {allSelectedMapped ? (
@@ -528,7 +553,7 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
                       ? `${progress.pages_fetched} provider page${progress.pages_fetched === 1 ? '' : 's'} fetched · ${progress.rows_inserted} transaction${progress.rows_inserted === 1 ? '' : 's'} imported so far.`
                       : 'Starting the resumable provider sync. Progress appears after the first saved checkpoint.'} />
                   <div className="mt-5 flex items-center justify-end gap-3 border-t border-[var(--hair-soft)] pt-5">
-                    <button type="button" onClick={() => void runInBackground()} className="px-4 py-2 text-[13px] font-semibold text-muted hover:text-ink transition cursor-pointer">
+                    <button type="button" onClick={() => void runInBackground()} className={consoleStyle ? consoleButtonClass() : 'px-4 py-2 text-[13px] font-semibold text-muted hover:text-ink transition cursor-pointer'}>
                       Run in background
                     </button>
                   </div>

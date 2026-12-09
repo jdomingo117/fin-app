@@ -65,6 +65,14 @@ async function scan(page: Page, root: Locator, label: string) {
     const layers = [node, ...node.querySelectorAll('.console-workflow-hub,.workflow-surface,.donut-legend-row')]
     return layers.every(element => Number(getComputedStyle(element).opacity) >= .999)
   })).toBe(true)
+  // Axe blends text with any fading ancestor, so a staggered module or panel entrance reads as low
+  // contrast. Wait for every finite entrance on the page; ambient loops never finish and are skipped.
+  await page.evaluate(() => Promise.race([
+    Promise.all(document.getAnimations()
+      .filter(animation => Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)))
+      .map(animation => animation.finished.catch(() => undefined))),
+    new Promise(resolve => setTimeout(resolve, 5_000)),
+  ]))
   const dimensions = await root.evaluate(node => {
     const scroller = node.matches('.console-designed-scroll') ? node : node.querySelector('.console-hub-scroll')
     return { viewport: innerWidth, document: document.documentElement.scrollWidth,

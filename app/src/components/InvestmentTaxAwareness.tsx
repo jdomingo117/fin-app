@@ -38,7 +38,8 @@ function csvCell(value: string | number) {
   return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
-export default function InvestmentTaxAwareness({ accountId }: { accountId: string }) {
+export default function InvestmentTaxAwareness({ accountId, redacted = false }: { accountId: string; redacted?: boolean }) {
+  const shown = (cents: number) => redacted ? 'Hidden' : fmtCents(cents)
   const [summaries, setSummaries] = useState<YearSummary[]>([])
   const [records, setRecords] = useState<Record<number, AmmaStatus>>({})
   const [loading, setLoading] = useState(true)
@@ -108,10 +109,10 @@ export default function InvestmentTaxAwareness({ accountId }: { accountId: strin
           const status = records[summary.financial_year] ?? 'awaiting'
           return <tr key={summary.financial_year} className="border-t border-[var(--hair-soft)]">
             <td className="py-3 font-semibold">{yearLabel(summary.financial_year)}</td>
-            <td className="font-mono">{fmtCents(summary.purchases_cents)}</td>
-            <td className="font-mono">{fmtCents(summary.reinvested_distributions_cents + summary.cash_distributions_cents)}</td>
+            <td className="font-mono">{shown(summary.purchases_cents)}</td>
+            <td className="font-mono">{shown(summary.reinvested_distributions_cents + summary.cash_distributions_cents)}</td>
             <td><span className={summary.disposal_count > 0 ? 'text-warn' : 'text-muted'}>{summary.disposal_count > 0 ? `${summary.disposal_count} to review` : 'None recorded'}</span></td>
-            <td className="font-mono">{fmtCents(summary.fees_cents + summary.brokerage_cents)}</td>
+            <td className="font-mono">{shown(summary.fees_cents + summary.brokerage_cents)}</td>
             <td><label className="sr-only" htmlFor={`amma-${summary.financial_year}`}>AMMA statement status for {yearLabel(summary.financial_year)}</label><select id={`amma-${summary.financial_year}`} value={status} disabled={savingYear === summary.financial_year} onChange={(event) => void updateStatus(summary.financial_year, event.target.value as AmmaStatus)} className="rounded-lg border border-[var(--hair)] bg-transparent px-2 py-1.5 text-[12px] disabled:opacity-50">{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></td>
           </tr>
         })}</tbody>

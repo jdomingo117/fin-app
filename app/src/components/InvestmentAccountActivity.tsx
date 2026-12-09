@@ -32,9 +32,11 @@ interface CashLink {
   transaction: { account_id: string; date: string; amount: number } | null
 }
 
-export default function InvestmentAccountActivity({ accountId, overview }: {
-  accountId: string; overview: ReturnType<typeof useInvestmentOverview>
+export default function InvestmentAccountActivity({ accountId, overview, redacted = false }: {
+  accountId: string; overview: ReturnType<typeof useInvestmentOverview>; redacted?: boolean
 }) {
+  // With balances hidden, every amount, unit count, price and chart line is hidden too.
+  const shown = (value: string) => redacted ? 'Hidden' : value
   const { theme } = useView()
   const { accounts, refreshData } = useData()
   const [error, setError] = useState('')
@@ -96,34 +98,36 @@ export default function InvestmentAccountActivity({ accountId, overview }: {
       <button type="button" onClick={refreshPrice} disabled={refreshing} className="micro inline-flex items-center gap-2 rounded-lg border border-[var(--hair)] px-3 py-1.5 text-ink transition hover:bg-black/[0.04] disabled:opacity-50">{refreshing && <InlineActivity label="Refreshing price" size="compact" />}{refreshing ? 'Refreshing price…' : 'Refresh price'}</button>
     </div>
     <div className="grid grid-cols-2 gap-3 border-b border-[var(--hair-soft)] pb-5 sm:grid-cols-3 xl:grid-cols-6">
-      <Metric label="Current value" value={summary.value_cents === null ? 'Awaiting price' : fmtCents(summary.value_cents)} />
-      <Metric label="Units held" value={summary.calculated_units} />
-      <Metric label="Net contributions" value={fmtCents(summary.net_external_contributions_cents)} />
-      <Metric label="Reinvested distributions" value={fmtCents(summary.reinvested_distributions_cents)} />
+      <Metric label="Current value" value={summary.value_cents === null ? 'Awaiting price' : shown(fmtCents(summary.value_cents))} />
+      <Metric label="Units held" value={shown(summary.calculated_units)} />
+      <Metric label="Net contributions" value={shown(fmtCents(summary.net_external_contributions_cents))} />
+      <Metric label="Reinvested distributions" value={shown(fmtCents(summary.reinvested_distributions_cents))} />
       <Metric label="Investment return"
-        sign={consoleStyle && totalReturn ? (totalReturn > 0 ? 'positive' : 'negative') : undefined}
-        value={`${consoleStyle ? consoleMoney(totalReturn, true) : `${totalReturn >= 0 ? '+' : '-'}${fmtCents(Math.abs(totalReturn))}`} · ${returnPct.toFixed(1)}%`} />
-      <Metric label={summary.price_date ? `NAV · ${consoleStyle ? dayLabel(summary.price_date) : summary.price_date}` : 'NAV'} value={summary.nav_price ? `$${summary.nav_price}` : 'Not priced'} />
+        sign={consoleStyle && totalReturn && !redacted ? (totalReturn > 0 ? 'positive' : 'negative') : undefined}
+        value={shown(`${consoleStyle ? consoleMoney(totalReturn, true) : `${totalReturn >= 0 ? '+' : '-'}${fmtCents(Math.abs(totalReturn))}`} · ${returnPct.toFixed(1)}%`)} />
+      <Metric label={summary.price_date ? `NAV · ${consoleStyle ? dayLabel(summary.price_date) : summary.price_date}` : 'NAV'} value={summary.nav_price ? shown(`$${summary.nav_price}`) : 'Not priced'} />
     </div>
   </>
   const chart = monthly.length > 0 && <div className={consoleStyle ? undefined : 'mt-5 rounded-[10px] border border-[var(--hair-soft)] p-3'}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><div><p className="text-[13px] font-semibold">Value vs contributions</p><p className="text-[11.5px] text-muted">Market movement is separated from money you added.</p></div><div className="flex gap-3 text-[11px] text-muted"><span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-accent" />Value</span><span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-muted" />Contributions</span></div></div>
-      <Area consoleStyle={consoleStyle} series={series}
-        labels={consoleStyle ? monthAxisLabels(monthly.map(point => point.valuation_date)) : monthly.map(point => point.valuation_date.slice(0, 7))}
-        height={220} ariaLabel="Investment value compared with cumulative contributions" />
-      {consoleStyle && <ConsoleChartValues labels={monthly.map(point => monthLabel(point.valuation_date))} series={series} />}
+      {redacted ? <p className="console-chart-hidden">Chart values are hidden.</p> : <>
+        <Area consoleStyle={consoleStyle} series={series}
+          labels={consoleStyle ? monthAxisLabels(monthly.map(point => point.valuation_date)) : monthly.map(point => point.valuation_date.slice(0, 7))}
+          height={220} ariaLabel="Investment value compared with cumulative contributions" />
+        {consoleStyle && <ConsoleChartValues labels={monthly.map(point => monthLabel(point.valuation_date))} series={series} />}
+      </>}
     </div>
   const activityContent = <>
     <p>{activityPage.data?.count ?? 0} activities</p>
     <QueueNavigation label="Investment activity pages" queue={activityPage} />
-    <InvestmentTaxAwareness accountId={accountId} />
+    <InvestmentTaxAwareness accountId={accountId} redacted={redacted} />
     <div className="mt-4 overflow-x-auto">
       <table className="w-full min-w-[820px] text-left text-[12.5px]">
         <thead className="text-muted"><tr><th className="pb-2">Trade date</th><th>Activity</th><th>Units</th><th>Unit price</th><th>Value</th><th>Brokerage</th><th>Cash movement</th></tr></thead>
         <tbody>{activities.map((activity) => { const cashLink = cashLinkByActivity.get(activity.id); return <tr key={activity.id} className="border-t border-[var(--hair-soft)]">
           <td className="py-3">{consoleStyle ? dayLabel(activity.trade_date) : activity.trade_date}</td><td className="capitalize">{activity.activity_type.replaceAll('_', ' ')}</td>
-          <td className="font-mono">{activity.quantity_delta}</td><td className="font-mono">{activity.unit_price ? `$${activity.unit_price}` : '—'}</td>
-          <td className="font-mono">{fmtCents(activity.value_cents)}</td><td className="font-mono">{fmtCents(activity.brokerage_cents)}</td>
+          <td className="font-mono">{shown(String(activity.quantity_delta))}</td><td className="font-mono">{activity.unit_price ? shown(`$${activity.unit_price}`) : '—'}</td>
+          <td className="font-mono">{shown(fmtCents(activity.value_cents))}</td><td className="font-mono">{shown(fmtCents(activity.brokerage_cents))}</td>
           <td>{cashLink ? <span className="text-[11.5px] text-muted">{activity.activity_type === 'redemption' ? 'To' : 'From'} {accountName(cashLink.transaction?.account_id)} · <span className="capitalize">{cashLink.state}</span></span> : '—'}</td>
         </tr> })}</tbody>
       </table>

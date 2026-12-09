@@ -272,3 +272,35 @@ test('actions sync a connected account through its dialog and open Import with t
   await expect(page).toHaveURL(/\/ingestion$/)
   await expect(page.getByLabel('Import into')).toHaveValue('2b36ecb2-2ade-4b81-b26a-cb73d95d829b')
 })
+
+test('an investment account hides every amount, unit, price and chart line with balances hidden', async ({ page }) => {
+  await signInForConsole(page, true, undefined, resource => {
+    if (resource === 'investment_account_overview') return { json: {
+      holding_id: 'fixture-investment', instrument_name: 'Example index fund', identifier: 'EXF', calculated_units: '7684.2',
+      confirmed_units: null, reconciliation_status: 'Confirmed', net_external_contributions_cents: 7820000,
+      reinvested_distributions_cents: 14200, activity_count: 1, value_cents: 9644000, nav_price: '12.55', price_date: '2026-11-20',
+      valuation_status: 'current', market_movement_cents: 84000, cash_distributions_cents: 1200,
+    } }
+    if (resource === 'investment_account_monthly') return { json: [
+      { valuation_date: '2026-11-01', value_cents: 9644000, cumulative_contributions_cents: 7820000 },
+      { valuation_date: '2026-10-01', value_cents: 8580000, cumulative_contributions_cents: 7480000 },
+    ] }
+    if (resource === 'investment_activities') return { json: [{ id: 'fixture-activity', trade_date: '2026-11-03',
+      activity_type: 'purchase', quantity_delta: '79.6', unit_price: '12.5612', value_cents: 100000, brokerage_cents: 950 }] }
+    return undefined
+  }, 'fresh')
+  await page.goto(new URL('/accounts', dashboard).href)
+  await chooseAccount(page, 'Investments')
+  const modules = page.locator('.console-analysis-modules')
+  await expect(modules).toContainText('$96,440.00')
+  await expect(modules).toContainText('79.6')
+
+  await page.goto(new URL('/settings', dashboard).href)
+  await page.getByRole('switch', { name: 'Redact balances' }).click()
+  await page.evaluate(() => { history.pushState(null, '', '/accounts'); dispatchEvent(new PopStateEvent('popstate')) })
+  await chooseAccount(page, 'Investments')
+  await expect(modules).toContainText('Chart values are hidden.')
+  await expect(modules.getByRole('row', { name: /Purchase/i })).toContainText('Hidden')
+  for (const leak of ['$', '7684.2', '79.6', '12.5612', '12.55']) await expect(modules).not.toContainText(leak)
+  await expect(modules.locator('svg path, .console-chart-values')).toHaveCount(0)
+})

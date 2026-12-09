@@ -362,7 +362,7 @@ export default function Accounts() {
         </div>
       </>}>
       <div className="console-analysis-modules">
-        {selectedAccount.type === 'Invest' ? <InvestmentAccountActivity accountId={selectedAccount.id} overview={investment} /> : <>
+        {selectedAccount.type === 'Invest' ? <InvestmentAccountActivity accountId={selectedAccount.id} overview={investment} redacted={redacted} /> : <>
           <FocusRow label="Account analysis" className="console-module-grid">
             <BalanceHistory key={selectedAccount.id} owed={owed} report={history} redacted={redacted} />
             <AccountFacts account={selectedAccount} recent={recent} redacted={redacted} />
@@ -451,7 +451,7 @@ export default function Accounts() {
         className="mt-5 grid grid-cols-1 gap-3.5"
       >
         {selectedAccount.type === 'Invest' ? (
-          <InvestmentAccountActivity accountId={selectedAccount.id} overview={investment} />
+          <InvestmentAccountActivity accountId={selectedAccount.id} overview={investment} redacted={redacted} />
         ) : <>
 
         <ReportStatus report={flow} label="Account summary" />

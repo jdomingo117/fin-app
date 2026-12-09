@@ -660,8 +660,9 @@ implemented but the remaining M6 verification gates are still open.
   `AccountCard.tsx` draws the card art with the masked number from `useAccountIdentifiers(enabled)`,
   read on Console only. `AccountFacts.tsx` shows the kind's figures and the credit-used meter
   (`readAccounts` selects `credit_limit`). `BalanceHistory.tsx` plots `movement_history`'s month
-  ends with 3M, 6M and 12M. `lib/accountView.ts` owns the account kind, 30-day in and out, the
-  credit meter (owed negated for display only), the range slices and day groups.
+  ends with 3M, 6M and 12M. `lib/accountView.ts` owns the account kind and order, 30-day income and
+  spending (gross outflow, as Spending), the credit meter (owed negated for display only), the
+  range slices and day groups.
   `ConsoleParts.tsx` provides rows, stats, meters, empty states and signed amounts.
   `ConsoleControls.tsx` provides Console selects, switches, buttons and links. `ConsolePills.tsx`
   provides segmented pills. `IconChip.tsx` has looks for transactions, account types, goals,

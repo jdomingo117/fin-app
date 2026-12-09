@@ -70,7 +70,9 @@ test('each account shows its card art with type and masked number', async ({ pag
   await expect(card).toHaveAccessibleName('Everyday, debit, ending 4417')
   await expect(page.getByRole('button', { name: /^Viewing account/ })).toContainText('Transaction account · Up Bank · •••• 4417')
 
+  // Accounts are listed by kind: everyday, savings, cards, loans, then investments.
   await chooseAccount(page, 'Rewards card')
+  await expect(page.locator('.console-account-position')).toHaveText('Account 3 of 5')
   await expect(card).toContainText('Fictional Bank')
   await expect(card).toContainText('•••• 9032')
   await expect(card.locator('.console-account-card-chip')).toHaveCount(1)
@@ -83,6 +85,7 @@ test('each account shows its card art with type and masked number', async ({ pag
   await expect(card.locator('.console-account-card-chip')).toHaveCount(0)
 
   await chooseAccount(page, 'Investments')
+  await expect(page.locator('.console-account-position')).toHaveText('Account 5 of 5')
   await expect(card).toHaveCount(0)
 })
 
@@ -90,7 +93,7 @@ test('the facts module shows what matters for each kind of account and hides wit
   await signInForConsole(page, true, undefined, accountsReply, 'fresh')
   await page.goto(new URL('/accounts', dashboard).href)
   const figures = (title: string) => page.getByRole('region', { name: title }).locator('.console-account-facts')
-  await expect(figures('Last 30 days')).toHaveText(/Money in · last 30 days\+\$7,080\.00.*Money out · last 30 days−\$2,810\.00/)
+  await expect(figures('Last 30 days')).toHaveText(/Income · last 30 days\+\$7,080\.00.*Spending · last 30 days−\$2,810\.00/)
 
   await chooseAccount(page, 'Rewards card')
   const credit = page.getByRole('region', { name: 'Credit used' })
@@ -132,4 +135,7 @@ test('balance history plots month ends over 3, 6 or 12 months, and owed accounts
   const owed = page.getByRole('region', { name: 'Amount owed' }).first()
   await expect(owed.getByRole('slider', { name: 'Amount owed at each month end' })).toBeVisible()
   await expect(owed.locator('.console-plot-readout')).toContainText('Nov 2026$2,400')
+  // The fixture card owed $1,200 in June and owes $2,400 now: more owed reads as words, not a signed colour.
+  await expect(owed.locator('.console-plot-readout')).toContainText('$1,200 more owed than in Jun')
+  await expect(owed.locator('.console-plot-readout [data-sign]')).toHaveCount(0)
 })

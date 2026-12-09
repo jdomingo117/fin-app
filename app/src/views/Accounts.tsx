@@ -29,7 +29,7 @@ import { useRedactBalances } from '../hooks/useRedactBalances'
 import { useInvestmentOverview } from '../hooks/useInvestmentOverview'
 import { useKeysetPage } from '../hooks/useKeysetPage'
 import { useView } from '../router'
-import { accountKind, accountTypeLabel, owedCents, thirtyDayFlow, thirtyDayWindow } from '../lib/accountView'
+import { accountKind, accountTypeLabel, orderAccounts, owedCents, thirtyDayFlow, thirtyDayWindow } from '../lib/accountView'
 import { AccountPicker } from './accounts/AccountPicker'
 import { AccountCard } from './accounts/AccountCard'
 import { AccountFacts } from './accounts/AccountFacts'
@@ -71,10 +71,12 @@ export default function Accounts() {
   const route = useOutletContext<ConsoleOutlet | null>()
   const consoleRoute = theme === 'console' ? route : null
   const requestedAccountId = (useLocation().state as { accountId?: string } | null)?.accountId
+  // Console lists accounts by kind; Classic keeps the directory order.
+  const ordered = consoleRoute ? orderAccounts(accounts) : accounts
   const [selectedAccountId, setSelectedAccountId] = useState(() =>
-    (consoleRoute && accounts.find(account => account.id === requestedAccountId)?.id) || accounts[0]?.id)
+    (consoleRoute && accounts.find(account => account.id === requestedAccountId)?.id) || ordered[0]?.id)
 
-  const selectedAccount = accounts.find(a => a.id === selectedAccountId) || accounts[0]
+  const selectedAccount = accounts.find(a => a.id === selectedAccountId) || ordered[0]
   const [chartType, setChartType] = useState<'line' | 'bar'>('line')
   const [isAddingAccount, setIsAddingAccount] = useState(false)
   const [isEditingAccount, setIsEditingAccount] = useState(false)
@@ -336,7 +338,7 @@ export default function Accounts() {
   </>
 
   if (consoleRoute) {
-    const pickerAccounts = identified.accounts.map(account => ({ ...account,
+    const pickerAccounts = orderAccounts(identified.accounts).map(account => ({ ...account,
       meta: [accountTypeLabel(account.type), account.institution, account.identifier].filter(Boolean).join(' · ') }))
     const picked = pickerAccounts.find(account => account.id === selectedAccount.id)!
     const valuations = investment.data?.monthly ?? []

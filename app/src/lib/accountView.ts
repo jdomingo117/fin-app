@@ -13,6 +13,14 @@ const typeLabels: Record<Account['type'], string> = {
 }
 
 export const accountKind = (type: Account['type']) => kinds[type]
+
+const kindOrder: readonly AccountKind[] = ['cash', 'savings', 'credit', 'debt', 'invest']
+
+/** Everyday accounts first, then savings, cards, loans and debts, and investments, by name within each. */
+export function orderAccounts<T extends Pick<Account, 'type' | 'name'>>(accounts: readonly T[]): T[] {
+  return [...accounts].sort((a, b) => kindOrder.indexOf(accountKind(a.type)) - kindOrder.indexOf(accountKind(b.type))
+    || a.name.localeCompare(b.name))
+}
 export const accountTypeLabel = (type: Account['type']) => typeLabels[type]
 
 /** The 30 days ending today, the same window the Overview's 30-day movement uses. */
@@ -20,18 +28,16 @@ export function thirtyDayWindow(today: string) {
   return { from: iso(addDays(new Date(`${today}T00:00:00`), -29)), to: today }
 }
 
-type FlowPeriod = { earned_cents: number; gross_cents: number; expense_cents: number }
-export type ThirtyDays = { inCents: number; outCents: number; netCents: number }
+type FlowPeriod = { earned_cents: number; gross_cents: number }
+export type ThirtyDays = { incomeCents: number; spendingCents: number; netCents: number }
 
 /**
- * Money in and out of one account from a cash-flow period. Refunds count as money in, so
- * in less out equals earned less net spending. Transfers are outside the report, so these
- * are income and spending, not every movement of the balance.
+ * Income and spending of one account from a cash-flow period. Spending is the gross outflow,
+ * as Spending and the Overview count it. Transfers are outside the report, so these are not
+ * every movement of the balance.
  */
 export function thirtyDayFlow(period: FlowPeriod): ThirtyDays {
-  const refunds = period.gross_cents - period.expense_cents
-  const inCents = period.earned_cents + refunds
-  return { inCents, outCents: period.gross_cents, netCents: inCents - period.gross_cents }
+  return { incomeCents: period.earned_cents, spendingCents: period.gross_cents, netCents: period.earned_cents - period.gross_cents }
 }
 
 /** What an account owes as a positive figure. Stored balances stay signed; this is for display only. */
@@ -54,8 +60,8 @@ export function accountFacts(account: Pick<Account, 'type' | 'balance' | 'credit
   const kind = accountKind(account.type)
   if (kind === 'invest') return null
   const recent: AccountFact[] = flow ? [
-    { label: 'Money in · last 30 days', cents: flow.inCents, signed: true },
-    { label: 'Money out · last 30 days', cents: -flow.outCents, signed: true },
+    { label: 'Income · last 30 days', cents: flow.incomeCents, signed: true },
+    { label: 'Spending · last 30 days', cents: -flow.spendingCents, signed: true },
   ] : []
   if (kind === 'cash' || kind === 'savings') return { title: 'Last 30 days', facts: recent, meter: null }
   const owed: AccountFact = { label: 'Amount owed', cents: owedCents(account.balance) }

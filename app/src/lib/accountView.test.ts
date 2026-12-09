@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import {
-  accountFacts, accountKind, creditMeter, dayGroups, sliceMonths, thirtyDayFlow, thirtyDayWindow,
+  accountFacts, accountKind, orderAccounts, creditMeter, dayGroups, sliceMonths, thirtyDayFlow, thirtyDayWindow,
 } from './accountView'
 
 describe('accountKind', () => {
   it('treats debts and loans alike and keeps savings apart from everyday cash', () => {
     expect(['Liquid', 'Savings', 'Credit Card', 'Debt', 'Loan', 'Invest'].map(type => accountKind(type as never)))
       .toEqual(['cash', 'savings', 'credit', 'debt', 'debt', 'invest'])
+  })
+})
+
+describe('orderAccounts', () => {
+  it('lists everyday accounts first and investments last, by name within each kind', () => {
+    const accounts = [
+      { name: 'Shares', type: 'Invest' }, { name: 'Rewards card', type: 'Credit Card' }, { name: 'Home loan', type: 'Loan' },
+      { name: 'Travel', type: 'Savings' }, { name: 'Bills', type: 'Liquid' }, { name: 'Car debt', type: 'Debt' }, { name: 'Bonus', type: 'Savings' },
+    ] as const
+    expect(orderAccounts(accounts).map(account => account.name))
+      .toEqual(['Bills', 'Bonus', 'Travel', 'Rewards card', 'Car debt', 'Home loan', 'Shares'])
   })
 })
 
@@ -17,10 +28,9 @@ describe('thirtyDayWindow', () => {
 })
 
 describe('thirtyDayFlow', () => {
-  it('counts refunds as money in so the net matches earned less net spending', () => {
-    const flow = thirtyDayFlow({ earned_cents: 438_000, gross_cents: 120_000, expense_cents: 110_000 })
-    expect(flow).toEqual({ inCents: 448_000, outCents: 120_000, netCents: 328_000 })
-    expect(flow.netCents).toBe(438_000 - 110_000)
+  it('takes spending as the gross outflow, as Spending does, and nets it against income', () => {
+    expect(thirtyDayFlow({ earned_cents: 438_000, gross_cents: 120_000 }))
+      .toEqual({ incomeCents: 438_000, spendingCents: 120_000, netCents: 318_000 })
   })
 })
 
@@ -44,14 +54,14 @@ describe('creditMeter', () => {
 })
 
 describe('accountFacts', () => {
-  const flow = { inCents: 448_000, outCents: 120_000, netCents: 328_000 }
+  const flow = { incomeCents: 448_000, spendingCents: 120_000, netCents: 328_000 }
 
-  it('shows 30-day money in and out for cash and savings, with out as an outflow', () => {
+  it('shows 30-day income and spending for cash and savings, with spending as an outflow', () => {
     for (const type of ['Liquid', 'Savings'] as const) {
       expect(accountFacts({ type, balance: 1_288_000 }, flow)).toEqual({
         title: 'Last 30 days', meter: null, facts: [
-          { label: 'Money in · last 30 days', cents: 448_000, signed: true },
-          { label: 'Money out · last 30 days', cents: -120_000, signed: true },
+          { label: 'Income · last 30 days', cents: 448_000, signed: true },
+          { label: 'Spending · last 30 days', cents: -120_000, signed: true },
         ],
       })
     }
@@ -76,7 +86,7 @@ describe('accountFacts', () => {
 
   it('shows what a loan owes before its recent flow', () => {
     expect(accountFacts({ type: 'Loan', balance: -32_000_000 }, flow)!.facts.map(fact => fact.label))
-      .toEqual(['Amount owed', 'Money in · last 30 days', 'Money out · last 30 days'])
+      .toEqual(['Amount owed', 'Income · last 30 days', 'Spending · last 30 days'])
   })
 
   it('leaves investments to their own module', () => {

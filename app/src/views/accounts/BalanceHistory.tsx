@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ConsoleLineChart } from '../../components/console/ConsoleCharts'
-import { ConsoleModule } from '../../components/console/ConsoleHub'
+import { ConsoleModule, consoleMoney } from '../../components/console/ConsoleHub'
 import { ConsoleEmpty } from '../../components/console/ConsoleParts'
 import { ConsolePills } from '../../components/console/ConsolePills'
 import { useConsolePreferences } from '../../components/console/ConsolePreferences'
@@ -29,6 +29,7 @@ export function BalanceHistory({ owed, report, redacted }: { owed: boolean; repo
     <p className="console-account-note">{balanceRanges.find(item => item.value === range)!.description} · at each month end</p>
     <ReportStatus report={report} label={title} />
     {report.data && (points.length ? <ConsoleLineChart points={points} showChange redacted={redacted}
+      changeLabel={owed ? (cents, since) => `${consoleMoney(Math.abs(cents), false, true)} ${cents < 0 ? 'less' : 'more'} owed than in ${since}` : undefined}
       label={owed ? 'Amount owed at each month end' : 'Monthly closing balances'} seriesLabel={owed ? 'Owed' : 'Closing balance'} />
       : <ConsoleEmpty as="p">No closing balances yet.</ConsoleEmpty>)}
   </ConsoleModule>

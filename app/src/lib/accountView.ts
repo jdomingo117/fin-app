@@ -1,0 +1,98 @@
+import type { Account } from '../data'
+import { addDays, iso } from './period'
+
+/** How the Accounts hub treats an account. Liquid and Savings hold cash; Debt and Loan are owed like a card, without a limit. */
+export type AccountKind = 'cash' | 'savings' | 'credit' | 'debt' | 'invest'
+
+const kinds: Record<Account['type'], AccountKind> = {
+  Liquid: 'cash', Savings: 'savings', 'Credit Card': 'credit', Debt: 'debt', Loan: 'debt', Invest: 'invest',
+}
+const typeLabels: Record<Account['type'], string> = {
+  Liquid: 'Transaction account', Savings: 'Savings account', 'Credit Card': 'Credit card',
+  Debt: 'Debt', Loan: 'Loan', Invest: 'Investment account',
+}
+
+export const accountKind = (type: Account['type']) => kinds[type]
+export const accountTypeLabel = (type: Account['type']) => typeLabels[type]
+
+/** The 30 days ending today, the same window the Overview's 30-day movement uses. */
+export function thirtyDayWindow(today: string) {
+  return { from: iso(addDays(new Date(`${today}T00:00:00`), -29)), to: today }
+}
+
+type FlowPeriod = { earned_cents: number; gross_cents: number; expense_cents: number }
+export type ThirtyDays = { inCents: number; outCents: number; netCents: number }
+
+/**
+ * Money in and out of one account from a cash-flow period. Refunds count as money in, so
+ * in less out equals earned less net spending. Transfers are outside the report, so these
+ * are income and spending, not every movement of the balance.
+ */
+export function thirtyDayFlow(period: FlowPeriod): ThirtyDays {
+  const refunds = period.gross_cents - period.expense_cents
+  const inCents = period.earned_cents + refunds
+  return { inCents, outCents: period.gross_cents, netCents: inCents - period.gross_cents }
+}
+
+/** What an account owes as a positive figure. Stored balances stay signed; this is for display only. */
+export const owedCents = (balance: number) => Math.max(0, -balance)
+
+export type CreditMeter = { owedCents: number; limitCents: number; availableCents: number; percent: number }
+
+/** Credit used against the limit, or null without a usable limit. A card in credit has more available than its limit. */
+export function creditMeter(balance: number, limit: number | undefined): CreditMeter | null {
+  if (!limit || limit <= 0) return null
+  const owed = owedCents(balance)
+  return { owedCents: owed, limitCents: limit, availableCents: limit + balance, percent: Math.round(owed / limit * 100) }
+}
+
+export type AccountFact = { label: string; cents: number; signed?: boolean } | { label: string; text: string }
+export type AccountFacts = { title: string; facts: AccountFact[]; meter: CreditMeter | null }
+
+/** The figures the facts module shows for each kind of account. Investments have their own module. */
+export function accountFacts(account: Pick<Account, 'type' | 'balance' | 'credit_limit'>, flow: ThirtyDays | undefined): AccountFacts | null {
+  const kind = accountKind(account.type)
+  if (kind === 'invest') return null
+  const recent: AccountFact[] = flow ? [
+    { label: 'Money in · last 30 days', cents: flow.inCents, signed: true },
+    { label: 'Money out · last 30 days', cents: -flow.outCents, signed: true },
+  ] : []
+  if (kind === 'cash' || kind === 'savings') return { title: 'Last 30 days', facts: recent, meter: null }
+  const owed: AccountFact = { label: 'Amount owed', cents: owedCents(account.balance) }
+  if (kind === 'debt') return { title: 'Amount owed', facts: [owed, ...recent], meter: null }
+  const meter = creditMeter(account.balance, account.credit_limit)
+  return {
+    title: 'Credit used',
+    facts: meter ? [owed, { label: 'Available credit', cents: meter.availableCents }, { label: 'Credit limit', cents: meter.limitCents }]
+      : [owed, { label: 'Credit limit', text: 'Not set' }],
+    meter,
+  }
+}
+
+export const balanceRanges = [
+  { value: '3M', label: '3M', months: 3, description: 'Last 3 months' },
+  { value: '6M', label: '6M', months: 6, description: 'Last 6 months' },
+  { value: '12M', label: '12M', months: 12, description: 'Last 12 months' },
+] as const
+export type BalanceRange = (typeof balanceRanges)[number]['value']
+
+/** The latest months for a range, from monthly closing balances in date order. */
+export function sliceMonths<T>(months: readonly T[], range: BalanceRange): T[] {
+  const count = balanceRanges.find(item => item.value === range)!.months
+  return months.slice(-count)
+}
+
+export type DayGroup<T> = { date: string; netCents: number; rows: T[] }
+
+/** Consecutive rows that share a date, with each day's net. Rows arrive sorted by date, newest first. */
+export function dayGroups<T extends { date: string; amount: number }>(rows: readonly T[]): DayGroup<T>[] {
+  const groups: DayGroup<T>[] = []
+  for (const row of rows) {
+    const last = groups.at(-1)
+    if (last?.date === row.date) {
+      last.rows.push(row)
+      last.netCents += row.amount
+    } else groups.push({ date: row.date, netCents: row.amount, rows: [row] })
+  }
+  return groups
+}

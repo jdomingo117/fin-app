@@ -193,20 +193,19 @@ The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
 ## Latest handoff
 
 - **Date.** 11 December 2026.
-- **Branch.** `codex/console-v2-income`, from `main` at `c97b647` (PR #25, Phase 3). Not pushed. No PR yet.
-- **State.** Phase 4 is complete and waiting for owner review. Items a to f are committed. The gate commit holds the captures and docs, and the last commit fixes the label the real-data look found.
-- **Phase 4 checklist.**
-  - [x] a. `lib/incomeView.ts` and tests (`ffbccb6`).
-  - [x] b. Console filters and hero (`28609e3`). Spending's menus moved to `components/console/ConsoleFilters.tsx`.
-  - [x] c. Income over time on `ConsoleLineChart` (`bf6dc3e`).
-  - [x] d. By category as bars (`7345927`), replacing the donut.
-  - [x] e. Income activity (`12fd824`). Spending's list became `components/console/FlowTransactions.tsx`, driven by a per-flow table. `lib/reports.ts` pages either flow through `flowPage(tenant, flow, filter, cursor)` over `LineFilter` (formerly `ExpenseFilter`). Income's Ledger hand-off uses the `income-source` scope and shows only when one category is focused. `latestLines` lost its `deposits` argument, and Classic Income reads its deposits through `flowPage`. Two owner-fixes date picker tests had been failing since item b, because they still looked for the Classic picker. They now target Income's shared date menu.
-  - [x] f. Deleted unused Console branches (`ac06339`): `IncomeSourceActivity`'s theme branches (Classic only now, no longer exported), `consoleStyle` in `AllocationDonut`, `Area` and `Ledger`, the Console portal in Classic `DateRangePicker`, and the Console CSS only they used (`console-ledger-list`, `console-area-line`, `console-chart-end`, `console-chart-legend`, `console-module-readouts`, `console-module-secondary`, the Console `allocation-donut` rules).
-  - [x] Shared gate. All six `tsc` configs, browser types, 857 unit tests and the build pass. The full Console Playwright suite passed 295 tests on Desktop, Phone and WebKit (31 skipped, 0 failed). `console-phase-five` runs the leftover audit and axe on Income. `console-capture.spec.ts` now covers Income with analysis and detail regions and checks that redaction hides every amount, the chart and the meters. Captures are in `docs/design/captures/console-v2-4/income/`, and no width scrolls sideways. The Income activity test checks arrow keys between modules, search, focus returning to the row after the drawer closes, and the Ledger hand-off.
-- **Real data (gate item 7).** On 11 December the owner signed in and the hub was read on 5320 without writes. The newest income is older than 30 days, so the opening range is correctly empty. Over 180 days the strip's payment count, the activity list's count, the category total and the Ledger's `income-source` match count all agree, and the pager works. A category named Income made the hero say "Income income". `focusLabel` in `lib/incomeView.ts` fixes this. The 403s from `record-user-session` and `sync-investment-prices` on that stack are unrelated to Income.
-- **Fixture figures.** Income $7,080.00 over 24 Oct to 22 Nov against $6,840.00 (+4%), net spending $3,140.00, three payments, all on Everyday; Salary is $4,380.00 on 16 Nov.
-- **Open questions for the owner.** None.
-- **Fixture setup.** Port 5320 was started from this checkout through `halcyon-console-e2e`; Playwright reused it. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
+- **Branch.** `codex/console-v2-goals-bills`, from `main` at `ff5b294` (PR #26, Phase 4). Not pushed. No PR yet.
+- **State.** Phase 5 items a to f are committed and green. The shared gate, the capture spec, the captures, `INDEX.md` and the `AGENTS.md` line are still to do.
+- **Phase 5 checklist.**
+  - [x] a. `goalTotals` in `lib/consolePlan.ts` and tests (`7c6a9ad`). Goals often share accounts (a new goal starts with every cash and savings account), so Total saved counts each account once: a cash account always, any other account only when a net-worth goal includes it. Total target sums the measurable active goals. No pace estimate (D8): Strategic projections needs a per-goal movement read and scenario maths, which is a new model for every row.
+  - [x] b. Goals page (`2851ac5`). The hero keeps the featured goal so Home's card still morphs into it. The strip is the stat row: Active goals, Total saved, Total target. Each goal is a `ConsoleRow` with a goal chip, saved of target, target date and a meter, and opens the goal's form. A note names goals the totals leave out.
+  - [x] c. Bills derivations (`1b4a42d`). `planBills` has `next`, `paidCharges(series, from, to)` lists charges newest first, and `billsPaid` gives the Paid history and paid this month. Spending's `recurringSummary.paid` uses `paidCharges`, so the two pages count the same charges.
+  - [x] d. Bills page (`0635f60`). The strip is Next due, Paid this month and Monthly commitment under the 14-day figure. Bills are `ConsoleRow`s with category chips. Paid history sits in the companion column, eight at a time with Show all. No autopay and no "covered" line (D9). `5d6bdcc` fixes `FocusRow`: in WebKit a click focused the module, whose scroll moved the button away and lost the click. It now scrolls on focus only for keyboard focus. The full Console suite passed 295 tests with it.
+  - [x] e. Dialogs (`8b003d9`). `PlanningGoalDialog` and `RecurringSeriesDialog` render on the sheet surface with Console type, `ConsoleSelect` and Console buttons when the theme is Console, as the account dialogs do. Classic is unchanged. The 6C capture run includes both forms.
+  - [x] f. Subtraction (`4c05ad4`). The old plan list styles, `console-plan-link` and `console-plan-action` are gone; the Undo buttons are Console link buttons. Neither hub had a Classic `consoleStyle` branch: both are Console-only.
+  - [ ] Gate. Move the 6C goals and bills fixture (`ids`, `goals`, `bills`, `replies`) into `app/e2e/fixtures/console-plan.ts` so `console-capture.spec.ts` can use it. Give the capture spec Goals and Bills regions and redaction checks (no `$` amounts, no `[data-meter]`, no orb stat). Capture into `docs/design/captures/console-v2-5/`. Run all six `tsc` configs, `npm test`, `npm run build` and the full Console suite. Then do a read-only look at real data once the owner signs in, check that Bills' Paid this month matches Spending's Recurring "Paid in this range" for This month, update `INDEX.md` and add one `AGENTS.md` line.
+- **Fixture figures.** The clock reads 22 Nov 2026. Goals: Total saved $184,320.00 (each account once; summing goals would give $272,200.00), Total target $420,000.00, three active goals. Bills: $19.99 due in 14 days, next due Streaming service on 28 Nov, paid this month $45.00, monthly commitment $64.99, 12 payments in the history.
+- **Open questions for the owner.** Total saved counts each account once rather than summing goal values. Rows still show each goal's full value, so two goals on one account can both read as reached while the total reads lower.
+- **Fixture setup.** Port 5320 serves this checkout (`halcyon-console-e2e`, started by another session, with `VITE_BUDGET_V1_ENABLED=true`); Playwright reuses it. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
 
 ## Fresh-session resume prompt
 
@@ -214,12 +213,12 @@ Paste this into a new session to continue:
 
 ```text
 /pstack:poteto-mode
-Continue the Console v2 rollout in /Users/joel/Developer/fin-app. Phase 4 (Income) is complete on codex/console-v2-income and waiting for owner review.
+Continue Phase 5 (Goals and Bills) of the Console v2 rollout in /Users/joel/Developer/fin-app. Items a to f are committed on codex/console-v2-goals-bills; the gate is left.
 
 1. Read AGENTS.md, app/CLAUDE.md and SYSTEM_INTEGRITY.md.
-2. Read docs/design/console-v2-plan.md: "Ground rules", "Shared gate evidence" and "Latest handoff".
-3. git switch codex/console-v2-income and check git log --oneline -4 for 12fd824, ac06339 and the gate commit.
-4. Apply the owner's review notes. Each change is one green commit: the main tsc config, unused declarations, browser types, npm test, and the Console Playwright specs touched, on all their projects, with the fixture on 5320 (halcyon-console-e2e).
-5. Never write to the default local database. A read-only look at real data is allowed only once the owner has signed in; click nothing that writes.
-6. Push and open the Phase 4 PR only when the owner asks. Keep real account names, balances and figures out of commits and PR text.
+2. Read docs/design/console-v2-plan.md: "Ground rules", "Shared gate evidence", "Phase 5 · Goals and Bills" and "Latest handoff".
+3. git switch codex/console-v2-goals-bills and check git log --oneline -8 for 4c05ad4 and the handoff commit.
+4. Do the gate in "Latest handoff": move the 6C plan fixture into app/e2e/fixtures/console-plan.ts, add Goals and Bills regions and redaction checks to console-capture.spec.ts, capture into docs/design/captures/console-v2-5/, and run the six tsc configs, npm test, npm run build and the full Console suite on Desktop, Phone and WebKit with the fixture on 5320 (halcyon-console-e2e).
+5. Never write to the default local database. A read-only look at real data is allowed only once I have signed in; click nothing that writes. Check Bills' Paid this month against Spending's Recurring paid figure for This month.
+6. Update INDEX.md, add one AGENTS.md Recent changes line, update "Latest handoff", commit, then stop for owner review. Do not push or open a PR without asking. Keep real account names, balances and figures out of commits and PR text.
 ```

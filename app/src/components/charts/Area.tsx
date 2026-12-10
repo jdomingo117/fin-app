@@ -1,6 +1,4 @@
-import { consoleAxis, formatConsoleTick } from '../../lib/consoleAxis'
 import anime from 'animejs'
-import { fmtCents } from '../../data'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useChartReveal, CHART_EASE } from '../../hooks/useChartReveal'
 import { useResponsiveChartSize } from '../../hooks/useResponsiveChartSize'
@@ -40,7 +38,6 @@ export default function Area({
   selectedIndex = null,
   onClickDataPoint,
   ariaLabel = 'Financial trend line chart',
-  consoleStyle = false,
 }: {
   series: Series[]
   labels?: string[]
@@ -48,7 +45,6 @@ export default function Area({
   selectedIndex?: number | null
   onClickDataPoint?: (idx: number) => void
   ariaLabel?: string
-  consoleStyle?: boolean
 }) {
   const { ref: containerRef, width: W, height: H, ready } = useResponsiveChartSize({
     // Preserve each existing call site's intended desktop proportion while
@@ -58,17 +54,15 @@ export default function Area({
   })
   const padL = 52
   const padR = 16
-  const padT = consoleStyle ? 27 : 16
+  const padT = 16
   const padB = 30
   const innerW = W - padL - padR
   const innerH = H - padT - padB
   const yTickCount = chartYTickCount(innerH)
   const xTickIndices = visibleTickIndices(labels.length, innerW)
   const all = series.flatMap((s) => s.data)
-  const maxValue = (all.length ? Math.max(...all) : 0) * 1.15
-  const minValue = Math.min(0, ...all) * 0.95
-  const axis = consoleStyle ? consoleAxis(Math.min(minValue, ...all), maxValue, yTickCount) : undefined
-  const { min, max } = axis ?? { min: minValue, max: maxValue }
+  const max = (all.length ? Math.max(...all) : 0) * 1.15
+  const min = Math.min(0, ...all) * 0.95
   const span = max - min || 1
   const n = series[0].data.length
   // a single point has no horizontal span — centre it instead of dividing by 0
@@ -168,7 +162,7 @@ export default function Area({
         aria-label={ariaLabel}
       >
       {/* gridlines + $ ticks */}
-      {(axis?.ticks ?? Array.from({ length: yTickCount }, (_, g) => max - (g / (yTickCount - 1)) * span)).map((val, g) => {
+      {Array.from({ length: yTickCount }, (_, g) => max - (g / (yTickCount - 1)) * span).map((val, g) => {
         const y = yOf(val)
         return (
           <g key={g}>
@@ -180,16 +174,16 @@ export default function Area({
               fontSize={12}
               textAnchor="end"
               letterSpacing="0.04em"
-              className="tabular-nums" data-console-axis-tick={axis ? val : undefined}
+              className="tabular-nums"
             >
-              {axis ? formatConsoleTick(val) : formatChartTick(val)}
+              {formatChartTick(val)}
             </text>
           </g>
         )
       })}
       {/* X-axis labels are constrained by usable chart width, not data count. */}
       {xTickIndices.map((i) => (
-        <text key={i} x={xOf(i)} y={H - 8} fill="var(--color-muted)" fontSize={12} textAnchor={consoleStyle && i === 0 ? "start" : consoleStyle && i === labels.length - 1 ? "end" : "middle"}>
+        <text key={i} x={xOf(i)} y={H - 8} fill="var(--color-muted)" fontSize={12} textAnchor="middle">
           {labels[i]}
         </text>
       ))}
@@ -202,29 +196,24 @@ export default function Area({
               <>
                 <defs>
                   <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={consoleStyle ? 'var(--console-chart-tint)' : s.color} stopOpacity={consoleStyle ? 0.20 : 0.16} />
-                    <stop offset="100%" stopColor={consoleStyle ? 'var(--console-chart-tint)' : s.color} stopOpacity={0} />
+                    <stop offset="0%" stopColor={s.color} stopOpacity={0.16} />
+                    <stop offset="100%" stopColor={s.color} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <path className={consoleStyle ? undefined : 'area-fill'} d={s.fillPath} fill={`url(#${gid})`} style={{ opacity: 1 }} />
+                <path className="area-fill" d={s.fillPath} fill={`url(#${gid})`} style={{ opacity: 1 }} />
               </>
             )}
             <path
-              className={consoleStyle ? 'console-area-line' : 'area-line'}
+              className="area-line"
               d={s.line}
-              pathLength={consoleStyle ? undefined : 1}
+              pathLength={1}
               fill="none"
               stroke={s.color}
               strokeWidth={2.2}
               strokeLinejoin="round"
-              strokeDasharray={consoleStyle && si > 0 ? '5 5' : undefined}
-              style={consoleStyle ? undefined : { strokeDasharray: 1, strokeDashoffset: 0 }}
+              style={{ strokeDasharray: 1, strokeDashoffset: 0 }}
             />
-            {consoleStyle ? <>
-              <circle cx={s.last[0]} cy={s.last[1]} r={3} fill={s.color} />
-              {si === 0 && <text className="console-chart-end tabular-nums" x={s.last[0]} y={s.last[1] - 10}
-                textAnchor="end" fill={s.color}>{fmtCents(s.data[s.data.length - 1])}</text>}
-            </> : <g className="area-dot-travel">
+            <g className="area-dot-travel">
               <circle
                 className="area-dot"
                 cx={0}
@@ -233,7 +222,7 @@ export default function Area({
                 fill={s.color}
                 style={{ opacity: 1, transformBox: 'fill-box', transformOrigin: 'center' }}
               />
-            </g>}
+            </g>
           </g>
         )
       })}
@@ -297,7 +286,7 @@ export default function Area({
             items={series.map((s, index) => ({
               color: s.color,
               label: s.label ?? (series.length === 1 ? 'Value' : `Series ${index + 1}`),
-              value: consoleStyle ? fmtCents(s.data[hoveredIdx]) : formatChartVal(s.data[hoveredIdx]),
+              value: formatChartVal(s.data[hoveredIdx]),
             }))}
             anchorX={xOf(hoveredIdx)}
             pointYs={series.map((s) => yOf(s.data[hoveredIdx]))}

@@ -18,13 +18,12 @@ import { cashFlowGranularity } from '../lib/cashFlowSeries'
 import {cashFlow, flowPage} from '../lib/reports'
 import {useReport} from '../hooks/useReport'
 import ReportStatus from '../components/ReportStatus'
-import { fmt, fmtCents, type Txn } from '../data'
+import { fmt, type Txn } from '../data'
 import { useData } from '../contexts/DataContext'
 import StrategicProjections from '../components/StrategicProjections'
 import { ease, gridStagger } from '../components/motion'
 import { useView } from '../router'
 import { useConsolePreferences } from '../components/console/ConsolePreferences'
-import { consoleMoney } from '../components/console/ConsoleHub'
 import type { ConsoleOutlet } from '../components/console/ConsoleViewport'
 import TransactionCategoryDrawer from '../components/TransactionCategoryDrawer'
 import ConsoleIncomeHub from './income/ConsoleIncomeHub'
@@ -284,7 +283,7 @@ function IncomeAnalyzer({ from, to, accounts, dbAccountsLength }: {
   )
 }
 
-export function IncomeSourceActivity({
+function IncomeSourceActivity({
   category,
   total,
   periodTotal,
@@ -301,22 +300,20 @@ export function IncomeSourceActivity({
   onEdit: (transaction: Txn) => void
   onViewAll: () => void
 }) {
-  const { theme } = useView()
-  const money = theme === 'console' ? fmtCents : fmt
   const share = periodTotal > 0 ? Math.round((total / periodTotal) * 1000) / 10 : 0
 
   return (
     <section aria-label={`${category} income activity`} className="mt-5 border-t border-[var(--hair-soft)] pt-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <p className={theme === 'console' ? 'text-[13px] text-muted' : 'text-[11px] font-bold uppercase tracking-[0.1em] text-muted'}>Income activity · {category}</p>
-          <p className="mt-1 text-[17px] font-bold tabular-nums text-ink">{money(total)} <span className="text-[13px] font-semibold text-muted">· {share}% of inflow</span></p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted">Income activity · {category}</p>
+          <p className="mt-1 text-[17px] font-bold tabular-nums text-ink">{fmt(total)} <span className="text-[13px] font-semibold text-muted">· {share}% of inflow</span></p>
         </div>
         <span className="text-[12.5px] font-semibold text-accent-ink">{source.count} deposit{source.count === 1 ? '' : 's'}</span>
       </div>
 
       <p className="mt-2 text-[12.5px] leading-5 text-muted">
-        Largest deposit {money(source.largest)} · latest {dayLabel(source.latest)}.
+        Largest deposit {fmt(source.largest)} · latest {dayLabel(source.latest)}.
       </p>
 
       <div className="mt-3 divide-y divide-[var(--hair-soft)] border-y border-[var(--hair-soft)]">
@@ -325,15 +322,14 @@ export function IncomeSourceActivity({
             key={transaction.id}
             type="button"
             onClick={() => onEdit(transaction)}
-            data-console-record-label={theme === 'console' || undefined}
-            aria-label={theme === 'console' ? undefined : `Edit ${transaction.merchant} on ${dayLabel(transaction.date)}`}
+            aria-label={`Edit ${transaction.merchant} on ${dayLabel(transaction.date)}`}
             className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-left transition hover:bg-[var(--hair-soft)] focus-visible:bg-[var(--accent-wash)]"
           >
             <div className="min-w-0">
               <p className="truncate text-[13px] font-semibold text-ink">{transaction.merchant}</p>
               <p className="mt-0.5 text-[12px] text-muted">{dayLabel(transaction.date)}{transaction.subcat ? ` · ${transaction.subcat}` : ''}</p>
             </div>
-            <span className="flex items-center gap-2 text-[13px] font-bold tabular-nums"><span className={theme === 'console' ? undefined : 'text-pos'} data-sign={theme === 'console' && transaction.amount > 0 ? 'positive' : undefined}>{theme === 'console' ? consoleMoney(transaction.amount, true) : money(transaction.amount)}</span><span className="text-[12px] font-semibold text-accent-ink">Edit →</span></span>
+            <span className="flex items-center gap-2 text-[13px] font-bold tabular-nums"><span className="text-pos">{fmt(transaction.amount)}</span><span className="text-[12px] font-semibold text-accent-ink">Edit →</span></span>
           </button>
         ))}
       </div>

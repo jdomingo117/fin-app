@@ -1,13 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import AllocationDonut from '../../components/AllocationDonut'
-import Area from '../../components/charts/Area'
 import Ledger from '../../components/Ledger'
 import ReportStatus from '../../components/ReportStatus'
 import StrategicProjections from '../../components/StrategicProjections'
 import TransactionCategoryDrawer from '../../components/TransactionCategoryDrawer'
 import { ConsoleButton, ConsoleMenu } from '../../components/console/ConsoleControls'
 import { AccountScopeMenu, DateRangeMenu, type AccountScope } from '../../components/console/ConsoleFilters'
-import ConsoleHub, { ConsoleChartValues, ConsoleModule, type ConsoleEntry } from '../../components/console/ConsoleHub'
+import ConsoleHub, { ConsoleModule, type ConsoleEntry } from '../../components/console/ConsoleHub'
 import { ConsoleEmpty } from '../../components/console/ConsoleParts'
 import { FocusRow } from '../../components/console/FocusRow'
 import { useData } from '../../contexts/DataContext'
@@ -15,12 +14,14 @@ import type { Account } from '../../data'
 import { useReport } from '../../hooks/useReport'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
 import { incomeCategories, incomePace, incomeSummary } from '../../lib/incomeView'
-import { dateRangeLabel, dayLabel, inclusiveDayCount, iso, MIN_DATE } from '../../lib/period'
+import { dateRangeLabel, inclusiveDayCount, iso, MIN_DATE } from '../../lib/period'
 import { cashFlow, latestLines } from '../../lib/reports'
 import { reportParent } from '../../lib/reportParent'
 import { comparisonWindow, customRangeError, presetRange, spendingPresets, type SpendingRange } from '../../lib/spending'
 import { useView } from '../../router'
 import { IncomeSourceActivity } from '../Income'
+import { IncomeOverTime } from './IncomeModules'
+import './console-income.css'
 
 const selectableTypes: readonly Account['type'][] = ['Liquid', 'Savings']
 const accountScope: AccountScope = { label: 'Cash and savings accounts', legend: 'Include income paid into', measure: 'earned_cents' }
@@ -84,10 +85,6 @@ export default function ConsoleIncomeHub({ entry, onBack, tabs, projections }: {
   </div>
 
   const sourceRow = categories.find(row => row.category === activeSource)
-  const series = pace && current.data ? [
-    { label: 'Income', data: pace.buckets.map(bucket => bucket.total), color: 'var(--console-chart-ink)' },
-  ] : []
-  const labels = pace?.buckets.map(bucket => dayLabel(bucket.from)) ?? []
 
   return <ConsoleHub id="income" title="Income" onBack={onBack} tabs={tabs} filters={projections ? undefined : filters}
     entry={entry} redacted={redacted}
@@ -106,25 +103,18 @@ export default function ConsoleIncomeHub({ entry, onBack, tabs, projections }: {
     {projections ? <StrategicProjections /> : !ready ? <ConsoleEmpty as="p">Add an account to see your income.</ConsoleEmpty> : <>
       <ReportStatus report={current} label="Income" />
       <ReportStatus report={compared} label="Comparison income" />
-      {current.data && <>
-        <FocusRow label="Primary modules" className="console-module-grid">
-          <ConsoleModule title="Cash flow pacing">
-            {labels.length > 0 && <>
-              <Area consoleStyle series={series} labels={labels} height={265} ariaLabel="Cumulative income" />
-              <ConsoleChartValues labels={labels} series={series} />
-            </>}
+      {current.data && <div className="console-income">
+        <FocusRow label="Income analysis" className="console-income-primary">
+          <IncomeOverTime pace={pace} redacted={redacted} />
+          <ConsoleModule title="Recent deposits" order={2}>
+            <ReportStatus report={deposits} label="Recent deposits" />
+            {deposits.data && (deposits.data.length
+              ? <Ledger consoleStyle rows={deposits.data} onEdit={row => setEditing(row.parentTransactionId ?? row.id)} />
+              : <ConsoleEmpty as="p">No income in the selected range.</ConsoleEmpty>)}
           </ConsoleModule>
-          <div className="console-module-companions">
-            <ConsoleModule title="Recent deposits" order={1}>
-              <ReportStatus report={deposits} label="Recent deposits" />
-              {deposits.data && (deposits.data.length
-                ? <Ledger consoleStyle rows={deposits.data} onEdit={row => setEditing(row.parentTransactionId ?? row.id)} />
-                : <ConsoleEmpty as="p">No income in the selected range.</ConsoleEmpty>)}
-            </ConsoleModule>
-          </div>
         </FocusRow>
-        <FocusRow label="Secondary modules" className="console-module-secondary">
-          <ConsoleModule title="Income sources" order={2}>
+        <FocusRow label="Income detail" className="console-income-secondary">
+          <ConsoleModule title="Income sources" order={3}>
             {summary && summary.earned > 0 ? <>
               <AllocationDonut consoleStyle showTotal={false} selectedLabel={activeSource}
                 data={categories.filter(row => row.cents > 0).map((row, i) => ({ label: row.category, value: row.cents, glow: (['cyan', 'green', 'blue', 'red', 'amber'] as const)[i % 5] }))}
@@ -137,7 +127,7 @@ export default function ConsoleIncomeHub({ entry, onBack, tabs, projections }: {
             </> : <ConsoleEmpty as="p">No income for the current filters.</ConsoleEmpty>}
           </ConsoleModule>
         </FocusRow>
-      </>}
+      </div>}
       {editing && <ReportStatus report={parent} label="Transaction details" />}
       <TransactionCategoryDrawer transaction={parent.data} redacted={redacted} onClose={() => setEditing(null)}
         onChanged={async () => {

@@ -18,7 +18,7 @@ const longMerchant = 'Market Grocer and Kitchen Supplies at the Northern Harbour
 const routes = [
   ['dashboard?hub=overview', 'Overview', 'Cumulative net worth'],
   ['accounts', 'Accounts', 'Balance history'],
-  ['income', 'Income', 'Cash flow pacing'],
+  ['income', 'Income', 'Income over time'],
   ['expenses', 'Spending', 'Spending over time'],
   ['budget', 'Budget', 'Spending estimate unavailable'],
   ['goals', 'Goals', 'Active goals'],

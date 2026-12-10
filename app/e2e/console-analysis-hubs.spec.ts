@@ -5,7 +5,7 @@ import { chooseAccount, dashboard, signInForConsole } from './fixtures/console-r
 
 const hubs = [
   { name: 'Accounts', slug: 'accounts', module: 'Balance history' },
-  { name: 'Income', slug: 'income', module: 'Cash flow pacing' },
+  { name: 'Income', slug: 'income', module: 'Income over time' },
   { name: 'Spending', slug: 'expenses', module: 'Spending over time' },
 ] as const
 
@@ -174,6 +174,11 @@ test('Income opens on Home\'s 30 days, compares like for like and narrows by acc
   await expect(figures).toContainText('Income less net spending+$3,940.00')
   await expect(figures).toContainText('Income payments3')
   await expect.poll(() => reads.some(read => read.p_from === '2026-09-24' && read.p_to === '2026-10-23')).toBe(true)
+  const trend = hub.getByRole('region', { name: 'Income over time' })
+  await expect(trend.getByRole('slider', { name: /^Income so far, by day/ })).toBeVisible()
+  await expect(trend.locator('.console-plot-readout strong')).toHaveText('$7,080')
+  await expect(trend).toContainText('Highest day · 16 Nov$4,380')
+  await expect(trend).toContainText('Days with income3 of 30')
 
   const accounts = hub.getByRole('button', { name: /^Accounts/ })
   await expect(accounts).toContainText('All accounts')
@@ -188,6 +193,7 @@ test('Income opens on Home\'s 30 days, compares like for like and narrows by acc
   await expect(accounts).toContainText('High-interest savings')
   await expect(total).toHaveText('$0.00')
   await expect(figures).toContainText('Income payments0')
+  await expect(trend).toContainText('No income matches these filters.')
 
   await hub.getByRole('button', { name: 'Reset filters' }).click()
   await expect(total).toHaveText('$7,080.00')

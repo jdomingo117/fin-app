@@ -83,6 +83,8 @@ hand to find the transfer-linker gap.
 
 ## Recent changes
 
+- 2026-12-11 — Console Income shows income over time, by category as bars, and paged income activity with the drawer and a Ledger hand-off, all on the shared Console filters.
+
 - 2026-12-10 — Console Accounts shows one account at a time, with a picker, card art, facts by kind, balance history, money in and out, where it went, transactions by day, investment modules and Console account dialogs.
 
 - 2026-12-09 — Console Spending's Recurring tab shows the monthly commitment, the next 30 days, six months by type, price changes and charges outside the totals.
@@ -100,5 +102,3 @@ hand to find the transfer-linker gap.
 - 2026-11-29 — The Console loader replaces the legacy boot. It plays once per tab after sign-in, over the real account load.
 
 - 2026-11-28 — Signing in to Console Home shows the start screen; the tab is marked when Start is pressed.
-
-- 2026-11-28 — Sign-in uses the Console design from the prototype, with the ambient scene, inline errors and the existing auth paths.

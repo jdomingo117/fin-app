@@ -25,6 +25,7 @@ const routes = {
 } satisfies Record<string, Route>
 const routeRegions: Partial<Record<keyof typeof routes, Record<string, string>>> = {
   accounts: { modules: '.console-analysis-modules' },
+  income: { analysis: '.console-income-primary', detail: '.console-income-secondary' },
   overview: { spending: '.console-overview-spending', 'activity-holdings': '.console-overview-secondary' },
   expenses: { analysis: '.console-spending-primary', detail: '.console-spending-secondary' },
   recurring: { detail: '.console-recurring .console-spending-secondary' },
@@ -141,6 +142,13 @@ for (const name of selectedRoutes) {
       await expect(spending).not.toContainText(/\$[\d,]+/)
       await expect(spending.locator('.console-plot-scrubber, .console-chart-values, .console-meter, .console-spending-column')).toHaveCount(0)
     }
+    if (name === 'income') {
+      const income = layer(page)
+      await expect(income.getByText('Chart values are hidden.')).toBeVisible()
+      await expect(income.getByText('Category amounts are hidden.')).toBeVisible()
+      await expect(income).not.toContainText(/\$[\d,]+/)
+      await expect(income.locator('.console-plot-scrubber, .console-chart-values, .console-meter')).toHaveCount(0)
+    }
     if (name === 'recurring') {
       const recurring = layer(page)
       await expect(recurring.getByText('Chart values are hidden.')).toBeVisible()
@@ -156,7 +164,7 @@ for (const name of selectedRoutes) {
     }
     const selector = requestedRegion ? regions[requestedRegion] : undefined
     await capture(page, directory, selector ? `1440-${requestedRegion}-redacted` : '1440-redacted', { selector })
-    if (['overview', 'accounts', 'expenses', 'recurring'].includes(name) && !requestedRegion) {
+    if (['overview', 'accounts', 'income', 'expenses', 'recurring'].includes(name) && !requestedRegion) {
       await page.setViewportSize({ width: 390, height })
       await capture(page, directory, '390-redacted')
     }

@@ -192,21 +192,20 @@ The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
 
 ## Latest handoff
 
-- **Date.** 10 December 2026.
+- **Date.** 11 December 2026.
 - **Branch.** `codex/console-v2-income`, from `main` at `c97b647` (PR #25, Phase 3). Not pushed. No PR yet.
-- **Last green commit.** `7345927` (item d), then this handoff commit. The frontend and unused-declaration type checks, browser types, 857 unit tests, and `console-analysis-hubs` and `console-phase-five` on Desktop and Phone pass. Item b also ran `console-foundation`, `console-recurring` and `console-phase-six-c` on every project (106 passed).
-- **Why it stopped.** The session was near its context limit. Items a to d are done; e, f and the gate remain.
+- **State.** Phase 4 is complete and waiting for owner review. Items a to f are committed, and the gate commit holds the captures and docs.
 - **Phase 4 checklist.**
-  - [x] a. `lib/incomeView.ts` and tests (`ffbccb6`). Income is `cash_flow_report`'s `earned_cents` (income-kind inflows; transfers, refunds and reimbursements never count). Net spending is `expense_cents`. `incomeSummary` leaves net spending out while a category is focused, because `p_categories` filters the totals. `incomePace` reuses Spending's day and week buckets with a running total.
-  - [x] b. Console filters and hero (`28609e3`). Spending's menus moved to `components/console/ConsoleFilters.tsx` as `DateRangeMenu` and `AccountScopeMenu` (the account menu takes a label, legend and `measure`), their styles to `console-parts.css` (`console-filters`, `console-filter-chip`, `console-module-sub`, `console-module-note`, `console-category-rows`). Income lives in `views/income/ConsoleIncomeHub.tsx`, opens on the last 30 days across every account (Home's tile), narrows to cash and savings accounts, and compares like for like with a second read. The hero and Home's tile say Income, not Inflow. The strip shows the change, Net spending, Income less net spending and Income payments; the ring is Kept after net spending.
-  - [x] c. Income over time on `ConsoleLineChart` (`bf6dc3e`): running total by day, or by week past 35 days, with each bucket's income in the values table and three small stats (average, highest, days or weeks with income).
-  - [x] d. By category as bars (`7345927`), replacing the donut. Choosing a category focuses the page through `p_categories` and adds a clear chip.
-  - [ ] e. Income activity. Replace the interim "Recent deposits" module (Classic `Ledger consoleStyle` plus `IncomeSourceActivity`, still imported from `views/Income.tsx`) with a `ConsoleRow` list like `SpendingTransactions`: add `incomePage` to `lib/reports.ts` by generalising `expensePage`'s keyset paging over income lines (the filter `latestLines` uses for deposits), with search, pager, the drawer, and a Ledger hand-off through the existing `income-source` scope when a category is focused. Then `latestLines` loses its `deposits` argument (only `DashboardReports` calls it without one).
-  - [ ] f. Delete `IncomeSourceActivity`'s Console branches, `consoleStyle` in `AllocationDonut`, `Area` and `Ledger` (check every caller with `rg` across `app/src`), and Console CSS nothing references.
-  - [ ] Shared gate in full, captures to `docs/design/captures/console-v2-4/`, INDEX.md, one AGENTS.md Recent changes line, then stop for owner review.
-- **Fixture figures.** Income $7,080.00 over 24 Oct to 22 Nov against $6,840.00 (+4%), net spending $3,140.00, three payments, all on Everyday; Salary is $4,380.00 on 16 Nov. `e2e/console-analysis-hubs.spec.ts` "Income opens on Home's 30 days…" asserts these.
-- **Not yet done.** Item 7, the read-only look at real data, has not been run for Phase 4.
-- **Open questions for the owner.** None. The Inflow to Income relabel on Home's tile follows the accuracy-first rule.
+  - [x] a. `lib/incomeView.ts` and tests (`ffbccb6`).
+  - [x] b. Console filters and hero (`28609e3`). Spending's menus moved to `components/console/ConsoleFilters.tsx`.
+  - [x] c. Income over time on `ConsoleLineChart` (`bf6dc3e`).
+  - [x] d. By category as bars (`7345927`), replacing the donut.
+  - [x] e. Income activity (`12fd824`). Spending's list became `components/console/FlowTransactions.tsx`, driven by a per-flow table. `lib/reports.ts` pages either flow through `flowPage(tenant, flow, filter, cursor)` over `LineFilter` (formerly `ExpenseFilter`). Income's Ledger hand-off uses the `income-source` scope and shows only when one category is focused. `latestLines` lost its `deposits` argument, and Classic Income reads its deposits through `flowPage`. Two owner-fixes date picker tests had been failing since item b, because they still looked for the Classic picker. They now target Income's shared date menu.
+  - [x] f. Deleted unused Console branches (`ac06339`): `IncomeSourceActivity`'s theme branches (Classic only now, no longer exported), `consoleStyle` in `AllocationDonut`, `Area` and `Ledger`, the Console portal in Classic `DateRangePicker`, and the Console CSS only they used (`console-ledger-list`, `console-area-line`, `console-chart-end`, `console-chart-legend`, `console-module-readouts`, `console-module-secondary`, the Console `allocation-donut` rules).
+  - [x] Shared gate. All six `tsc` configs, browser types, 857 unit tests and the build pass. The full Console Playwright suite passed 295 tests on Desktop, Phone and WebKit (31 skipped, 0 failed). `console-phase-five` runs the leftover audit and axe on Income. `console-capture.spec.ts` now covers Income with analysis and detail regions and checks that redaction hides every amount, the chart and the meters. Captures are in `docs/design/captures/console-v2-4/income/`, and no width scrolls sideways. The Income activity test checks arrow keys between modules, search, focus returning to the row after the drawer closes, and the Ledger hand-off.
+- **Not yet done.** Gate item 7, the read-only look at real data on 5320, needs the owner signed in to the browser pane, and no agent enters a password. Run it during owner review.
+- **Fixture figures.** Income $7,080.00 over 24 Oct to 22 Nov against $6,840.00 (+4%), net spending $3,140.00, three payments, all on Everyday; Salary is $4,380.00 on 16 Nov.
+- **Open questions for the owner.** None.
 - **Fixture setup.** Port 5320 was started from this checkout through `halcyon-console-e2e`; Playwright reused it. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
 
 ## Fresh-session resume prompt
@@ -215,13 +214,12 @@ Paste this into a new session to continue:
 
 ```text
 /pstack:poteto-mode
-Continue the Console v2 rollout in /Users/joel/Developer/fin-app. Phase 4 (Income) is in progress on codex/console-v2-income: items a to d are committed.
+Continue the Console v2 rollout in /Users/joel/Developer/fin-app. Phase 4 (Income) is complete on codex/console-v2-income and waiting for owner review.
 
 1. Read AGENTS.md, app/CLAUDE.md and SYSTEM_INTEGRITY.md.
-2. Read docs/design/console-v2-plan.md: "Principles", "Ground rules", "Shared gate evidence", "Phase 4 · Income" and "Latest handoff".
-3. git switch codex/console-v2-income and check git log --oneline -6 for 7345927 and the handoff commit.
-4. Build item e (ConsoleRow income activity with incomePage, search, pager, drawer and the Ledger hand-off), then item f (delete IncomeSourceActivity's Console branches, consoleStyle in AllocationDonut, Area and Ledger after checking every caller with rg across app/src, and Console CSS nothing references). One green commit each.
-5. Green means: the main tsc config, unused declarations, browser types, npm test, and the Console Playwright specs touched, on all their projects. Port 5320 serves the fixture (halcyon-console-e2e). Never write to the default local database. A read-only look at real data is allowed; click nothing that writes.
-6. When Phase 4 is complete, run the shared gate in full, commit captures to docs/design/captures/console-v2-4/, update INDEX.md and add one AGENTS.md Recent changes line, then stop for owner review. Do not push or open a PR without asking. Keep real account names, balances and figures out of commits and PR text.
-7. Check context before each item and stop at a green commit before the auto-compact limit. When you stop, update "Latest handoff" with a resume prompt and commit it.
+2. Read docs/design/console-v2-plan.md: "Ground rules", "Shared gate evidence" and "Latest handoff".
+3. git switch codex/console-v2-income and check git log --oneline -4 for 12fd824, ac06339 and the gate commit.
+4. Apply the owner's review notes. Each change is one green commit: the main tsc config, unused declarations, browser types, npm test, and the Console Playwright specs touched, on all their projects, with the fixture on 5320 (halcyon-console-e2e).
+5. Never write to the default local database. A read-only look at real data is allowed only once the owner has signed in; click nothing that writes.
+6. Push and open the Phase 4 PR only when the owner asks. Keep real account names, balances and figures out of commits and PR text.
 ```

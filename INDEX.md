@@ -638,11 +638,19 @@ implemented but the remaining M6 verification gates are still open.
   accounts like Overview. The account menu can narrow to cash and credit accounts.
   `lib/spending.ts` owns the presets, the comparison window (this month against the same days
   last month, other ranges against the previous equal span), day or week
-  buckets, weekday averages and the hero summary. `SpendingFilters.tsx` holds the date and
-  account menus, `SpendingModules.tsx` the chart, category and weekday modules, and
+  buckets, weekday averages and the hero summary. `components/console/ConsoleFilters.tsx` holds the
+  date and account menus (`DateRangeMenu`, `AccountScopeMenu`) shared with Income, `SpendingModules.tsx` the chart, category and weekday modules, and
   `components/console/FlowTransactions.tsx` the list, drawer and Ledger hand-off (`source: 'spending'` scopes
   the Ledger by accounts, dates and category, and carries the merchant search). Console Income uses the
-  same list over income lines; its hand-off uses the `income-source` scope when one category is focused. The drawer honours
+  same list over income lines; its hand-off uses the `income-source` scope when one category is focused.
+  Console Income (`src/views/income/ConsoleIncomeHub.tsx`) opens on Home's last 30 days across every
+  account, narrows to cash and savings accounts, and compares like for like with a second
+  `cash_flow_report` read. `lib/incomeView.ts` derives the hero summary (income is `earned_cents`; net
+  spending drops out while a category is focused), the category rows and the running total by day or
+  week. `IncomeModules.tsx` draws Income over time on `ConsoleLineChart` and By category as bars;
+  choosing a category focuses the page through `p_categories`. Strategic projections stays a tab.
+  `lib/reports.ts`'s `flowPage` pages either flow's lines; Classic Income takes its deposits from it too.
+  Captures are in [console-v2-4](docs/design/captures/console-v2-4/income). The drawer honours
   the balance-redaction setting. `ConsoleMenu` in `ConsoleControls.tsx` is the Console filter popover;
   its styles live in `console-parts.css`.
   The Recurring tab (`src/views/spending/ConsoleRecurring.tsx`) reads the viewport's shared
@@ -676,9 +684,8 @@ implemented but the remaining M6 verification gates are still open.
   30-day income and spending (gross outflow, as Spending), the credit meter (owed negated for
   display only), the range slices, day groups, `pageDays`, `moneyInOut` and `whereItWent`.
   On Console, `AddAccountModal`, `EditAccountModal` and `ConnectBankModal` are sheets on the
-  Console surface with Console controls; Classic renders them as before. Accounts uses no
-  `consoleStyle` chart, donut or ledger path: those remain only for Console Income, and `Bar` is
-  Classic only. `e2e/console-accounts.spec.ts` covers every account kind (its fixture,
+  Console surface with Console controls; Classic renders them as before. `Area`, `AllocationDonut`,
+  `Ledger` and `DateRangePicker` have no Console path left, and `Bar` is Classic only. `e2e/console-accounts.spec.ts` covers every account kind (its fixture,
   `e2e/fixtures/console-accounts.ts`, adds a fictional card, loan and debt and an investment
   holding), Holdings against the picker, the leftover audit and axe. Captures are in
   [console-v2-3](docs/design/captures/console-v2-3/accounts).

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Account } from '../data'
 import type { PlanningGoal } from './planning'
 import type { Series } from './recurring'
-import { billWhen, goalProgress, planBills, planGoals, planReadState } from './consolePlan'
+import { billWhen, goalProgress, goalTotals, planBills, planGoals, planReadState } from './consolePlan'
 
 const accounts = [
   { id: 'everyday', name: 'Everyday', type: 'Liquid', balance: 250_000 },
@@ -35,6 +35,24 @@ describe('Console Plan goals', () => {
     // Without a measurable ring goal, the first measurable active goal leads.
     expect(planGoals(goals, accounts, 'd').featured?.id).toBe('a')
     expect(planGoals([goal('d', { accountIds: ['gone'] })], accounts).featured).toBeUndefined()
+  })
+  it('totals the measurable active goals and counts a shared account once', () => {
+    const { active } = planGoals([
+      goal('a', { accountIds: ['everyday', 'savings'] }),
+      goal('b', { accountIds: ['savings'], targetCents: 500_000 }),
+      goal('c', { accountIds: ['gone'] }),
+      goal('d', { status: 'paused', accountIds: ['everyday'] }),
+    ], accounts)
+    // Both measured goals hold Savings; the sum of their own values would be $22,500.
+    expect(goalTotals(active, accounts)).toEqual({ active: 3, measured: 2, savedCents: 1_250_000, targetCents: 3_000_000 })
+  })
+  it('counts a card only for a net-worth goal, as each goal measures it', () => {
+    const withCard = [...accounts, { id: 'card', name: 'Card', type: 'Credit Card', balance: -40_000 }] as Account[]
+    const cashOnly = planGoals([goal('a', { accountIds: ['everyday', 'card'] })], withCard).active
+    expect(goalTotals(cashOnly, withCard).savedCents).toBe(250_000)
+    const netWorth = planGoals([goal('a', { accountIds: ['everyday', 'card'] }), goal('b', { metric: 'net_worth', accountIds: ['card'] })], withCard).active
+    expect(goalTotals(netWorth, withCard).savedCents).toBe(210_000)
+    expect(goalTotals([], withCard)).toEqual({ active: 0, measured: 0, savedCents: 0, targetCents: 0 })
   })
 })
 

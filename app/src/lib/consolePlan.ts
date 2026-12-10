@@ -1,7 +1,7 @@
 import type { Account } from '../data'
 import type { PlanningGoal } from './planning'
 import { dayLabel, fullDayLabel } from './period'
-import { currentValueFor } from './projections'
+import { currentValueFor, isCashAccount } from './projections'
 import { shiftedDay } from './recurrenceScope'
 import type { Series } from './recurring'
 
@@ -41,6 +41,28 @@ export function planGoals(goals: PlanningGoal[], accounts: Account[], ringGoal?:
   const inactive = views.filter(goal => goal.status !== 'active')
   const featured = active.find(goal => goal.id === ringGoal && goal.progress) ?? active.find(goal => goal.progress)
   return { active, inactive, featured }
+}
+
+export type GoalTotals = { active: number; measured: number; savedCents: number; targetCents: number }
+
+/**
+ * The Goals stat row, over the active goals that can be measured. Goals often
+ * share accounts (a new goal starts with every cash and savings account), so
+ * saved counts each account once: a cash account always, and any other account
+ * only when a net-worth goal includes it. Each goal's own row keeps its full value.
+ */
+export function goalTotals(active: GoalView[], accounts: Account[]): GoalTotals {
+  const measured = active.filter(goal => goal.progress)
+  const cash = new Set<string>()
+  const all = new Set<string>()
+  for (const goal of measured) for (const id of goal.accountIds) (goal.metric === 'net_worth' ? all : cash).add(id)
+  const counted = accounts.filter(account => all.has(account.id) || (cash.has(account.id) && isCashAccount(account)))
+  return {
+    active: active.length,
+    measured: measured.length,
+    savedCents: currentValueFor('netWorth', counted),
+    targetCents: measured.reduce((total, goal) => total + goal.targetCents, 0),
+  }
 }
 
 export const BILLS_WINDOW_DAYS = 14

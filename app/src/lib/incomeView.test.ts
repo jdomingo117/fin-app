@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { incomeCategories, incomePace, incomeSummary } from './incomeView'
+import { focusLabel, incomeCategories, incomePace, incomeSummary } from './incomeView'
 
 const facet = (category: string, earned_cents: number, extra: Partial<{ period: string; deposit_count: number; largest_deposit_cents: number; latest_deposit: string | null }> = {}) => ({
   period: 'current', category, earned_cents, deposit_count: 1, largest_deposit_cents: earned_cents, latest_deposit: null, ...extra,
@@ -85,5 +85,13 @@ describe('incomePace', () => {
 
   it('has no peak when nothing was earned', () => {
     expect(incomePace([], { from: '2026-11-01', to: '2026-11-02' }).peak).toBeNull()
+  })
+})
+
+describe('focusLabel', () => {
+  it('names a focused category as income once', () => {
+    expect(focusLabel('Salary')).toBe('Salary income')
+    expect(focusLabel('Income')).toBe('Income')
+    expect(focusLabel('Other income')).toBe('Other income')
   })
 })

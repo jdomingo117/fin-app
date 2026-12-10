@@ -11,7 +11,7 @@ import { useData } from '../../contexts/DataContext'
 import { categoryDisplayName, type Account } from '../../data'
 import { useReport } from '../../hooks/useReport'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
-import { incomeCategories, incomePace, incomeSummary } from '../../lib/incomeView'
+import { focusLabel, incomeCategories, incomePace, incomeSummary } from '../../lib/incomeView'
 import { dateRangeLabel, inclusiveDayCount, iso, MIN_DATE } from '../../lib/period'
 import { cashFlow, type LineFilter } from '../../lib/reports'
 import { comparisonWindow, customRangeError, presetRange, spendingPresets, type SpendingRange } from '../../lib/spending'
@@ -80,7 +80,7 @@ export default function ConsoleIncomeHub({ entry, onBack, tabs, projections }: {
   return <ConsoleHub id="income" title="Income" onBack={onBack} tabs={tabs} filters={projections ? undefined : filters}
     entry={entry} redacted={redacted}
     period={`${dateRangeLabel(range.from, range.to, true)} · compared with ${dateRangeLabel(comparison.from, comparison.to, true)}`}
-    figure={{ label: focus ? `${categoryDisplayName(focus)} income` : 'Income', cents: summary ? summary.earned : current.pending ? entry?.headline?.cents : undefined }}
+    figure={{ label: focus ? focusLabel(categoryDisplayName(focus)) : 'Income', cents: summary ? summary.earned : current.pending ? entry?.headline?.cents : undefined }}
     strip={summary ? [
       { label: `Against ${against}`, text: change === null ? 'Nothing to compare'
         : change === 0 ? 'Level' : `${change! > 0 ? '+' : '−'}${Math.abs(change!)}%` },

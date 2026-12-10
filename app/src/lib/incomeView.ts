@@ -12,6 +12,9 @@ type Facet = {
 }
 type Flow = { periods: { current: Totals }; categories: readonly Facet[] }
 
+/** The hero label while a category is focused: "Salary income", but "Income" for a category already named for income. */
+export const focusLabel = (name: string) => /\bincome$/i.test(name) ? name : `${name} income`
+
 /**
  * The hero figures for a range against its comparison window. `cash_flow_report`
  * filters its totals by a focused category, so net spending would read as the

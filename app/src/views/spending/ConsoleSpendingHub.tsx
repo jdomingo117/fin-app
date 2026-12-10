@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import ReportStatus from '../../components/ReportStatus'
 import ConsoleHub, { cumulativeValues, type ConsoleEntry } from '../../components/console/ConsoleHub'
 import { ConsoleButton, ConsoleMenu } from '../../components/console/ConsoleControls'
+import { AccountScopeMenu, DateRangeMenu, type AccountScope } from '../../components/console/ConsoleFilters'
 import { ConsoleEmpty } from '../../components/console/ConsoleParts'
 import { FocusRow } from '../../components/console/FocusRow'
 import { usePlanReports } from '../../components/console/PlanReports'
@@ -18,12 +19,12 @@ import {
 } from '../../lib/spending'
 import { projectedCharges, recurringByMonth, recurringSummary, scopeRecurring } from '../../lib/recurringView'
 import { ConsoleRecurring } from './ConsoleRecurring'
-import { SpendingAccountsMenu, SpendingDateMenu } from './SpendingFilters'
 import { SpendingByCategory, SpendingByWeekday, SpendingOverTime } from './SpendingModules'
 import { SpendingTransactions } from './SpendingTransactions'
 import './console-spending.css'
 
 const selectableTypes: readonly Account['type'][] = ['Liquid', 'Savings', 'Credit Card']
+const accountScope: AccountScope = { label: 'Cash and credit accounts', legend: 'Include spending from', measure: 'gross_cents' }
 
 export type SpendingFocus = { source?: string; category?: string; from?: string; to?: string } | null
 
@@ -77,18 +78,18 @@ export default function ConsoleSpendingHub({ entry, onBack, tabs, recurring, foc
   const change = summary?.changePct
   const presetName = spendingPresets.find(preset => preset.id === range.preset)?.label ?? 'Custom range'
 
-  const filters = <div className="console-spending-filters" role="toolbar" aria-label="Spending filters">
+  const filters = <div className="console-filters" role="toolbar" aria-label="Spending filters">
     <ConsoleMenu label={presetName} value={dateRangeLabel(range.from, range.to)} panelLabel="Date range">
-      {close => <SpendingDateMenu range={range} today={today} earliest={MIN_DATE} check={customRangeError}
+      {close => <DateRangeMenu range={range} today={today} earliest={MIN_DATE} check={customRangeError}
         onChange={next => { setRange(next); close() }} />}
     </ConsoleMenu>
     {selectable.length > 0 && <ConsoleMenu label="Accounts" panelLabel="Accounts"
-      value={selected === null ? 'All accounts' : included.length === selectable.length ? 'Cash and credit accounts'
+      value={selected === null ? 'All accounts' : included.length === selectable.length ? accountScope.label
         : included.map(account => account.name).join(', ')}>
-      {() => <SpendingAccountsMenu accounts={selectable} excluded={selected === null ? null : excluded}
+      {() => <AccountScopeMenu accounts={selectable} scope={accountScope} excluded={selected === null ? null : excluded}
         range={range} redacted={redacted} onChange={setExcluded} />}
     </ConsoleMenu>}
-    {focus && !recurring && <ConsoleButton className="console-spending-chip" aria-label={`Clear category filter: ${categoryDisplayName(focus)}`}
+    {focus && !recurring && <ConsoleButton className="console-filter-chip" aria-label={`Clear category filter: ${categoryDisplayName(focus)}`}
       onClick={() => setFocus(null)}>
       Category: {categoryDisplayName(focus)} <span aria-hidden="true">×</span>
     </ConsoleButton>}

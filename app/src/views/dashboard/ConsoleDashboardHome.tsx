@@ -58,7 +58,7 @@ export default function ConsoleDashboardHome({ route }: { route: ConsoleOutlet }
       { label: 'Cash assets', cents: summary.data?.cash_asset_cents },
       { label: 'Investment assets', cents: summary.data?.investment_asset_cents },
     ],
-    income: [{ label: 'Inflow', cents: flow.data?.periods.current.earned_cents }],
+    income: [{ label: 'Income', cents: flow.data?.periods.current.earned_cents }],
     expenses: [{ label: 'Net spending', cents: flow.data?.periods.current.expense_cents }],
     ...(remaining?.availability === 'known' ? { budget: [{ label: 'Left for everyday spending', cents: remaining.cents }] } : {}),
     goals: featured?.progress ? [
@@ -79,7 +79,7 @@ export default function ConsoleDashboardHome({ route }: { route: ConsoleOutlet }
       percent: ring.percent, caption: ring.name,
     } : trendArt,
     ...(cash + investments > 0 ? { accounts: { label: 'Cash share of assets', percent: Math.round(cash / (cash + investments) * 100) } } : {}),
-    income: { label: 'Cumulative inflow for this period', values: cumulativeValues(flow.data?.buckets.map(point => point.earned_cents) ?? []) },
+    income: { label: 'Cumulative income for this period', values: cumulativeValues(flow.data?.buckets.map(point => point.earned_cents) ?? []) },
     expenses: { label: 'Cumulative gross outflow for this period', values: cumulativeValues(flow.data?.buckets.map(point => point.gross_cents) ?? []) },
     ...(featured?.progress ? { goals: {
       label: `Progress toward ${featured.name}, ${fmtCents(featured.progress.valueCents)} of ${fmtCents(featured.targetCents)}`,

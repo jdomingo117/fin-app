@@ -98,7 +98,7 @@ function NextThirtyDays({ charges, today, redacted }: { charges: ProjectedCharge
   const types = recurringTypes.filter(type => charges.some(charge => charge.type === type))
   const describe = (charge: ProjectedCharge) => `${long(charge.date, 'weekday')} ${dayLabel(charge.date)}: ${charge.series.label}${redacted ? '' : `, ${money(charge.cents)}${charge.estimated ? ' (estimate)' : ''}`}`
   return <ConsoleModule title="Next 30 days" tools={types.length > 0 ? <TypeLegend types={types} /> : undefined}>
-    <p className="console-spending-sub">
+    <p className="console-module-sub">
       {dayLabel(today)} – {dayLabel(until)} · {plural(charges.length, 'charge')}{redacted ? '' : ` · ${money(total)}`}
     </p>
     {!selected ? <ConsoleEmpty as="p">Nothing is expected in the next 30 days.</ConsoleEmpty> : <>
@@ -136,7 +136,7 @@ function RecurringByMonth({ months, redacted }: { months: RecurringMonth[]; reda
   const label = (month: RecurringMonth) => `${long(month.month, 'month')}${month.current ? ' so far' : ''}`
   const split = (month: RecurringMonth) => types.filter(type => month.byType[type] > 0).map(type => `${type} ${money(month.byType[type])}`).join(' · ')
   return <ConsoleModule title="Recurring spend by month" order={1} tools={types.length > 0 ? <TypeLegend types={types} /> : undefined}>
-    <p className="console-spending-sub">Paid each month, split by type</p>
+    <p className="console-module-sub">Paid each month, split by type</p>
     {redacted ? <p className="console-chart-hidden">Chart values are hidden.</p>
       : !types.length ? <ConsoleEmpty as="p">No recurring charges in the last six months.</ConsoleEmpty> : <>
         <div className="console-recurring-readout" aria-hidden="true">
@@ -175,7 +175,7 @@ function RecurringCharges({ active, today, redacted, onManage }: {
   const shown = filter === 'all' || !types.includes(filter) ? active : active.filter(series => recurringType(series) === filter)
   const monthly = Math.round(shown.reduce((sum, series) => sum + series.monthly, 0))
   return <ConsoleModule title="Recurring charges" order={2}>
-    <p className="console-spending-sub">
+    <p className="console-module-sub">
       {plural(shown.length, 'active charge')} found from your history{redacted ? '' : ` · ${money(monthly)} a month`}
     </p>
     {types.length > 1 && <ConsolePills label="Show" value={filter === 'all' || types.includes(filter) ? filter : 'all'}
@@ -226,7 +226,7 @@ function NotCounted({ scope, redacted, onManage }: { scope: RecurringScope; reda
       amount={{ cents: last.amount, signed: false, colour: 'neutral', redacted }} />
   }
   return <ConsoleModule title="Not in your totals">
-    <p className="console-spending-sub">Charges that stopped, that you stopped tracking, or that need more history before Halcyon counts them</p>
+    <p className="console-module-sub">Charges that stopped, that you stopped tracking, or that need more history before Halcyon counts them</p>
     <ul className="console-rows" aria-label="Not in your totals">
       {scope.dormant.map(series => managed(series, `Stopped charging · last ${dayLabel(series.lastCharged)} · ${cadenceText[series.cadence]}`))}
       {scope.untracked.map(series => managed(series, `${series.trackingState === 'dismissed' ? 'Dismissed' : 'Stopped tracking'} · open to resume`))}

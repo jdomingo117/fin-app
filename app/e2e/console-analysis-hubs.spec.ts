@@ -51,7 +51,7 @@ for (const hub of hubs) {
       }
     }
     if (hub.slug === 'income') {
-      const filter = surface.getByRole('button', { name: '24 Oct – 22 Nov' })
+      const filter = surface.getByRole('button', { name: /^Last 30 days/ })
       const title = surface.getByRole('heading', { name: 'Income', exact: true, level: 1 })
       if (hasTouch) expect((await filter.boundingBox())!.y).toBeGreaterThan((await title.boundingBox())!.y)
       else expect((await filter.boundingBox())!.y).toBeLessThan((await title.boundingBox())!.y)
@@ -156,6 +156,46 @@ test('Spending filters by range, account and category, and each menu returns foc
   await expect(page.getByRole('region', { name: 'Recurring charges' })).toContainText('No recurring charges found.')
   await page.getByRole('tab', { name: 'Analytics' }).click()
   await expect(page.getByRole('region', { name: 'By day of week' })).toBeVisible()
+})
+
+test('Income opens on Home\'s 30 days, compares like for like and narrows by account', async ({ page }) => {
+  await signInForConsole(page)
+  await page.getByRole('button', { name: 'Console', exact: true }).click()
+  const reads: { p_from: string; p_to: string; p_account_ids?: string[] }[] = []
+  page.on('request', request => { if (request.url().endsWith('/cash_flow_report')) reads.push(request.postDataJSON()) })
+  await open(page, hubs[1])
+  const hub = page.locator('.console-designed-scroll')
+  const total = hub.locator('.console-expanded-hero .console-hero-amount .sr-only')
+  const figures = hub.locator('.console-figures')
+  await expect(hub.locator('.console-hero-label')).toHaveText('Income')
+  await expect(total).toHaveText('$7,080.00')
+  await expect(figures).toContainText('Against the previous 30 days+4%')
+  await expect(figures).toContainText('Net spending$3,140.00')
+  await expect(figures).toContainText('Income less net spending+$3,940.00')
+  await expect(figures).toContainText('Income payments3')
+  await expect.poll(() => reads.some(read => read.p_from === '2026-09-24' && read.p_to === '2026-10-23')).toBe(true)
+
+  const accounts = hub.getByRole('button', { name: /^Accounts/ })
+  await expect(accounts).toContainText('All accounts')
+  await accounts.click()
+  const choices = page.getByRole('dialog', { name: 'Accounts' })
+  await choices.getByRole('button', { name: 'Cash and savings accounts', exact: true }).click()
+  await expect(choices.getByRole('checkbox', { name: /Investments/ })).toHaveCount(0)
+  await choices.getByRole('checkbox', { name: /Everyday/ }).uncheck()
+  await expect(choices.getByRole('checkbox', { name: /High-interest savings/ })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(accounts).toBeFocused()
+  await expect(accounts).toContainText('High-interest savings')
+  await expect(total).toHaveText('$0.00')
+  await expect(figures).toContainText('Income payments0')
+
+  await hub.getByRole('button', { name: 'Reset filters' }).click()
+  await expect(total).toHaveText('$7,080.00')
+  const dates = hub.getByRole('button', { name: /^Last 30 days/ })
+  await dates.click()
+  await page.getByRole('dialog', { name: 'Date range' }).getByRole('button', { name: /^This month/ }).click()
+  await expect(hub.getByRole('button', { name: /^This month/ })).toBeFocused()
+  await expect(figures).toContainText('Against the same days last month')
 })
 
 test('A Home account card opens the corresponding account and returns to Accounts', async ({ page }) => {

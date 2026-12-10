@@ -15,36 +15,7 @@
 }
 
 .console-spending .console-module > header { align-items: center; margin-bottom: 4px; }
-.console-spending-sub, .console-spending-note { color: var(--console-label); font-size: 13px; margin-block-end: 12px; }
-.console-spending-note { font-size: 14px; }
 .console-spending-sentence { font-size: 15px; margin-block-end: 14px; }
-
-/* Filters */
-.console-spending-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.console-spending-chip.console-button { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; }
-
-.console-menu-custom, .console-menu-accounts { display: grid; gap: 8px; margin: 0; padding: 10px; border: 0; }
-.console-menu-custom { border-block-start: 1px solid var(--console-line); margin-block-start: 6px; }
-.console-menu-custom legend, .console-menu-accounts legend { float: left; inline-size: 100%; color: var(--console-label); font-size: 13px; margin-block-end: 4px; }
-.console-menu-custom label { display: grid; gap: 4px; color: var(--console-label); font-size: 12.5px; }
-.console-menu-custom input {
-  min-block-size: 44px;
-  padding-inline: 10px;
-  border: 1px solid var(--console-line);
-  border-radius: 10px;
-  background: var(--console-fill);
-  color: var(--console-ink);
-  color-scheme: dark;
-}
-.console-menu-custom [role="alert"] { font-size: 13px; }
-.console-menu-accounts .console-menu-option { padding-inline: 6px; }
-
-/* By category */
-.console-spending-by-category { margin-block-start: 4px; }
-.console-spending-by-category .console-row-text { gap: 6px; }
-.console-category-delta { inline-size: 6ch; text-align: end; font-size: 13px; color: var(--console-label); white-space: nowrap; }
-.console-category-delta[data-tone="worse"] { color: var(--color-console-neg); }
-.console-category-delta[data-tone="better"] { color: var(--color-console-pos); }
 
 /* By day of week */
 .console-spending-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; }

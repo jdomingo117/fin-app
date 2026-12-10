@@ -17,6 +17,8 @@ export function FocusRow({ label, className, children }: {
   const row = useRef<HTMLDivElement>(null)
   const audio = useConsolePreferences()
   const selected = useRef<HTMLElement>()
+  // Safari focuses the module, not the button, on a click. Scrolling it then would move the button out from under the pointer.
+  const pointing = useRef(false)
   const items = () => Array.from(row.current?.querySelectorAll<HTMLElement>(
     '[data-console-row-item]:not(:disabled):not([aria-disabled="true"])',
   ) ?? []).filter(item => item.closest('[data-console-row]') === row.current)
@@ -54,12 +56,15 @@ export function FocusRow({ label, className, children }: {
 
   return <div ref={row} className={className} role="group" aria-label={label} data-console-row
     onKeyDown={onArrow}
+    onPointerDownCapture={() => { pointing.current = true }}
+    onPointerUpCapture={() => { pointing.current = false }}
+    onPointerCancelCapture={() => { pointing.current = false }}
     onFocus={event => {
       const nodes = items()
       const selected = nodes.find(item => item === event.target)
       if (!selected) return
       setStop(nodes, selected)
-      selected.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      if (!pointing.current) selected.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }}>
     {children}
   </div>

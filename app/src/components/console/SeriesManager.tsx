@@ -3,6 +3,7 @@ import { useData } from '../../contexts/DataContext'
 import type { Series } from '../../lib/recurring'
 import { supabase } from '../../lib/supabaseClient'
 import RecurringSeriesDialog from '../RecurringSeriesDialog'
+import { ConsoleButton } from './ConsoleControls'
 import { useConsolePreferences } from './ConsolePreferences'
 import './console-plan.css'
 
@@ -37,7 +38,7 @@ export function useSeriesManager(noun: string) {
 
   const status = <>
     {undoEventId && <p className="console-plan-status" role="status">
-      {noun} updated. <button type="button" className="console-plan-link" disabled={undoing} onClick={undo}>{undoing ? 'Undoing…' : 'Undo'}</button>
+      {noun} updated. <ConsoleButton variant="link" disabled={undoing} onClick={undo}>{undoing ? 'Undoing…' : 'Undo'}</ConsoleButton>
     </p>}
     {undoError && <p className="console-plan-status" role="alert">{undoError}</p>}
   </>

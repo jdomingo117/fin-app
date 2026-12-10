@@ -81,7 +81,7 @@ export default function GoalsHub() {
     <div className="console-analysis-modules console-plan">
       {planning.data && (planning.error || planning.pending) && <div className="console-plan-status"><ReportStatus report={planning} label="Goals" /></div>}
       {undoEventId && <p className="console-plan-status" role="status">
-        Goal saved. <button type="button" className="console-plan-link" disabled={undoing} onClick={undo}>{undoing ? 'Undoing…' : 'Undo'}</button>
+        Goal saved. <ConsoleButton variant="link" disabled={undoing} onClick={undo}>{undoing ? 'Undoing…' : 'Undo'}</ConsoleButton>
       </p>}
       {undoError && <p className="console-plan-status" role="alert">{undoError}</p>}
       {!goals ? <ConsoleModule title="Active goals"><ConsoleEmpty><ReportStatus report={planning} label="Goals" /></ConsoleEmpty></ConsoleModule>

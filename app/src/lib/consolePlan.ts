@@ -133,13 +133,15 @@ export function daysUntil(date: string, today: string) {
   return Math.round((Date.parse(date + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86_400_000)
 }
 
+/** A house date that names the year only when it isn't this year's: "28 Nov" or "28 Nov 2025". */
+export const planDay = (date: string, today: string) => date.slice(0, 4) === today.slice(0, 4) ? dayLabel(date) : fullDayLabel(date)
+
 /** When a bill is next expected, in house dates: "Due today", "Due 28 Nov" or "Was due 20 Nov". */
 export function billWhen(date: string, today: string) {
   const days = daysUntil(date, today)
   if (days === 0) return 'Due today'
   if (days === 1) return 'Due tomorrow'
-  const label = date.slice(0, 4) === today.slice(0, 4) ? dayLabel(date) : fullDayLabel(date)
-  return days < 0 ? `Was due ${label}` : `Due ${label}`
+  return days < 0 ? `Was due ${planDay(date, today)}` : `Due ${planDay(date, today)}`
 }
 
 /** Cadence names in Australian English. The stored value stays `Biweekly`. */

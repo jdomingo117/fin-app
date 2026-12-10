@@ -1,5 +1,5 @@
 import { CADENCE_PER_MONTH } from './cadence'
-import { daysUntil, planBills } from './consolePlan'
+import { daysUntil, paidCharges, planBills } from './consolePlan'
 import type { DateRange } from './overview'
 import { shiftedDay } from './recurrenceScope'
 import { nextChargeDate, type Recurring, type Series } from './recurring'
@@ -63,17 +63,13 @@ const monthlyCents = (rows: readonly Series[]) => Math.round(rows.reduce((sum, s
 /** The hero figures: monthly equivalent, due over the horizon, subscriptions, and what was paid in the range. */
 export function recurringSummary(scope: RecurringScope, charges: readonly ProjectedCharge[], range: DateRange) {
   const subscriptions = scope.active.filter(series => recurringType(series) === 'Subscriptions')
-  let paid = 0
-  for (const series of scope.series) {
-    for (const charge of series.charges) if (charge.date >= range.from && charge.date <= range.to) paid += charge.amount
-  }
   return {
     monthly: monthlyCents(scope.active),
     dueCents: charges.reduce((sum, charge) => sum + charge.cents, 0),
     dueCount: charges.length,
     subscriptions: subscriptions.length,
     subscriptionsMonthly: monthlyCents(subscriptions),
-    paid,
+    paid: paidCharges(scope.series, range.from, range.to).reduce((sum, charge) => sum + charge.cents, 0),
   }
 }
 export type RecurringSummary = ReturnType<typeof recurringSummary>

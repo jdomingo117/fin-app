@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Account } from '../data'
 import type { PlanningGoal } from './planning'
 import type { Series } from './recurring'
-import { billWhen, goalProgress, goalTotals, planBills, planGoals, planReadState } from './consolePlan'
+import { billWhen, billsPaid, goalProgress, goalTotals, paidCharges, planBills, planGoals, planReadState } from './consolePlan'
 
 const accounts = [
   { id: 'everyday', name: 'Everyday', type: 'Liquid', balance: 250_000 },
@@ -90,5 +90,32 @@ describe('Console Plan read state', () => {
     expect(planReadState(true, read({ pending: false, error: true }))).toBe('failed')
     expect(planReadState(true, read({ data: {}, pending: true }))).toBe('ready')
     expect(planReadState(true, read({ data: {}, pending: false, error: true }))).toBe('ready')
+  })
+})
+
+describe('Console Plan bill payments', () => {
+  const charged = (id: string, charges: [string, number][], patch: Partial<Series> = {}) =>
+    series(id, '2026-12-20', 0, { charges: charges.map(([date, amount]) => ({ date, amount })), ...patch })
+  const rent = charged('Rent', [['2026-10-01', 180_000], ['2026-11-01', 180_000], ['2026-12-01', 185_000]])
+  const phone = charged('Phone', [['2026-11-08', 4_500], ['2026-12-08', 4_500]])
+  const gym = charged('Gym', [['2026-09-08', 2_995], ['2026-12-08', 2_995]], { status: 'dormant' })
+
+  it('names the soonest bill due today or later', () => {
+    const bills = planBills([series('late', '2026-12-09', 1), series('soon', '2026-12-14', 1), series('today', '2026-12-11', 1)], '2026-12-11')
+    expect(bills.next?.id).toBe('today')
+    expect(planBills([series('late', '2026-12-09', 1)], '2026-12-11').next).toBeUndefined()
+  })
+  it('lists paid charges newest first, larger first on a shared day, within the dates given', () => {
+    expect(paidCharges([rent, phone, gym], '2026-11-01', '2026-12-08').map(({ date, cents, series }) => [date, series.id, cents])).toEqual([
+      ['2026-12-08', 'Phone', 4_500], ['2026-12-08', 'Gym', 2_995], ['2026-12-01', 'Rent', 185_000],
+      ['2026-11-08', 'Phone', 4_500], ['2026-11-01', 'Rent', 180_000],
+    ])
+  })
+  it('sums this month to today in exact cents and keeps the whole history', () => {
+    const paid = billsPaid([rent, phone, gym], '2026-12-08')
+    expect(paid.monthCents).toBe(185_000 + 4_500 + 2_995)
+    expect(paid.history).toHaveLength(7)
+    // A charge dated after today isn't paid yet.
+    expect(billsPaid([rent, phone], '2026-12-07')).toMatchObject({ monthCents: 185_000 })
   })
 })

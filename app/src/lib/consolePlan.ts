@@ -77,6 +77,8 @@ export type PlanBills = {
   /** True when a due amount is a variable series' estimate. */
   estimated: boolean
   until: string
+  /** The soonest active series expected today or later. */
+  next?: Series
 }
 
 export function planBills(active: Series[], today: string, days = BILLS_WINDOW_DAYS): PlanBills {
@@ -88,7 +90,29 @@ export function planBills(active: Series[], today: string, days = BILLS_WINDOW_D
     due, upcoming, until,
     dueCents: due.reduce((total, series) => total + series.expected, 0),
     estimated: due.some(series => series.kind === 'variable'),
+    next: upcoming.find(series => series.nextExpected >= today),
   }
+}
+
+export type PaidCharge = { date: string; cents: number; series: Series }
+
+/**
+ * What the series charged from `from` through `to`, inclusive, newest first and
+ * larger first on a shared day. Spending's Recurring tab totals the same charges.
+ */
+export function paidCharges(series: readonly Series[], from: string, to: string): PaidCharge[] {
+  const paid: PaidCharge[] = []
+  for (const item of series) {
+    for (const charge of item.charges) if (charge.date >= from && charge.date <= to) paid.push({ date: charge.date, cents: charge.amount, series: item })
+  }
+  return paid.sort((a, b) => b.date.localeCompare(a.date) || b.cents - a.cents || a.series.label.localeCompare(b.series.label))
+}
+
+/** Every charge up to today, newest first, and what was paid since the first of this month. */
+export function billsPaid(series: readonly Series[], today: string) {
+  const history = paidCharges(series, '', today)
+  const monthStart = today.slice(0, 8) + '01'
+  return { history, monthCents: history.reduce((total, charge) => charge.date >= monthStart ? total + charge.cents : total, 0) }
 }
 
 export type PlanReadState = 'cold' | 'loading' | 'failed' | 'ready'

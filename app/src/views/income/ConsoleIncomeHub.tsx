@@ -1,5 +1,4 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import AllocationDonut from '../../components/AllocationDonut'
 import Ledger from '../../components/Ledger'
 import ReportStatus from '../../components/ReportStatus'
 import StrategicProjections from '../../components/StrategicProjections'
@@ -10,7 +9,7 @@ import ConsoleHub, { ConsoleModule, type ConsoleEntry } from '../../components/c
 import { ConsoleEmpty } from '../../components/console/ConsoleParts'
 import { FocusRow } from '../../components/console/FocusRow'
 import { useData } from '../../contexts/DataContext'
-import type { Account } from '../../data'
+import { categoryDisplayName, type Account } from '../../data'
 import { useReport } from '../../hooks/useReport'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
 import { incomeCategories, incomePace, incomeSummary } from '../../lib/incomeView'
@@ -20,7 +19,7 @@ import { reportParent } from '../../lib/reportParent'
 import { comparisonWindow, customRangeError, presetRange, spendingPresets, type SpendingRange } from '../../lib/spending'
 import { useView } from '../../router'
 import { IncomeSourceActivity } from '../Income'
-import { IncomeOverTime } from './IncomeModules'
+import { IncomeByCategory, IncomeOverTime } from './IncomeModules'
 import './console-income.css'
 
 const selectableTypes: readonly Account['type'][] = ['Liquid', 'Savings']
@@ -38,32 +37,32 @@ export default function ConsoleIncomeHub({ entry, onBack, tabs, projections }: {
   const selectable = useMemo(() => accounts.filter(account => selectableTypes.includes(account.type)), [accounts])
   const [range, setRange] = useState<SpendingRange>(() => presetRange(opening, today))
   const [excluded, setExcluded] = useState<string[] | null>(null)
-  const [selectedSource, setSelectedSource] = useState<string | null>(null)
+  const [focus, setFocus] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
 
   const included = excluded === null ? [] : selectable.filter(account => !excluded.includes(account.id))
   const selected = included.length ? included.map(account => account.id) : null
   const comparison = comparisonWindow(range)
+  const focused = focus ? [focus] : []
   const ready = accounts.length > 0
-  const current = useReport(['income', range.from, range.to, selected], tenant => cashFlow(tenant, {
-    p_from: range.from, p_to: range.to, p_account_ids: selected ?? undefined, p_bucket: 'day',
+  const current = useReport(['income', range.from, range.to, selected, focused], tenant => cashFlow(tenant, {
+    p_from: range.from, p_to: range.to, p_account_ids: selected ?? undefined, p_bucket: 'day', p_categories: focused,
   }), ready)
-  const compared = useReport(['income comparison', comparison.from, comparison.to, selected], tenant => cashFlow(tenant, {
-    p_from: comparison.from, p_to: comparison.to, p_account_ids: selected ?? undefined, p_bucket: 'month',
+  const compared = useReport(['income comparison', comparison.from, comparison.to, selected, focused], tenant => cashFlow(tenant, {
+    p_from: comparison.from, p_to: comparison.to, p_account_ids: selected ?? undefined, p_bucket: 'month', p_categories: focused,
   }), ready)
-  const summary = current.data && compared.data ? incomeSummary(current.data, compared.data, null) : null
-  const categories = current.data && compared.data ? incomeCategories(current.data, compared.data) : []
+  const summary = current.data && compared.data ? incomeSummary(current.data, compared.data, focus) : null
+  const categories = current.data && compared.data ? incomeCategories(current.data, compared.data) : null
   const pace = current.data ? incomePace(current.data.buckets, range) : null
 
   const scope = { from: range.from, to: range.to, accounts: selected ?? accounts.map(account => account.id) }
   const deposits = useReport(['income deposits', scope], tenant => latestLines(tenant, 6, scope), ready)
-  const activeSource = selectedSource && categories.some(row => row.category === selectedSource && row.cents > 0)
-    ? selectedSource : categories.find(row => row.cents > 0)?.category
+  const activeSource = focus ?? categories?.find(row => row.cents > 0)?.category
   const examples = useReport(['income examples', scope, activeSource], tenant => latestLines(tenant, 3, { ...scope, source: activeSource }), !!activeSource)
   const parent = useReport(['income editor', editing], tenant => reportParent(tenant, editing!, accounts), !!editing)
 
-  const changed = range.preset !== opening || selected !== null
-  const reset = () => { setRange(presetRange(opening, today)); setExcluded(null) }
+  const changed = range.preset !== opening || selected !== null || focus !== null
+  const reset = () => { setRange(presetRange(opening, today)); setExcluded(null); setFocus(null) }
   const against = comparison.basis === 'same-days-last-month' ? 'the same days last month'
     : `the previous ${inclusiveDayCount(range.from, range.to)} days`
   const change = summary?.changePct
@@ -81,15 +80,19 @@ export default function ConsoleIncomeHub({ entry, onBack, tabs, projections }: {
       {() => <AccountScopeMenu accounts={selectable} scope={accountScope} excluded={selected === null ? null : excluded}
         range={range} redacted={redacted} onChange={setExcluded} />}
     </ConsoleMenu>}
+    {focus && <ConsoleButton className="console-filter-chip" aria-label={`Clear category filter: ${categoryDisplayName(focus)}`}
+      onClick={() => setFocus(null)}>
+      Category: {categoryDisplayName(focus)} <span aria-hidden="true">×</span>
+    </ConsoleButton>}
     {changed && <ConsoleButton variant="link" onClick={reset}>Reset filters</ConsoleButton>}
   </div>
 
-  const sourceRow = categories.find(row => row.category === activeSource)
+  const sourceRow = categories?.find(row => row.category === activeSource)
 
   return <ConsoleHub id="income" title="Income" onBack={onBack} tabs={tabs} filters={projections ? undefined : filters}
     entry={entry} redacted={redacted}
     period={`${dateRangeLabel(range.from, range.to, true)} · compared with ${dateRangeLabel(comparison.from, comparison.to, true)}`}
-    figure={{ label: 'Income', cents: summary ? summary.earned : current.pending ? entry?.headline?.cents : undefined }}
+    figure={{ label: focus ? `${categoryDisplayName(focus)} income` : 'Income', cents: summary ? summary.earned : current.pending ? entry?.headline?.cents : undefined }}
     strip={summary ? [
       { label: `Against ${against}`, text: change === null ? 'Nothing to compare'
         : change === 0 ? 'Level' : `${change! > 0 ? '+' : '−'}${Math.abs(change!)}%` },
@@ -106,25 +109,20 @@ export default function ConsoleIncomeHub({ entry, onBack, tabs, projections }: {
       {current.data && <div className="console-income">
         <FocusRow label="Income analysis" className="console-income-primary">
           <IncomeOverTime pace={pace} redacted={redacted} />
-          <ConsoleModule title="Recent deposits" order={2}>
+          <IncomeByCategory rows={categories} against={against} focus={focus} redacted={redacted}
+            onFocus={category => setFocus(value => value === category ? null : category)} />
+        </FocusRow>
+        <FocusRow label="Income detail" className="console-income-secondary">
+          <ConsoleModule title="Recent deposits" order={3}>
             <ReportStatus report={deposits} label="Recent deposits" />
             {deposits.data && (deposits.data.length
               ? <Ledger consoleStyle rows={deposits.data} onEdit={row => setEditing(row.parentTransactionId ?? row.id)} />
               : <ConsoleEmpty as="p">No income in the selected range.</ConsoleEmpty>)}
-          </ConsoleModule>
-        </FocusRow>
-        <FocusRow label="Income detail" className="console-income-secondary">
-          <ConsoleModule title="Income sources" order={3}>
-            {summary && summary.earned > 0 ? <>
-              <AllocationDonut consoleStyle showTotal={false} selectedLabel={activeSource}
-                data={categories.filter(row => row.cents > 0).map((row, i) => ({ label: row.category, value: row.cents, glow: (['cyan', 'green', 'blue', 'red', 'amber'] as const)[i % 5] }))}
-                onSelect={slice => setSelectedSource(slice.label)} />
-              {activeSource && sourceRow && <><ReportStatus report={examples} label="Source deposits" />
+            {activeSource && sourceRow && summary && <><ReportStatus report={examples} label="Source deposits" />
                 <IncomeSourceActivity category={activeSource} total={sourceRow.cents} periodTotal={summary.earned}
                   transactions={examples.data ?? []} source={{ count: sourceRow.payments, largest: sourceRow.largest, latest: sourceRow.latest ?? '' }}
                   onEdit={row => setEditing(row.parentTransactionId ?? row.id)}
                   onViewAll={() => go('ledger', { state: { source: 'income-source', category: activeSource, accountIds: scope.accounts, from: range.from, to: range.to, incomeOnly: true } })} /></>}
-            </> : <ConsoleEmpty as="p">No income for the current filters.</ConsoleEmpty>}
           </ConsoleModule>
         </FocusRow>
       </div>}

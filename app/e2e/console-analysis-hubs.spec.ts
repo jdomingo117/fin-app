@@ -161,7 +161,7 @@ test('Spending filters by range, account and category, and each menu returns foc
 test('Income opens on Home\'s 30 days, compares like for like and narrows by account', async ({ page }) => {
   await signInForConsole(page)
   await page.getByRole('button', { name: 'Console', exact: true }).click()
-  const reads: { p_from: string; p_to: string; p_account_ids?: string[] }[] = []
+  const reads: { p_from: string; p_to: string; p_account_ids?: string[]; p_categories?: string[] }[] = []
   page.on('request', request => { if (request.url().endsWith('/cash_flow_report')) reads.push(request.postDataJSON()) })
   await open(page, hubs[1])
   const hub = page.locator('.console-designed-scroll')
@@ -179,6 +179,20 @@ test('Income opens on Home\'s 30 days, compares like for like and narrows by acc
   await expect(trend.locator('.console-plot-readout strong')).toHaveText('$7,080')
   await expect(trend).toContainText('Highest day · 16 Nov$4,380')
   await expect(trend).toContainText('Days with income3 of 30')
+
+  const byCategory = hub.getByRole('list', { name: 'Income by category' })
+  await expect(byCategory.getByRole('button')).toHaveCount(3)
+  const salary = byCategory.getByRole('button', { name: /^Salary/ })
+  await expect(salary).toContainText('1 payment · Nothing in the previous 30 days')
+  await salary.click()
+  await expect(salary).toHaveAttribute('aria-pressed', 'true')
+  await expect(hub.locator('.console-hero-label')).toHaveText('Salary income')
+  await expect(total).toHaveText('$4,380.00')
+  await expect.poll(() => reads.at(-1)?.p_categories).toEqual(['Salary'])
+  await expect(figures).not.toContainText('Net spending')
+  await hub.getByRole('button', { name: 'Clear category filter: Salary' }).click()
+  await expect(hub.locator('.console-hero-label')).toHaveText('Income')
+  await expect(figures).toContainText('Net spending$3,140.00')
 
   const accounts = hub.getByRole('button', { name: /^Accounts/ })
   await expect(accounts).toContainText('All accounts')

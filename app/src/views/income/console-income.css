@@ -1,0 +1,17 @@
+.console-income {
+  --income-gap: clamp(14px, 1.6vw, 22px);
+  display: grid;
+  gap: var(--income-gap);
+}
+.console-income-primary, .console-income-secondary {
+  display: grid;
+  gap: var(--income-gap);
+  align-items: start;
+}
+.console-income-primary { grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); }
+.console-income-secondary { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 960px) {
+  .console-income-primary { grid-template-columns: minmax(0, 1fr); }
+}
+.console-income .console-module > header { align-items: center; margin-bottom: 4px; }
+.console-income-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px 24px; margin-block-start: 18px; }

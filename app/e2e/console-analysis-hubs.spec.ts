@@ -5,7 +5,7 @@ import { chooseAccount, dashboard, signInForConsole } from './fixtures/console-r
 
 const hubs = [
   { name: 'Accounts', slug: 'accounts', module: 'Balance history' },
-  { name: 'Income', slug: 'income', module: 'Cash flow pacing' },
+  { name: 'Income', slug: 'income', module: 'Income over time' },
   { name: 'Spending', slug: 'expenses', module: 'Spending over time' },
 ] as const
 
@@ -51,7 +51,7 @@ for (const hub of hubs) {
       }
     }
     if (hub.slug === 'income') {
-      const filter = surface.getByRole('button', { name: '24 Oct – 22 Nov' })
+      const filter = surface.getByRole('button', { name: /^Last 30 days/ })
       const title = surface.getByRole('heading', { name: 'Income', exact: true, level: 1 })
       if (hasTouch) expect((await filter.boundingBox())!.y).toBeGreaterThan((await title.boundingBox())!.y)
       else expect((await filter.boundingBox())!.y).toBeLessThan((await title.boundingBox())!.y)
@@ -156,6 +156,110 @@ test('Spending filters by range, account and category, and each menu returns foc
   await expect(page.getByRole('region', { name: 'Recurring charges' })).toContainText('No recurring charges found.')
   await page.getByRole('tab', { name: 'Analytics' }).click()
   await expect(page.getByRole('region', { name: 'By day of week' })).toBeVisible()
+})
+
+test('Income opens on Home\'s 30 days, compares like for like and narrows by account', async ({ page }) => {
+  await signInForConsole(page)
+  await page.getByRole('button', { name: 'Console', exact: true }).click()
+  const reads: { p_from: string; p_to: string; p_account_ids?: string[]; p_categories?: string[] }[] = []
+  page.on('request', request => { if (request.url().endsWith('/cash_flow_report')) reads.push(request.postDataJSON()) })
+  await open(page, hubs[1])
+  const hub = page.locator('.console-designed-scroll')
+  const total = hub.locator('.console-expanded-hero .console-hero-amount .sr-only')
+  const figures = hub.locator('.console-figures')
+  await expect(hub.locator('.console-hero-label')).toHaveText('Income')
+  await expect(total).toHaveText('$7,080.00')
+  await expect(figures).toContainText('Against the previous 30 days+4%')
+  await expect(figures).toContainText('Net spending$3,140.00')
+  await expect(figures).toContainText('Income less net spending+$3,940.00')
+  await expect(figures).toContainText('Income payments3')
+  await expect.poll(() => reads.some(read => read.p_from === '2026-09-24' && read.p_to === '2026-10-23')).toBe(true)
+  const trend = hub.getByRole('region', { name: 'Income over time' })
+  await expect(trend.getByRole('slider', { name: /^Income so far, by day/ })).toBeVisible()
+  await expect(trend.locator('.console-plot-readout strong')).toHaveText('$7,080')
+  await expect(trend).toContainText('Highest day · 16 Nov$4,380')
+  await expect(trend).toContainText('Days with income3 of 30')
+
+  const byCategory = hub.getByRole('list', { name: 'Income by category' })
+  await expect(byCategory.getByRole('button')).toHaveCount(3)
+  const salary = byCategory.getByRole('button', { name: /^Salary/ })
+  await expect(salary).toContainText('1 payment · Nothing in the previous 30 days')
+  await salary.click()
+  await expect(salary).toHaveAttribute('aria-pressed', 'true')
+  await expect(hub.locator('.console-hero-label')).toHaveText('Salary income')
+  await expect(total).toHaveText('$4,380.00')
+  await expect.poll(() => reads.at(-1)?.p_categories).toEqual(['Salary'])
+  await expect(figures).not.toContainText('Net spending')
+  await hub.getByRole('button', { name: 'Clear category filter: Salary' }).click()
+  await expect(hub.locator('.console-hero-label')).toHaveText('Income')
+  await expect(figures).toContainText('Net spending$3,140.00')
+
+  const accounts = hub.getByRole('button', { name: /^Accounts/ })
+  await expect(accounts).toContainText('All accounts')
+  await accounts.click()
+  const choices = page.getByRole('dialog', { name: 'Accounts' })
+  await choices.getByRole('button', { name: 'Cash and savings accounts', exact: true }).click()
+  await expect(choices.getByRole('checkbox', { name: /Investments/ })).toHaveCount(0)
+  await choices.getByRole('checkbox', { name: /Everyday/ }).uncheck()
+  await expect(choices.getByRole('checkbox', { name: /High-interest savings/ })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(accounts).toBeFocused()
+  await expect(accounts).toContainText('High-interest savings')
+  await expect(total).toHaveText('$0.00')
+  await expect(figures).toContainText('Income payments0')
+  await expect(trend).toContainText('No income matches these filters.')
+
+  await hub.getByRole('button', { name: 'Reset filters' }).click()
+  await expect(total).toHaveText('$7,080.00')
+  const dates = hub.getByRole('button', { name: /^Last 30 days/ })
+  await dates.click()
+  await page.getByRole('dialog', { name: 'Date range' }).getByRole('button', { name: /^This month/ }).click()
+  await expect(hub.getByRole('button', { name: /^This month/ })).toBeFocused()
+  await expect(figures).toContainText('Against the same days last month')
+})
+
+test('Income lists its payments, searches, opens the drawer and hands a focused category to the Ledger', async ({ page }) => {
+  await signInForConsole(page)
+  await page.getByRole('button', { name: 'Console', exact: true }).click()
+  const ledgerReads: { p_income_source?: string | null }[] = []
+  page.on('request', request => { if (request.url().endsWith('/ledger_page')) ledgerReads.push(request.postDataJSON()) })
+  await open(page, hubs[1])
+  const hub = page.locator('.console-designed-scroll')
+  const activity = hub.getByRole('region', { name: 'Income activity' })
+  const analysis = hub.getByRole('group', { name: 'Income analysis' })
+  await analysis.getByRole('region', { name: 'Income over time' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(analysis.getByRole('region', { name: 'By category' })).toBeFocused()
+  const list = activity.getByRole('list', { name: 'Income transactions' })
+  await expect(list.getByRole('button')).toHaveCount(3)
+  await expect(list.getByRole('button', { name: /Salary/ })).toBeVisible()
+  await expect(activity).toContainText('3 transactions')
+  const ledgerLink = activity.getByRole('button', { name: 'View these in the ledger →' })
+  await expect(ledgerLink).toHaveCount(0)
+
+  const search = activity.getByRole('searchbox', { name: 'Search income transactions' })
+  await search.fill('Contract')
+  await expect(list.getByRole('button')).toHaveCount(1)
+  await expect(activity).toContainText('1 transaction')
+  await search.fill('Nothing like this')
+  await expect(activity).toContainText('No transactions match this search.')
+  await search.clear()
+  await expect(list.getByRole('button')).toHaveCount(3)
+
+  const row = list.getByRole('button', { name: /Salary/ })
+  await row.click()
+  const drawer = page.getByRole('dialog').filter({ hasText: 'Salary' })
+  await expect(drawer).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(drawer).toHaveCount(0)
+  await expect(row).toBeFocused()
+
+  await hub.getByRole('list', { name: 'Income by category' }).getByRole('button', { name: /^Salary/ }).click()
+  await expect(list.getByRole('button')).toHaveCount(1)
+  await ledgerLink.click()
+  await expect(page).toHaveURL(/\/ledger$/)
+  await expect(page.locator('p').filter({ hasText: /^Income explorer · Salary · 24 Oct – 22 Nov · 3 accounts$/ })).toBeVisible()
+  await expect.poll(() => ledgerReads.at(-1)?.p_income_source).toBe('Salary')
 })
 
 test('A Home account card opens the corresponding account and returns to Accounts', async ({ page }) => {

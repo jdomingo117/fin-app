@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { ConsoleButton } from '../../components/console/ConsoleControls'
-import { consoleMoney } from '../../components/console/ConsoleHub'
-import { IconChip, accountLook } from '../../components/console/IconChip'
+import { ConsoleButton } from './ConsoleControls'
+import { consoleMoney } from './ConsoleHub'
+import { IconChip, accountLook } from './IconChip'
 import type { Account } from '../../data'
 import { useReport } from '../../hooks/useReport'
 import { dateRangeLabel } from '../../lib/period'
 import { cashFlow } from '../../lib/reports'
+import type { DateRange } from '../../lib/overview'
 import { presetRange, spendingPresets, type SpendingRange } from '../../lib/spending'
 
-export function SpendingDateMenu({ range, today, earliest, check, onChange }: {
+/** Preset ranges and a checked custom range, for a `ConsoleMenu`. */
+export function DateRangeMenu({ range, today, earliest, check, onChange }: {
   range: SpendingRange; today: string; earliest: string
   check: (from: string, to: string, earliest: string, today: string) => string | null
   onChange: (range: SpendingRange) => void
@@ -47,14 +49,27 @@ export function SpendingDateMenu({ range, today, earliest, check, onChange }: {
   </>
 }
 
-export function SpendingAccountsMenu({ accounts, excluded, range, redacted, onChange }: {
-  accounts: readonly Account[]; excluded: string[] | null; range: SpendingRange; redacted: boolean
+export type AccountScope = {
+  /** The narrower choice beside All accounts, such as "Cash and credit accounts". */
+  label: string
+  /** The checklist's legend, such as "Include spending from". */
+  legend: string
+  /** The figure listed beside each account for the range. */
+  measure: 'gross_cents' | 'earned_cents'
+}
+
+/**
+ * All accounts, or a chosen set of `accounts`. `excluded` is null for All
+ * accounts. Each account's figure is read only while the checklist is open.
+ */
+export function AccountScopeMenu({ accounts, scope, excluded, range, redacted, onChange }: {
+  accounts: readonly Account[]; scope: AccountScope; excluded: string[] | null; range: DateRange; redacted: boolean
   onChange: (excluded: string[] | null) => void
 }) {
   const ids = accounts.map(account => account.id)
-  const spent = useReport(['spending by account', range.from, range.to, ids], tenant => Promise.all(ids.map(id =>
+  const figures = useReport(['account scope', scope.measure, range.from, range.to, ids], tenant => Promise.all(ids.map(id =>
     cashFlow(tenant, { p_from: range.from, p_to: range.to, p_account_ids: [id], p_bucket: 'month' })
-      .then(flow => [id, flow.periods.current.gross_cents] as const))).then(pairs => new Map(pairs)), excluded !== null && !redacted)
+      .then(flow => [id, flow.periods.current[scope.measure]] as const))).then(pairs => new Map(pairs)), excluded !== null && !redacted)
   const included = ids.filter(id => !excluded?.includes(id))
   return <>
     <ul className="console-menu-options" aria-label="Account scope">
@@ -63,15 +78,15 @@ export function SpendingAccountsMenu({ accounts, excluded, range, redacted, onCh
       </ConsoleButton></li>
       <li><ConsoleButton variant="plain" className="console-menu-option" aria-current={excluded !== null}
         onClick={() => { if (excluded === null) onChange([]) }}>
-        <span>Cash and credit accounts</span><Tick on={excluded !== null} />
+        <span>{scope.label}</span><Tick on={excluded !== null} />
       </ConsoleButton></li>
     </ul>
     {excluded !== null && <fieldset className="console-menu-accounts">
-      <legend>Include spending from</legend>
+      <legend>{scope.legend}</legend>
       {accounts.map(account => {
         const on = !excluded.includes(account.id)
         const last = on && included.length === 1
-        const cents = spent.data?.get(account.id)
+        const cents = figures.data?.get(account.id)
         return <label key={account.id} className="console-menu-option" data-disabled={last || undefined}>
           <input type="checkbox" className="console-control" data-control-variant="console" checked={on} disabled={last}
             onChange={() => onChange(on ? [...excluded, account.id] : excluded.filter(id => id !== account.id))} />
@@ -80,7 +95,7 @@ export function SpendingAccountsMenu({ accounts, excluded, range, redacted, onCh
           <span className="tabular-nums">{redacted ? 'Hidden' : cents === undefined ? '' : consoleMoney(cents, false, true)}</span>
         </label>
       })}
-      {excluded.length > 0 && <ConsoleButton variant="link" onClick={() => onChange([])}>Select all cash and credit accounts</ConsoleButton>}
+      {excluded.length > 0 && <ConsoleButton variant="link" onClick={() => onChange([])}>Select all {scope.label.toLowerCase()}</ConsoleButton>}
     </fieldset>}
   </>
 }

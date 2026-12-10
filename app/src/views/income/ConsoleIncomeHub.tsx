@@ -1,0 +1,109 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import ReportStatus from '../../components/ReportStatus'
+import StrategicProjections from '../../components/StrategicProjections'
+import { ConsoleButton, ConsoleMenu } from '../../components/console/ConsoleControls'
+import { AccountScopeMenu, DateRangeMenu, type AccountScope } from '../../components/console/ConsoleFilters'
+import ConsoleHub, { type ConsoleEntry } from '../../components/console/ConsoleHub'
+import { ConsoleEmpty } from '../../components/console/ConsoleParts'
+import { FlowTransactions } from '../../components/console/FlowTransactions'
+import { FocusRow } from '../../components/console/FocusRow'
+import { useData } from '../../contexts/DataContext'
+import { categoryDisplayName, type Account } from '../../data'
+import { useReport } from '../../hooks/useReport'
+import { useRedactBalances } from '../../hooks/useRedactBalances'
+import { focusLabel, incomeCategories, incomePace, incomeSummary } from '../../lib/incomeView'
+import { dateRangeLabel, inclusiveDayCount, iso, MIN_DATE } from '../../lib/period'
+import { cashFlow, type LineFilter } from '../../lib/reports'
+import { comparisonWindow, customRangeError, presetRange, spendingPresets, type SpendingRange } from '../../lib/spending'
+import { IncomeByCategory, IncomeOverTime } from './IncomeModules'
+import './console-income.css'
+
+const selectableTypes: readonly Account['type'][] = ['Liquid', 'Savings']
+const accountScope: AccountScope = { label: 'Cash and savings accounts', legend: 'Include income paid into', measure: 'earned_cents' }
+/** Home's Income tile shows the last 30 days across every account, so the hub opens on the same figure. */
+const opening = '30'
+
+export default function ConsoleIncomeHub({ entry, onBack, tabs, projections }: {
+  entry?: ConsoleEntry; onBack: () => void; tabs: ReactNode; projections: boolean
+}) {
+  const today = iso(new Date())
+  const redacted = useRedactBalances()
+  const { accounts } = useData()
+  const selectable = useMemo(() => accounts.filter(account => selectableTypes.includes(account.type)), [accounts])
+  const [range, setRange] = useState<SpendingRange>(() => presetRange(opening, today))
+  const [excluded, setExcluded] = useState<string[] | null>(null)
+  const [focus, setFocus] = useState<string | null>(null)
+
+  const included = excluded === null ? [] : selectable.filter(account => !excluded.includes(account.id))
+  const selected = included.length ? included.map(account => account.id) : null
+  const comparison = comparisonWindow(range)
+  const focused = focus ? [focus] : []
+  const ready = accounts.length > 0
+  const current = useReport(['income', range.from, range.to, selected, focused], tenant => cashFlow(tenant, {
+    p_from: range.from, p_to: range.to, p_account_ids: selected ?? undefined, p_bucket: 'day', p_categories: focused,
+  }), ready)
+  const compared = useReport(['income comparison', comparison.from, comparison.to, selected, focused], tenant => cashFlow(tenant, {
+    p_from: comparison.from, p_to: comparison.to, p_account_ids: selected ?? undefined, p_bucket: 'month', p_categories: focused,
+  }), ready)
+  const summary = current.data && compared.data ? incomeSummary(current.data, compared.data, focus) : null
+  const categories = current.data && compared.data ? incomeCategories(current.data, compared.data) : null
+  const pace = current.data ? incomePace(current.data.buckets, range) : null
+
+  const lines: LineFilter = { accounts: selected, from: range.from, to: range.to, categories: focused, subcats: [], query: '', lo: null, hi: null }
+
+  const changed = range.preset !== opening || selected !== null || focus !== null
+  const reset = () => { setRange(presetRange(opening, today)); setExcluded(null); setFocus(null) }
+  const against = comparison.basis === 'same-days-last-month' ? 'the same days last month'
+    : `the previous ${inclusiveDayCount(range.from, range.to)} days`
+  const change = summary?.changePct
+  const presetName = spendingPresets.find(preset => preset.id === range.preset)?.label ?? 'Custom range'
+  const balance = summary?.balance
+
+  const filters = <div className="console-filters" role="toolbar" aria-label="Income filters">
+    <ConsoleMenu label={presetName} value={dateRangeLabel(range.from, range.to)} panelLabel="Date range">
+      {close => <DateRangeMenu range={range} today={today} earliest={MIN_DATE} check={customRangeError}
+        onChange={next => { setRange(next); close() }} />}
+    </ConsoleMenu>
+    {selectable.length > 0 && <ConsoleMenu label="Accounts" panelLabel="Accounts"
+      value={selected === null ? 'All accounts' : included.length === selectable.length ? accountScope.label
+        : included.map(account => account.name).join(', ')}>
+      {() => <AccountScopeMenu accounts={selectable} scope={accountScope} excluded={selected === null ? null : excluded}
+        range={range} redacted={redacted} onChange={setExcluded} />}
+    </ConsoleMenu>}
+    {focus && <ConsoleButton className="console-filter-chip" aria-label={`Clear category filter: ${categoryDisplayName(focus)}`}
+      onClick={() => setFocus(null)}>
+      Category: {categoryDisplayName(focus)} <span aria-hidden="true">×</span>
+    </ConsoleButton>}
+    {changed && <ConsoleButton variant="link" onClick={reset}>Reset filters</ConsoleButton>}
+  </div>
+
+  return <ConsoleHub id="income" title="Income" onBack={onBack} tabs={tabs} filters={projections ? undefined : filters}
+    entry={entry} redacted={redacted}
+    period={`${dateRangeLabel(range.from, range.to, true)} · compared with ${dateRangeLabel(comparison.from, comparison.to, true)}`}
+    figure={{ label: focus ? focusLabel(categoryDisplayName(focus)) : 'Income', cents: summary ? summary.earned : current.pending ? entry?.headline?.cents : undefined }}
+    strip={summary ? [
+      { label: `Against ${against}`, text: change === null ? 'Nothing to compare'
+        : change === 0 ? 'Level' : `${change! > 0 ? '+' : '−'}${Math.abs(change!)}%` },
+      ...balance ? [
+        { label: 'Net spending', cents: balance.netSpending },
+        { label: 'Income less net spending', cents: balance.left, signed: true },
+      ] : [],
+      { label: 'Income payments', text: String(summary.payments) },
+    ] : []}
+    art={balance?.keptPct != null ? { label: 'Kept after net spending', percent: balance.keptPct } : entry?.art}>
+    {projections ? <StrategicProjections /> : !ready ? <ConsoleEmpty as="p">Add an account to see your income.</ConsoleEmpty> : <>
+      <ReportStatus report={current} label="Income" />
+      <ReportStatus report={compared} label="Comparison income" />
+      {current.data && <div className="console-income">
+        <FocusRow label="Income analysis" className="console-income-primary">
+          <IncomeOverTime pace={pace} redacted={redacted} />
+          <IncomeByCategory rows={categories} against={against} focus={focus} redacted={redacted}
+            onFocus={category => setFocus(value => value === category ? null : category)} />
+        </FocusRow>
+        <FocusRow label="Income detail" className="console-income-secondary">
+          <FlowTransactions flow="income" filter={lines} redacted={redacted} />
+        </FocusRow>
+      </div>}
+    </>}
+  </ConsoleHub>
+}

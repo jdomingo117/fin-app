@@ -21,7 +21,7 @@ export function SpendingOverTime({ days, range, redacted }: { days: readonly Day
   const average = bucketAverage(buckets)
   const spent = buckets.some(bucket => bucket.cents > 0)
   return <ConsoleModule title="Spending over time" order={1}>
-    <p className="console-spending-sub">{weekly ? 'Each week from the first day of the range' : 'Each day'}, with the {weekly ? 'weekly' : 'daily'} average dashed</p>
+    <p className="console-module-sub">{weekly ? 'Each week from the first day of the range' : 'Each day'}, with the {weekly ? 'weekly' : 'daily'} average dashed</p>
     {!days.length ? null : !spent ? <ConsoleEmpty as="p">No spending matches these filters.</ConsoleEmpty>
       : <ConsoleBarChart redacted={redacted} label={`Spending by ${weekly ? 'week' : 'day'}. Use the arrow keys to move between ${weekly ? 'weeks' : 'days'}.`}
         seriesLabel="Spent" average={{ cents: average, label: `Average ${money(average)}` }}
@@ -42,10 +42,10 @@ export function SpendingByCategory({ summary, against, focus, redacted, onFocus 
   const rows = summary?.categories.filter(row => row.current > 0 || row.prior > 0) ?? []
   const scale = Math.max(1, ...rows.map(row => Math.max(row.current, row.prior)))
   return <ConsoleModule title="By category" order={2}>
-    <p className="console-spending-sub">This range against {against}. Choose a category to focus the page on it.</p>
+    <p className="console-module-sub">This range against {against}. Choose a category to focus the page on it.</p>
     {summary && !rows.length && <ConsoleEmpty as="p">No spending in this range.</ConsoleEmpty>}
-    {redacted && rows.length > 0 && <p className="console-spending-note">Category amounts are hidden.</p>}
-    <ul className="console-rows console-spending-by-category" aria-label="Spending by category">
+    {redacted && rows.length > 0 && <p className="console-module-note">Category amounts are hidden.</p>}
+    <ul className="console-rows console-category-rows" aria-label="Spending by category">
       {rows.map((row, i) => <ConsoleRow key={row.category} lead={{ look: budgetCategoryLook(row.category) }}
         name={categoryDisplayName(row.category)} recordLabel
         meta={redacted ? undefined : row.prior > 0 ? `${money(row.prior)} in ${against}` : `Nothing in ${against}`}
@@ -68,8 +68,8 @@ export function SpendingByWeekday({ days, range, dailyAverage, redacted }: {
   const top = busiestWeekday(averages, dailyAverage ?? 0)
   const scale = Math.max(1, ...averages.map(day => day.cents))
   return <ConsoleModule title="By day of week" order={3}>
-    <p className="console-spending-sub">Average spend on each weekday in this range</p>
-    {days.length > 0 && (redacted ? <p className="console-spending-note">Weekday amounts are hidden.</p> : !top
+    <p className="console-module-sub">Average spend on each weekday in this range</p>
+    {days.length > 0 && (redacted ? <p className="console-module-note">Weekday amounts are hidden.</p> : !top
       ? <ConsoleEmpty as="p">No spending in this range.</ConsoleEmpty>
       : <>
         <p className="console-spending-sentence">

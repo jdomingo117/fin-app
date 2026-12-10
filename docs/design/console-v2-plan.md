@@ -192,24 +192,21 @@ The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
 
 ## Latest handoff
 
-- **Date.** 10 December 2026.
-- **Branch.** `codex/console-v2-accounts`, from `main` at `d65c7e8` (PR #24, Phase 2b). Not pushed. No PR yet: Phase 3 is complete and waits for owner review.
-- **Last green commit.** `d40da04` (captures), then this handoff commit. All six type checks (the frontend, unused declarations, browser tests and the three Budget configs), 847 unit tests and the production build pass.
-- **Why it stopped.** Phase 3 is complete, with every shared gate item run. It stops for owner review.
-- **Phase 3 checklist.**
-  - [x] a–f. First half (see "3, first half, as built").
-  - [x] Money in and out (`c101435`), Where it went and Coming up (`eba1393`), Transactions (`f276c4a`), Actions (`19bc9fe`). See "3, second half, as built".
-  - [x] Investment accounts (`ee8209e` redaction, `44cfd1c` restyle into `InvestmentModules.tsx`).
-  - [x] Account dialogs in Console glass (`eee22d8`).
-  - [x] Delete Accounts' `consoleStyle` branches and unused Console CSS (`d7a4644`). `Bar`'s path had no caller; the chart-switch styles went with the Line/Bar switch. `AllocationDonut`, `Area` and `Ledger` keep theirs for Console Income (Phase 4). "Amortizing" now reads "Amortising".
-  - [x] Additional verification (`a8623ae`, `d40da04`). Every kind (Liquid, Savings, Credit Card, Invest, Debt, Loan) fills each module; the fixture adds a fictional Debt account. Holdings on the Overview and the picker show the same balance for every account. Captures in `docs/design/captures/console-v2-3/accounts/`.
-  - [x] AGENTS.md Recent changes line and INDEX.md.
-- **Phone flake.** "transactions group by day…" clicked a row before the search result arrived. The list empties while a read loads, and the unfiltered list also starts with Market grocer, so both waits passed early; the search then replaced the row and the drawer could not return focus to it. Reproduced 1 in 5 on Phone with the All read still in flight; the test now waits for each pill's rows and the search's own count (0 in 10 under the same delay, 70 of 70 in `--repeat-each 5`).
-- **Shared gate.** Run: item 1 in full; item 2, 146 of 146 passing: `console-accounts` (Desktop, Phone, WebKit), `console-analysis-hubs`, `console-foundation` and `console-workflows` (Desktop, Phone), `console-owner-fixes` (Desktop, WebKit; Phone skips it by config) and `console-recurring` (all three); item 3, the leftover audit and axe on a cash account, a card, the investment account and the three dialogs; item 4, captures at five widths plus 1440 and 390 with balances hidden, no width scrolling sideways; item 5, the capture run checks the redacted page for dollar amounts, chart values, scrubbers, meters and flow bars, and each module's test checks its own; item 6 in part (picker keys and menu focus, month bars by arrow key, drawer and dialog focus return; `FocusRow` arrows between Accounts modules were not checked separately); item 8, Holdings against the picker. Item 7 on 10 December, read-only (only the picker was used; nothing that writes was clicked): nine accounts, listed by kind. On a cash account, transactions group by day and the day nets checked by hand match their rows; months with nothing settled read as empty states, since nothing has settled after 30 September. On a credit card, the amount owed, credit-used meter and available credit match the first-half check; Money in and out is hidden for it; Coming up lists its one upcoming bill.
-- **Known shared issue.** At 320px the compact header can wrap a long figure mid-number (`$12,880.0` / `0`). Spending's Recurring capture in `console-v2-2b` shows the same, so it predates Phase 3 and belongs to `ConsoleHub`.
-- **Owner decisions (9 and 10 December) still stand.** Figures stay accurate first: the 30-day figures stay on `accountFlow`, labelled income and spending; owed charts word their change; the picker stays a button menu listed by kind; Transactions pills stay All, Income and Spending; Coming up stays at the foot of Where it went.
+- **Date.** 11 December 2026.
+- **Branch.** `codex/console-v2-income`, from `main` at `c97b647` (PR #25, Phase 3). Not pushed. No PR yet.
+- **State.** Phase 4 is complete and waiting for owner review. Items a to f are committed. The gate commit holds the captures and docs, and the last commit fixes the label the real-data look found.
+- **Phase 4 checklist.**
+  - [x] a. `lib/incomeView.ts` and tests (`ffbccb6`).
+  - [x] b. Console filters and hero (`28609e3`). Spending's menus moved to `components/console/ConsoleFilters.tsx`.
+  - [x] c. Income over time on `ConsoleLineChart` (`bf6dc3e`).
+  - [x] d. By category as bars (`7345927`), replacing the donut.
+  - [x] e. Income activity (`12fd824`). Spending's list became `components/console/FlowTransactions.tsx`, driven by a per-flow table. `lib/reports.ts` pages either flow through `flowPage(tenant, flow, filter, cursor)` over `LineFilter` (formerly `ExpenseFilter`). Income's Ledger hand-off uses the `income-source` scope and shows only when one category is focused. `latestLines` lost its `deposits` argument, and Classic Income reads its deposits through `flowPage`. Two owner-fixes date picker tests had been failing since item b, because they still looked for the Classic picker. They now target Income's shared date menu.
+  - [x] f. Deleted unused Console branches (`ac06339`): `IncomeSourceActivity`'s theme branches (Classic only now, no longer exported), `consoleStyle` in `AllocationDonut`, `Area` and `Ledger`, the Console portal in Classic `DateRangePicker`, and the Console CSS only they used (`console-ledger-list`, `console-area-line`, `console-chart-end`, `console-chart-legend`, `console-module-readouts`, `console-module-secondary`, the Console `allocation-donut` rules).
+  - [x] Shared gate. All six `tsc` configs, browser types, 857 unit tests and the build pass. The full Console Playwright suite passed 295 tests on Desktop, Phone and WebKit (31 skipped, 0 failed). `console-phase-five` runs the leftover audit and axe on Income. `console-capture.spec.ts` now covers Income with analysis and detail regions and checks that redaction hides every amount, the chart and the meters. Captures are in `docs/design/captures/console-v2-4/income/`, and no width scrolls sideways. The Income activity test checks arrow keys between modules, search, focus returning to the row after the drawer closes, and the Ledger hand-off.
+- **Real data (gate item 7).** On 11 December the owner signed in and the hub was read on 5320 without writes. The newest income is older than 30 days, so the opening range is correctly empty. Over 180 days the strip's payment count, the activity list's count, the category total and the Ledger's `income-source` match count all agree, and the pager works. A category named Income made the hero say "Income income". `focusLabel` in `lib/incomeView.ts` fixes this. The 403s from `record-user-session` and `sync-investment-prices` on that stack are unrelated to Income.
+- **Fixture figures.** Income $7,080.00 over 24 Oct to 22 Nov against $6,840.00 (+4%), net spending $3,140.00, three payments, all on Everyday; Salary is $4,380.00 on 16 Nov.
 - **Open questions for the owner.** None.
-- **Fixture setup.** Port 5320 was served from this checkout by an existing Vite; Playwright reused it. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
+- **Fixture setup.** Port 5320 was started from this checkout through `halcyon-console-e2e`; Playwright reused it. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
 
 ## Fresh-session resume prompt
 
@@ -217,13 +214,12 @@ Paste this into a new session to continue:
 
 ```text
 /pstack:poteto-mode
-Continue the Console v2 rollout in /Users/joel/Developer/fin-app. Phase 3 (Accounts) is complete on codex/console-v2-accounts and waits for owner review.
+Continue the Console v2 rollout in /Users/joel/Developer/fin-app. Phase 4 (Income) is complete on codex/console-v2-income and waiting for owner review.
 
-1. Read AGENTS.md, app/CLAUDE.md, CURRENT_STATUS.md and SYSTEM_INTEGRITY.md.
-2. Read docs/design/console-v2-plan.md: "Principles", "Ground rules", "Shared gate evidence", "Phase 3 · Accounts" (both as-built paragraphs), "Phase 4 · Income" and "Latest handoff".
-3. git switch codex/console-v2-accounts and check git log --oneline -12 for d40da04 and the handoff commit.
-4. If the owner has not reviewed Phase 3, stop for review. Do not push or open a PR without asking.
-5. Once Phase 3 has merged: branch Phase 4 (Income) from current main. Build its pure module first, then Console controls for filters, ConsoleLineChart for the trend, category bars in place of AllocationDonut and ConsoleRow for income activity. Then delete Income's consoleStyle paths in AllocationDonut, Area and Ledger and any Console CSS nothing uses (check with rg across app/src).
-6. One green commit per item (main tsc config, unused declarations, browser types, npm test, and the Playwright specs touched on all projects). Follow the ground rules and the shared gate evidence. Never write to the default local database; browser checks use the fixture on 5320.
-7. Check context before each item and stop at a green commit before the auto-compact limit. When you stop, for any reason, update "Latest handoff" and commit it.
+1. Read AGENTS.md, app/CLAUDE.md and SYSTEM_INTEGRITY.md.
+2. Read docs/design/console-v2-plan.md: "Ground rules", "Shared gate evidence" and "Latest handoff".
+3. git switch codex/console-v2-income and check git log --oneline -4 for 12fd824, ac06339 and the gate commit.
+4. Apply the owner's review notes. Each change is one green commit: the main tsc config, unused declarations, browser types, npm test, and the Console Playwright specs touched, on all their projects, with the fixture on 5320 (halcyon-console-e2e).
+5. Never write to the default local database. A read-only look at real data is allowed only once the owner has signed in; click nothing that writes.
+6. Push and open the Phase 4 PR only when the owner asks. Keep real account names, balances and figures out of commits and PR text.
 ```

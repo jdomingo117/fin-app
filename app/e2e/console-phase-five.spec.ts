@@ -18,7 +18,7 @@ const longMerchant = 'Market Grocer and Kitchen Supplies at the Northern Harbour
 const routes = [
   ['dashboard?hub=overview', 'Overview', 'Cumulative net worth'],
   ['accounts', 'Accounts', 'Balance history'],
-  ['income', 'Income', 'Cash flow pacing'],
+  ['income', 'Income', 'Income over time'],
   ['expenses', 'Spending', 'Spending over time'],
   ['budget', 'Budget', 'Spending estimate unavailable'],
   ['goals', 'Goals', 'Active goals'],
@@ -61,8 +61,8 @@ async function capture(page: Page, label: string) {
 async function scan(page: Page, root: Locator, label: string) {
   await expect(root).toBeVisible()
   await expect.poll(() => root.evaluate(node => {
-    // Chrome's axe scan checks the settled surface, including chart legend entrances.
-    const layers = [node, ...node.querySelectorAll('.console-workflow-hub,.workflow-surface,.donut-legend-row')]
+    // Chrome's axe scan checks the settled surface.
+    const layers = [node, ...node.querySelectorAll('.console-workflow-hub,.workflow-surface')]
     return layers.every(element => Number(getComputedStyle(element).opacity) >= .999)
   })).toBe(true)
   // Axe blends text with any fading ancestor, so a staggered module or panel entrance reads as low

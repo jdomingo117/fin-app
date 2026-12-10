@@ -199,7 +199,7 @@ test('Start does not reappear after a null token refresh or a reload', async ({ 
 
 test('Date range picker follows its trigger and stays inside both desktop viewports', async ({ page }) => {
   await openConsole(page)
-  const pickers = [['/income', 'Select date range', ['Range start date', 'Range end date']], ['/expenses', 'Date range', ['From', 'To']]] as const
+  const pickers = [['/income', 'Date range', ['From', 'To']], ['/expenses', 'Date range', ['From', 'To']]] as const
   for (const [route, dialog, inputs] of pickers) {
     await page.goto(new URL(route, dashboard).href)
     for (const [width, height] of [[1440, 900], [1024, 768]]) {
@@ -231,7 +231,7 @@ test('Date range picker obscures high-contrast text beneath its surface', async 
   await page.getByRole('combobox', { name: 'Effects tier' }).selectOption('full')
   await page.goto(new URL('/income', dashboard).href)
   await page.locator('.console-hub-dock button[aria-haspopup="dialog"]').first().click()
-  const picker = page.getByRole('dialog', { name: 'Select date range' })
+  const picker = page.getByRole('dialog', { name: 'Date range' })
   await expect(picker).toHaveCSS('opacity', '1')
   const bounds = (await picker.boundingBox())!
   const clip = { x: Math.ceil(bounds.x) + 16, y: Math.ceil(bounds.y) + 16, width: 240, height: 80 }
@@ -249,8 +249,8 @@ test('Date range picker obscures high-contrast text beneath its surface', async 
   }
   const covered = await sample()
   const noText = await sample('#fixture-under-picker { color: transparent !important; }')
-  const open = await sample('[data-console-date-picker] { visibility: hidden !important; }')
-  const openNoText = await sample('[data-console-date-picker] { visibility: hidden !important; } #fixture-under-picker { color: transparent !important; }')
+  const open = await sample('.console-menu-panel { visibility: hidden !important; }')
+  const openNoText = await sample('.console-menu-panel { visibility: hidden !important; } #fixture-under-picker { color: transparent !important; }')
   const ratios = await page.evaluate(async ({ pictures, width, height }) => {
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
     context.canvas.width = width

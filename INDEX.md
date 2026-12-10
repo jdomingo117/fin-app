@@ -634,14 +634,15 @@ implemented but the remaining M6 verification gates are still open.
   comparison. The viewport's `DashboardReports.tsx` cache supplies the other reads.
   Console `/expenses` is the Spending hub (`src/views/spending/ConsoleSpendingHub.tsx`; Classic
   keeps `Expenses.tsx`'s analytics). It reads `cash_flow_report` twice (the range by day, and its
-  comparison window), `largestExpense` and `expensePage` from `lib/reports.ts`. It defaults to all
+  comparison window), `largestExpense` and `flowPage` from `lib/reports.ts`. It defaults to all
   accounts like Overview. The account menu can narrow to cash and credit accounts.
   `lib/spending.ts` owns the presets, the comparison window (this month against the same days
   last month, other ranges against the previous equal span), day or week
   buckets, weekday averages and the hero summary. `SpendingFilters.tsx` holds the date and
   account menus, `SpendingModules.tsx` the chart, category and weekday modules, and
-  `SpendingTransactions.tsx` the list, drawer and Ledger hand-off (`source: 'spending'` scopes
-  the Ledger by accounts, dates and category, and carries the merchant search). The drawer honours
+  `components/console/FlowTransactions.tsx` the list, drawer and Ledger hand-off (`source: 'spending'` scopes
+  the Ledger by accounts, dates and category, and carries the merchant search). Console Income uses the
+  same list over income lines; its hand-off uses the `income-source` scope when one category is focused. The drawer honours
   the balance-redaction setting. `ConsoleMenu` in `ConsoleControls.tsx` is the Console filter popover;
   its styles live in `console-parts.css`.
   The Recurring tab (`src/views/spending/ConsoleRecurring.tsx`) reads the viewport's shared

@@ -5,7 +5,7 @@ import Ledger from './Ledger'
 import FiltersPopover from './FiltersPopover'
 import { SearchInput, RemovableChip } from './Controls'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
-import { expensePage, type LineCursor, type Facet } from '../lib/reports'
+import { flowPage, type LineCursor, type Facet } from '../lib/reports'
 import { hydrateParents } from '../lib/ledgerPage'
 import { useReport } from '../hooks/useReport'
 import { useKeysetPage } from '../hooks/useKeysetPage'
@@ -67,7 +67,7 @@ export default function TransactionsPanel({
   }, [categories, facets])
 
   const filter = { accounts, from, to, categories, subcats, query: debouncedQuery, ...expenseAmountRange(amountMin,amountMax) }
-  const page = useKeysetPage(filter, (tenant, cursor: LineCursor | null) => expensePage(tenant, filter, cursor), accounts.length > 0)
+  const page = useKeysetPage(filter, (tenant, cursor: LineCursor | null) => flowPage(tenant, 'expense', filter, cursor), accounts.length > 0)
   const editor = useReport(['expense editor',selectedTransactionId], tenant => hydrateParents(tenant,[selectedTransactionId!]), !!selectedTransactionId)
   const amountActive = Boolean(amountMin || amountMax)
   const activeCount = categories.length + subcats.length + (amountActive ? 1 : 0)

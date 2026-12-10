@@ -15,7 +15,7 @@ import { usePeriodRange } from '../hooks/usePeriodRange'
 import { useResponsiveChartSize } from '../hooks/useResponsiveChartSize'
 import { dayLabel, monthLabel } from '../lib/period'
 import { cashFlowGranularity } from '../lib/cashFlowSeries'
-import {cashFlow, latestLines} from '../lib/reports'
+import {cashFlow, flowPage} from '../lib/reports'
 import {useReport} from '../hooks/useReport'
 import ReportStatus from '../components/ReportStatus'
 import { fmt, fmtCents, type Txn } from '../data'
@@ -139,7 +139,7 @@ function IncomeAnalyzer({ from, to, accounts, dbAccountsLength }: {
   const params = {p_from:from,p_to:to,p_account_ids:accounts,p_bucket:granularity}
   const report = useReport(params, tenant => cashFlow(tenant,params))
   const scope = {from,to,accounts}
-  const deposits = useReport(scope,tenant=>latestLines(tenant,6,scope))
+  const deposits = useReport(scope,async tenant=>(await flowPage(tenant,'income',{...scope,categories:[],subcats:[],query:'',lo:null,hi:null},null)).rows.slice(0,6))
   const sources = new Map<string,{value:number; count:number; largest:number; latest:string}>()
   for (const facet of report.data?.categories ?? []) {
     if (facet.period !== 'current' || !facet.deposit_count) continue
@@ -155,7 +155,7 @@ function IncomeAnalyzer({ from, to, accounts, dbAccountsLength }: {
   const sourceSlices = [...sources].sort((a,b)=>b[1].value-a[1].value)
     .map(([label,source],i)=>({label,value:source.value,glow:colors[i%colors.length]}))
   const activeSource = selectedSource && sources.has(selectedSource) ? selectedSource : sourceSlices[0]?.label
-  const examples = useReport([scope,activeSource],tenant=>latestLines(tenant,3,{...scope,source:activeSource}),!!activeSource)
+  const examples = useReport([scope,activeSource],async tenant=>(await flowPage(tenant,'income',{...scope,categories:[activeSource!],subcats:[],query:'',lo:null,hi:null},null)).rows.slice(0,3),!!activeSource)
   if (!report.data) return <ReportStatus report={report} label="Income report" />
   const totalInflow = report.data?.periods.current.earned_cents ?? 0
   const totalOutflow = report.data?.periods.current.expense_cents ?? 0

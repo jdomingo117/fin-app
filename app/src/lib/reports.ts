@@ -14,7 +14,7 @@ export interface Facet {
   earned_cents: number; gross_cents: number; expense_count: number; deposit_count: number
   largest_deposit_cents: number; latest_deposit: string | null
 }
-interface Flow {
+interface CashFlowReport {
   periods: {current: Period; prior: Period}
   buckets: (Pick<Period,'earned_cents'|'gross_cents'|'expense_cents'> & {bucket:string})[]
   categories: Facet[]
@@ -41,7 +41,7 @@ export interface FlowParams {
   p_from:string; p_to:string; p_account_ids?:string[]; p_grain?:'parent'|'reporting'; p_bucket?:'day'|'week'|'month'
   p_categories?:string[]; p_subcategories?:string[]; p_focus_from?:string; p_focus_to?:string
 }
-export const cashFlow = (tenant:string, params:FlowParams) => report<Flow>(supabase.rpc('cash_flow_report',{p_tenant:tenant,...params}))
+export const cashFlow = (tenant:string, params:FlowParams) => report<CashFlowReport>(supabase.rpc('cash_flow_report',{p_tenant:tenant,...params}))
 export const movements = (tenant:string, date:string, account:string) =>
   report<{months:{month:string;account_balance_cents:number;observed_in_cents:number;observed_out_cents:number}[]}>(supabase.rpc('movement_history',{p_tenant:tenant,p_as_of:date,p_account_ids:[account]}))
 
@@ -51,16 +51,8 @@ export async function monthlyWorth(tenant:string) {
   if (error) throw error
   return data.reverse().map(row => ({month:row.month as string,value:safeInteger(row.value_cents)}))
 }
-export async function latestLines(tenant:string, limit:number, deposits?:{accounts:string[];from:string;to:string;source?:string}) {
-  let query = lineQuery(tenant)
-  if (deposits) {
-    if (!deposits.accounts.length) return []
-    query = query.in('account_id',deposits.accounts).gte('date',deposits.from).lte('date',deposits.to)
-      .eq('pending',false).eq('is_transfer',false).gt('amount',0)
-      .or('kind.eq.income,and(kind.eq.transfer,kind_source.eq.derived,transfer_state.eq.rejected)')
-    if (deposits.source) query = query.eq('category',deposits.source)
-  }
-  const {data,error} = await query.order('date',{ascending:false}).order('parent_id',{ascending:false}).order('position').limit(limit)
+export async function latestLines(tenant:string, limit:number) {
+  const {data,error} = await lineQuery(tenant).order('date',{ascending:false}).order('parent_id',{ascending:false}).order('position').limit(limit)
   if (error) throw error
   return data.map(mapLine)
 }
@@ -95,31 +87,33 @@ export async function accountFlow(tenant:string,account:string,range:{from:strin
 }
 
 export interface LineCursor { date: string; parent_id: string; position: number }
-export interface ExpenseFilter {
+export interface LineFilter {
   accounts: string[] | null; from: string; to: string; categories: string[]; subcats: string[]
   query: string; lo: number | null; hi: number | null
 }
-function expenseLines(tenant: string, filter: ExpenseFilter) {
+export type Flow = 'income' | 'expense'
+function flowLines(tenant: string, flow: Flow, filter: LineFilter) {
   let q = supabase.from('reporting_transaction_lines').select('*', { count: 'exact' }).eq('tenant_id',tenant)
     .gte('date',filter.from).lte('date',filter.to)
-    .eq('pending',false).eq('is_transfer',false).lt('amount',0)
-    .or('kind.eq.expense,and(kind.eq.transfer,kind_source.eq.derived,transfer_state.eq.rejected)')
+    .eq('pending',false).eq('is_transfer',false)
+    .or(`kind.eq.${flow},and(kind.eq.transfer,kind_source.eq.derived,transfer_state.eq.rejected)`)
+  q = flow === 'income' ? q.gt('amount',0) : q.lt('amount',0)
   if (filter.accounts !== null) q = q.in('account_id',filter.accounts)
   if (filter.categories.length) q = q.in('category',filter.categories)
   if (filter.subcats.length) q = q.in('subcategory',filter.subcats)
-  if (filter.lo !== null) q = q.lte('amount',-filter.lo)
-  if (filter.hi !== null) q = q.gte('amount',-filter.hi)
+  if (filter.lo !== null) q = flow === 'income' ? q.gte('amount',filter.lo) : q.lte('amount',-filter.lo)
+  if (filter.hi !== null) q = flow === 'income' ? q.lte('amount',filter.hi) : q.gte('amount',-filter.hi)
   if (filter.query.trim()) q = q.ilike('merchant','%' + filter.query.trim().replace(/[\\%_]/g,'\\$&') + '%')
   return q
 }
 /** The single largest expense line the filter matches, or null when none does. */
-export async function largestExpense(tenant: string, filter: ExpenseFilter) {
-  const { data, error } = await expenseLines(tenant, filter).order('amount').order('date',{ascending:false}).limit(1)
+export async function largestExpense(tenant: string, filter: LineFilter) {
+  const { data, error } = await flowLines(tenant, 'expense', filter).order('amount').order('date',{ascending:false}).limit(1)
   if (error) throw error
   return data[0] ? mapLine(data[0]) : null
 }
-export async function expensePage(tenant: string, filter: ExpenseFilter, cursor: LineCursor | null) {
-  const filtered = () => expenseLines(tenant, filter)
+export async function flowPage(tenant: string, flow: Flow, filter: LineFilter, cursor: LineCursor | null) {
+  const filtered = () => flowLines(tenant, flow, filter)
   let query = filtered()
   if (cursor) {
     const { date, parent_id, position } = cursor

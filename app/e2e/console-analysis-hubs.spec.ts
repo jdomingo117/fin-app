@@ -218,6 +218,46 @@ test('Income opens on Home\'s 30 days, compares like for like and narrows by acc
   await expect(figures).toContainText('Against the same days last month')
 })
 
+test('Income lists its payments, searches, opens the drawer and hands a focused category to the Ledger', async ({ page }) => {
+  await signInForConsole(page)
+  await page.getByRole('button', { name: 'Console', exact: true }).click()
+  const ledgerReads: { p_income_source?: string | null }[] = []
+  page.on('request', request => { if (request.url().endsWith('/ledger_page')) ledgerReads.push(request.postDataJSON()) })
+  await open(page, hubs[1])
+  const hub = page.locator('.console-designed-scroll')
+  const activity = hub.getByRole('region', { name: 'Income activity' })
+  const list = activity.getByRole('list', { name: 'Income transactions' })
+  await expect(list.getByRole('button')).toHaveCount(3)
+  await expect(list.getByRole('button', { name: /Salary/ })).toBeVisible()
+  await expect(activity).toContainText('3 transactions')
+  const ledgerLink = activity.getByRole('button', { name: 'View these in the ledger →' })
+  await expect(ledgerLink).toHaveCount(0)
+
+  const search = activity.getByRole('searchbox', { name: 'Search income transactions' })
+  await search.fill('Contract')
+  await expect(list.getByRole('button')).toHaveCount(1)
+  await expect(activity).toContainText('1 transaction')
+  await search.fill('Nothing like this')
+  await expect(activity).toContainText('No transactions match this search.')
+  await search.clear()
+  await expect(list.getByRole('button')).toHaveCount(3)
+
+  const row = list.getByRole('button', { name: /Salary/ })
+  await row.click()
+  const drawer = page.getByRole('dialog').filter({ hasText: 'Salary' })
+  await expect(drawer).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(drawer).toHaveCount(0)
+  await expect(row).toBeFocused()
+
+  await hub.getByRole('list', { name: 'Income by category' }).getByRole('button', { name: /^Salary/ }).click()
+  await expect(list.getByRole('button')).toHaveCount(1)
+  await ledgerLink.click()
+  await expect(page).toHaveURL(/\/ledger$/)
+  await expect(page.locator('p').filter({ hasText: /^Income explorer · Salary · 24 Oct – 22 Nov · 3 accounts$/ })).toBeVisible()
+  await expect.poll(() => ledgerReads.at(-1)?.p_income_source).toBe('Salary')
+})
+
 test('A Home account card opens the corresponding account and returns to Accounts', async ({ page }) => {
   await signInForConsole(page)
   await page.getByRole('button', { name: 'Console', exact: true }).click()

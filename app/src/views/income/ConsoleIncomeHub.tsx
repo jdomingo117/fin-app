@@ -1,12 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import Ledger from '../../components/Ledger'
 import ReportStatus from '../../components/ReportStatus'
 import StrategicProjections from '../../components/StrategicProjections'
-import TransactionCategoryDrawer from '../../components/TransactionCategoryDrawer'
 import { ConsoleButton, ConsoleMenu } from '../../components/console/ConsoleControls'
 import { AccountScopeMenu, DateRangeMenu, type AccountScope } from '../../components/console/ConsoleFilters'
-import ConsoleHub, { ConsoleModule, type ConsoleEntry } from '../../components/console/ConsoleHub'
+import ConsoleHub, { type ConsoleEntry } from '../../components/console/ConsoleHub'
 import { ConsoleEmpty } from '../../components/console/ConsoleParts'
+import { FlowTransactions } from '../../components/console/FlowTransactions'
 import { FocusRow } from '../../components/console/FocusRow'
 import { useData } from '../../contexts/DataContext'
 import { categoryDisplayName, type Account } from '../../data'
@@ -14,11 +13,8 @@ import { useReport } from '../../hooks/useReport'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
 import { incomeCategories, incomePace, incomeSummary } from '../../lib/incomeView'
 import { dateRangeLabel, inclusiveDayCount, iso, MIN_DATE } from '../../lib/period'
-import { cashFlow, latestLines } from '../../lib/reports'
-import { reportParent } from '../../lib/reportParent'
+import { cashFlow, type LineFilter } from '../../lib/reports'
 import { comparisonWindow, customRangeError, presetRange, spendingPresets, type SpendingRange } from '../../lib/spending'
-import { useView } from '../../router'
-import { IncomeSourceActivity } from '../Income'
 import { IncomeByCategory, IncomeOverTime } from './IncomeModules'
 import './console-income.css'
 
@@ -32,13 +28,11 @@ export default function ConsoleIncomeHub({ entry, onBack, tabs, projections }: {
 }) {
   const today = iso(new Date())
   const redacted = useRedactBalances()
-  const { accounts, refreshData } = useData()
-  const { go, toast } = useView()
+  const { accounts } = useData()
   const selectable = useMemo(() => accounts.filter(account => selectableTypes.includes(account.type)), [accounts])
   const [range, setRange] = useState<SpendingRange>(() => presetRange(opening, today))
   const [excluded, setExcluded] = useState<string[] | null>(null)
   const [focus, setFocus] = useState<string | null>(null)
-  const [editing, setEditing] = useState<string | null>(null)
 
   const included = excluded === null ? [] : selectable.filter(account => !excluded.includes(account.id))
   const selected = included.length ? included.map(account => account.id) : null
@@ -55,11 +49,7 @@ export default function ConsoleIncomeHub({ entry, onBack, tabs, projections }: {
   const categories = current.data && compared.data ? incomeCategories(current.data, compared.data) : null
   const pace = current.data ? incomePace(current.data.buckets, range) : null
 
-  const scope = { from: range.from, to: range.to, accounts: selected ?? accounts.map(account => account.id) }
-  const deposits = useReport(['income deposits', scope], tenant => latestLines(tenant, 6, scope), ready)
-  const activeSource = focus ?? categories?.find(row => row.cents > 0)?.category
-  const examples = useReport(['income examples', scope, activeSource], tenant => latestLines(tenant, 3, { ...scope, source: activeSource }), !!activeSource)
-  const parent = useReport(['income editor', editing], tenant => reportParent(tenant, editing!, accounts), !!editing)
+  const lines: LineFilter = { accounts: selected, from: range.from, to: range.to, categories: focused, subcats: [], query: '', lo: null, hi: null }
 
   const changed = range.preset !== opening || selected !== null || focus !== null
   const reset = () => { setRange(presetRange(opening, today)); setExcluded(null); setFocus(null) }
@@ -87,8 +77,6 @@ export default function ConsoleIncomeHub({ entry, onBack, tabs, projections }: {
     {changed && <ConsoleButton variant="link" onClick={reset}>Reset filters</ConsoleButton>}
   </div>
 
-  const sourceRow = categories?.find(row => row.category === activeSource)
-
   return <ConsoleHub id="income" title="Income" onBack={onBack} tabs={tabs} filters={projections ? undefined : filters}
     entry={entry} redacted={redacted}
     period={`${dateRangeLabel(range.from, range.to, true)} · compared with ${dateRangeLabel(comparison.from, comparison.to, true)}`}
@@ -113,25 +101,9 @@ export default function ConsoleIncomeHub({ entry, onBack, tabs, projections }: {
             onFocus={category => setFocus(value => value === category ? null : category)} />
         </FocusRow>
         <FocusRow label="Income detail" className="console-income-secondary">
-          <ConsoleModule title="Recent deposits" order={3}>
-            <ReportStatus report={deposits} label="Recent deposits" />
-            {deposits.data && (deposits.data.length
-              ? <Ledger consoleStyle rows={deposits.data} onEdit={row => setEditing(row.parentTransactionId ?? row.id)} />
-              : <ConsoleEmpty as="p">No income in the selected range.</ConsoleEmpty>)}
-            {activeSource && sourceRow && summary && <><ReportStatus report={examples} label="Source deposits" />
-                <IncomeSourceActivity category={activeSource} total={sourceRow.cents} periodTotal={summary.earned}
-                  transactions={examples.data ?? []} source={{ count: sourceRow.payments, largest: sourceRow.largest, latest: sourceRow.latest ?? '' }}
-                  onEdit={row => setEditing(row.parentTransactionId ?? row.id)}
-                  onViewAll={() => go('ledger', { state: { source: 'income-source', category: activeSource, accountIds: scope.accounts, from: range.from, to: range.to, incomeOnly: true } })} /></>}
-          </ConsoleModule>
+          <FlowTransactions flow="income" filter={lines} redacted={redacted} />
         </FocusRow>
       </div>}
-      {editing && <ReportStatus report={parent} label="Transaction details" />}
-      <TransactionCategoryDrawer transaction={parent.data} redacted={redacted} onClose={() => setEditing(null)}
-        onChanged={async () => {
-          await refreshData()
-          toast({ title: 'Transaction updated', sub: 'Income has been refreshed.' })
-        }} />
     </>}
   </ConsoleHub>
 }

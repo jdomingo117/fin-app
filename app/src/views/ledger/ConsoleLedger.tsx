@@ -143,7 +143,7 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
           <><div className="console-ledger-columns" aria-hidden="true">
             <span>Date</span><span>Transaction</span><span>Account</span><span>Category</span><span>Amount</span>
           </div>
-          <ul className="console-rows console-ledger-rows" aria-label="Ledger transactions"
+          <ul className="console-rows console-ledger-rows" aria-label="Ledger transactions" aria-busy={activity.data ? undefined : true}
             onKeyDown={event => {
               if (!(event.target instanceof HTMLElement) || !event.target.matches('[data-ledger-edit]')) return
               const rows = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-ledger-edit]')]

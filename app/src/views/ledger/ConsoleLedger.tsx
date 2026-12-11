@@ -6,13 +6,16 @@ import { Button, Chip, SearchInput, Select } from '../../components/Controls'
 import { ALL_CATEGORIES, categoryDisplayName } from '../../data'
 import { useData } from '../../contexts/DataContext'
 import { MAX_BULK_SELECTION, type LedgerReviewFilter } from '../../lib/ledger'
-import { KIND_LABELS, TRANSACTION_KINDS, type TransactionKind } from '../../lib/classification'
+import { KIND_LABELS, TRANSACTION_KINDS } from '../../lib/classification'
 import CategorizationReviewActions from '../../components/CategorizationReviewActions'
 import { dayLabel } from '../../lib/period'
-import { ConsoleModule, consoleMoney } from '../../components/console/ConsoleHub'
+import { ConsoleModule } from '../../components/console/ConsoleHub'
 import { WorkflowSkeleton, WorkflowStatus } from '../../components/console/WorkflowHub'
 import LedgerDialogs from './LedgerDialogs'
-import { ALL_UNCATEGORISED_LABEL, NEVER_CATEGORISED_LABEL, REVIEW_FILTERS, sourceName } from '../../lib/ledgerView'
+import { ALL_UNCATEGORISED_LABEL, NEVER_CATEGORISED_LABEL, REVIEW_FILTERS, ledgerRow } from '../../lib/ledgerView'
+import { ConsoleEmpty, ConsoleRow } from '../../components/console/ConsoleParts'
+import { transactionLook } from '../../components/console/IconChip'
+import { useRedactBalances } from '../../hooks/useRedactBalances'
 import { useLedgerWorkspace } from './useLedgerWorkspace'
 
 const primaryReviewIds: LedgerReviewFilter[] = ['all', 'unresolved', 'needs-attention', 'uncategorized']
@@ -30,6 +33,7 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
     setRulesOpen, moreViewsOpen, setMoreViewsOpen, reviewSession, setReviewSession, openCategorizationReview,
   } = workspace
   const { accounts } = useData()
+  const redacted = useRedactBalances()
 
   const rulesAction = <button type="button" onClick={() => setRulesOpen(true)}
     className="min-h-11 rounded-lg px-3 py-2 text-[14px] font-semibold text-ink2 hover:bg-[var(--hair-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
@@ -138,15 +142,12 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
         </div>
 
         {visible.length === 0 ? (
-          <div className="grid place-items-center py-16 text-center">
-            <p className="body-copy">No transactions match this ledger view.</p>
-          </div>
+          <ConsoleEmpty as="p">No transactions match this ledger view.</ConsoleEmpty>
         ) : (
           <><div className="console-ledger-columns" aria-hidden="true">
             <span>Date</span><span>Transaction</span><span>Account</span><span>Category</span><span>Amount</span>
           </div>
-          <div className="divide-y divide-[var(--hair-soft)]" role="list"
-            aria-label="Ledger transactions"
+          <ul className="console-rows console-ledger-rows" aria-label="Ledger transactions"
             onKeyDown={event => {
               if (!(event.target instanceof HTMLElement) || !event.target.matches('[data-ledger-edit]')) return
               const rows = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-ledger-edit]')]
@@ -158,42 +159,25 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
                 target.focus()
               }
             }}>
-            {visible.map((transaction) => (
-              <div key={transaction.id} role="listitem" className="flex items-center gap-2">
-                <label data-console-record-label className="grid min-h-11 min-w-11 cursor-pointer place-items-center" aria-label={`Select ${transaction.merchant} on ${dayLabel(transaction.date)}`}>
-                  <input type="checkbox" checked={selectedIds.has(transaction.id)} disabled={!selectedIds.has(transaction.id) && selection.total >= MAX_BULK_SELECTION} aria-describedby="ledger-bulk-selection-limit" onChange={() => toggleSelected(transaction.id)} className="h-4 w-4 accent-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-40" />
-                </label>
-                <button
-                  type="button"
-                  data-ledger-edit={transaction.id}
-                  data-console-ledger-row=""
-                  data-console-record-label
-                  onClick={() => setSelectedId(transaction.id)}
-                  className="grid min-h-[72px] min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3.5 text-left transition hover:bg-[var(--hair-soft)] focus-visible:bg-[var(--accent-wash)] xl:grid-cols-[96px_minmax(0,1.4fr)_minmax(120px,0.7fr)_minmax(132px,0.85fr)_108px_106px]"
-                >
-                <span className="hidden text-[14px] tabular-nums text-muted xl:block">{dayLabel(transaction.date)}</span>
-                <span className="min-w-0">
-                  <span className="block truncate text-[15px] font-semibold text-ink">{transaction.merchant}</span>
-                  {!!transaction.allocations?.length && <span className="mr-1 inline-flex rounded-full border border-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase text-accent-ink">Split {transaction.allocations.length}</span>}
-                  <span className="mt-1 block truncate text-[13px] text-muted xl:hidden">{transaction.account} · {dayLabel(transaction.date)}</span>
-                  <span className="mt-1 block truncate text-[13px] text-ink2 xl:hidden">{categoryDisplayName(transaction.cat)}{transaction.subcat ? ` · ${transaction.subcat}` : ''}</span>
-                  <span className="hidden truncate text-[12.5px] text-muted xl:block">{transaction.originalDescription || transaction.merchant}</span>
-                  {transaction.categorySource && <span className="block text-[12.5px] text-muted">Category source: {sourceName(transaction.categorySource)}</span>}
-                  {(transaction.needsReview || transaction.cat === 'Uncategorized') && <span className="console-workflow-badge mt-1">Review</span>}
-                </span>
-                <span className="hidden min-w-0 xl:block">
-                  <span className="block truncate text-[14px] font-medium text-ink2">{transaction.account}</span>
-                  <span className="block truncate text-[12.5px] text-muted">{KIND_LABELS[transaction.kind as TransactionKind]}</span>
-                </span>
-                <span className="hidden min-w-0 xl:block">
-                  <span className="block truncate text-[14px] font-medium text-ink2">{categoryDisplayName(transaction.cat)}</span>
-                  <span className="block truncate text-[12.5px] text-muted">{transaction.subcat || 'No subcategory'}</span>
-                </span>
-                <span data-sign={transaction.amount < 0 ? 'negative' : undefined} className={`text-right text-[15px] font-bold tabular-nums ${transaction.amount > 0 ? 'text-pos' : 'text-ink'}`}>{consoleMoney(transaction.amount, true)}</span>
-                </button>
-              </div>
-            ))}
-          </div></>
+            {visible.map((transaction) => {
+              const row = ledgerRow(transaction)
+              const checked = selectedIds.has(row.id)
+              return <ConsoleRow key={row.id} recordLabel lead={{ look: transactionLook(transaction) }}
+                name={row.name} meta={row.meta} metaClassName="console-ledger-meta"
+                detail={row.notes && <small className="console-ledger-notes">{row.notes}</small>}
+                trailing={<>
+                  <span className="console-ledger-cell" data-column="date">{row.date}</span>
+                  <span className="console-ledger-cell" data-column="account">{row.account}</span>
+                  <span className="console-ledger-cell" data-column="category">{row.category}</span>
+                </>}
+                amount={{ cents: row.cents, redacted, hiddenLabel: 'Hidden' }}
+                control={<label className="console-ledger-select" data-console-record-label aria-label={row.selectLabel}>
+                  <input type="checkbox" checked={checked} disabled={!checked && selection.total >= MAX_BULK_SELECTION}
+                    aria-describedby="ledger-bulk-selection-limit" onChange={() => toggleSelected(row.id)} />
+                </label>}
+                button={{ 'data-ledger-edit': row.id, onClick: () => setSelectedId(row.id) }} />
+            })}
+          </ul></>
         )}
 
         {pages > 1 && (
@@ -226,7 +210,7 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
       </aside>
       </div>}
 
-      <LedgerDialogs workspace={workspace} protectDraft
+      <LedgerDialogs workspace={workspace} protectDraft redacted={redacted}
         restoreSelector={selectedId ? `[data-ledger-edit="${CSS.escape(selectedId)}"]` : undefined} />
     </Screen>
   )

@@ -38,9 +38,10 @@ type RowContent = {
 type RowButton = Omit<ComponentPropsWithoutRef<'button'>, 'children' | 'name'> & {
   [attribute: `data-${string}`]: string | number | boolean | undefined
 }
-type RowProps = RowContent & ({ button: RowButton; action?: never } | { button?: never; action?: ReactNode })
+/** `control` sits beside the row button, inside the list item, for a control a button cannot hold, such as a checkbox. */
+type RowProps = RowContent & ({ button: RowButton; action?: never; control?: ReactNode } | { button?: never; action?: ReactNode; control?: never })
 
-export function ConsoleRow({ lead, name, nameClassName, meta, metaClassName, detail, amount, trailing, action, recordLabel, button }: RowProps) {
+export function ConsoleRow({ lead, name, nameClassName, meta, metaClassName, detail, amount, trailing, action, recordLabel, button, control }: RowProps) {
   const content = <>
     {lead && ('look' in lead ? <IconChip look={lead.look} /> : lead.decoration)}
     <span className="console-row-text">
@@ -54,8 +55,8 @@ export function ConsoleRow({ lead, name, nameClassName, meta, metaClassName, det
   </>
   if (!button) return <li className="console-row" data-console-record-label={recordLabel || undefined}>{content}</li>
   const { className, type = 'button', ...props } = button
-  return <li><button {...props} type={type} className={['console-row', className].filter(Boolean).join(' ')}
-    data-console-record-label={recordLabel || undefined}>{content}</button></li>
+  return <li className={control ? 'console-row-with-control' : undefined}>{control}<button {...props} type={type}
+    className={['console-row', className].filter(Boolean).join(' ')} data-console-record-label={recordLabel || undefined}>{content}</button></li>
 }
 
 export function ConsoleStat({ label, children, size = 'large' }: { label: ReactNode; children: ReactNode; size?: 'large' | 'small' }) {

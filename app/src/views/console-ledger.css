@@ -15,32 +15,40 @@
 .console-ledger-views button { padding-inline: 11px; }
 .console-ledger-views [data-control-kind="chip"]:not([aria-pressed="true"]) { background-color: transparent; }
 .console-workflow-badge { display: inline-flex; padding: 3px 8px; border-radius: 999px; background: var(--console-fill); color: var(--console-label); font-size: 12px; }
-.console-ledger-columns { display: none; }
-[data-console-ledger-row] > :last-child { font-weight: 400; }
-[data-console-ledger-row] > :last-child.text-pos { color: var(--color-console-pos); }
-[data-console-ledger-row] > :last-child[data-sign="negative"] { color: var(--color-console-neg); }
+.console-ledger-rows { margin-block-start: 4px; }
+.console-ledger-select { flex: none; display: grid; place-items: center; inline-size: 44px; block-size: 44px; cursor: pointer; }
+.console-ledger-select input { inline-size: 18px; block-size: 18px; accent-color: #fff; color-scheme: dark; cursor: pointer; }
+.console-ledger-select input:disabled { opacity: .4; cursor: not-allowed; }
+.console-ledger-columns, .console-ledger-cell { display: none; }
+.console-ledger-rows .console-row-amount { margin-inline-start: auto; }
+
+/* Wide: Date, Transaction, Account, Category and Amount columns, as the prototype's ledger table. */
 @container (min-width: 740px) {
-  .console-ledger-columns, [data-console-ledger-row] {
+  .console-ledger-columns, .console-ledger-rows .console-row {
     display: grid;
-    grid-template-columns: 58px minmax(0, 1.45fr) minmax(0, .9fr) minmax(0, 1fr) 90px;
-    gap: 10px;
+    grid-template-columns: 58px 38px minmax(0, 1.45fr) minmax(0, .9fr) minmax(0, 1fr) 108px;
+    column-gap: 12px;
     align-items: center;
   }
+  .console-ledger-rows .console-row { grid-template-areas: "date lead text account category amount"; }
+  .console-ledger-rows .console-icon-chip { grid-area: lead; }
+  .console-ledger-rows .console-row-text { grid-area: text; }
+  .console-ledger-rows .console-row-amount { grid-area: amount; text-align: end; }
+  .console-ledger-cell { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+  .console-ledger-cell[data-column="date"] { grid-area: date; color: var(--console-label); font-variant-numeric: tabular-nums; }
+  .console-ledger-cell[data-column="account"] { grid-area: account; }
+  .console-ledger-cell[data-column="category"] { grid-area: category; }
+  .console-ledger-meta { display: none; }
+  /* The rows start after the 44px checkbox, inside the list's -10px edge and the row's 10px padding. */
   .console-ledger-columns {
-    margin-inline-start: 52px;
-    border-bottom: 1px solid var(--console-line);
+    margin-inline-start: 44px;
     padding-block: 12px 8px;
-    font-size: 13px;
+    border-block-end: 1px solid var(--console-line);
     color: var(--console-label);
+    font-size: 13px;
   }
+  .console-ledger-columns > :nth-child(2) { grid-column: span 2; }
   .console-ledger-columns > :last-child { text-align: end; }
-  .console-ledger-table [data-console-ledger-row] .xl\:block { display: block; }
-  .console-ledger-table [data-console-ledger-row] .xl\:hidden { display: none; }
-}
-@container (max-width: 739px) {
-  .console-ledger-table [data-console-ledger-row] { grid-template-columns: minmax(0,1fr) auto; }
-  .console-ledger-table [data-console-ledger-row] .xl\:block { display: none; }
-  .console-ledger-table [data-console-ledger-row] .xl\:hidden { display: block; }
 }
 html[data-theme="console"] .console-ledger-detail {
   background: var(--console-sheet-fill);

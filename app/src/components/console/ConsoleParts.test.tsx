@@ -32,6 +32,15 @@ describe('Console amounts and meters', () => {
   })
 })
 
+it('puts a row control beside the row button, and leaves rows without one as they were', () => {
+  const html = renderToStaticMarkup(<>
+    <ConsoleRow name="Market grocer" control={<input type="checkbox" aria-label="Select Market grocer" />} button={{ onClick: () => undefined }} />
+    <ConsoleRow name="Rent" button={{ onClick: () => undefined }} />
+  </>)
+  expect(html).toContain('<li class="console-row-with-control"><input type="checkbox" aria-label="Select Market grocer"/><button')
+  expect(html).toContain('<li><button type="button" class="console-row">')
+})
+
 it('keeps chart amounts, labels and geometry out of the redacted render', () => {
   for (const Chart of [ConsoleLineChart, ConsoleBarChart]) {
     const html = renderToStaticMarkup(<Chart label="Cash over time" seriesLabel="Cash" redacted

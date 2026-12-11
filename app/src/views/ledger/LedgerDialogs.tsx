@@ -5,10 +5,11 @@ import ClassificationRulesDialog from '../../components/ClassificationRulesDialo
 import CategorizationReviewDialog from '../../components/CategorizationReviewDialog'
 import type { LedgerWorkspace } from './useLedgerWorkspace'
 
-export default function LedgerDialogs({ workspace, protectDraft, restoreSelector }: {
+export default function LedgerDialogs({ workspace, protectDraft, restoreSelector, redacted }: {
   workspace: LedgerWorkspace
   protectDraft?: boolean
   restoreSelector?: string
+  redacted?: boolean
 }) {
   const {
     selected, setSelectedId, setSelectedIds, refreshData, bulk, selectedTransactions,
@@ -20,6 +21,7 @@ export default function LedgerDialogs({ workspace, protectDraft, restoreSelector
   return <>
       <TransactionCategoryDrawer transaction={selected}
         protectDraft={protectDraft}
+        redacted={redacted}
         restoreSelector={restoreSelector}
         onClose={() => { setSelectedId(null); setReviewEditorId(null) }}
         onChanged={async () => {

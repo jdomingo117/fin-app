@@ -46,6 +46,8 @@ a.console-link { display: inline-flex; align-items: center; }
 }
 button.console-row { cursor: pointer; transition: background-color var(--dur-micro) var(--console-ease); }
 button.console-row:is(:hover, [aria-pressed="true"]) { background: rgb(255 255 255 / .07); }
+.console-row-with-control { display: flex; align-items: center; }
+.console-row-with-control > .console-row { flex: 1; min-inline-size: 0; }
 .console-row-text { flex: 1; min-inline-size: 0; display: grid; gap: 2px; }
 .console-row-text > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
 .console-row small { color: var(--console-label); font-size: 12.5px; }

@@ -6,7 +6,21 @@ const lineId = '599d2c7e-cf6a-4a88-aaaa-f5bd77482ed3'
 const parentId = 'local-fixture-8'
 const transferId = '409d8cf4-8592-4454-a05b-9059cb3e776f'
 
-export function workflowReplies({ loseBudgetReceipt = false } = {}) {
+type LedgerRow = { id: string; date: string; merchant: string; category: string; account_id: string; [key: string]: unknown }
+
+/** Fictional older rows that take the Ledger past one 50-row page. */
+function extraLedgerRows(count: number): LedgerRow[] {
+  return Array.from({ length: count }, (_, n) => {
+    const date = new Date(Date.UTC(2026, 9, 20 - Math.floor(n / 4))).toISOString().slice(0, 10)
+    const merchant = `Corner bakery ${String(n + 1).padStart(2, '0')}`
+    return { id: `fixture-extra-${n}`, parent_id: `fixture-extra-${n}`, date, merchant, merchant_key: merchant.toLowerCase(),
+      category: 'Groceries', amount: -(450 + n * 5), kind: 'expense', kind_source: 'manual', pending: false,
+      is_transfer: false, needs_review: false, account_id: everyday, account_name: 'Everyday', allocations: [] }
+  })
+}
+
+/** `ledgerRows` adds that many fictional rows and pages the Ledger by its keyset cursor. */
+export function workflowReplies({ loseBudgetReceipt = false, ledgerRows = 0 } = {}) {
   let allocation = 95_000
   let planVersion = '1'
   let category = 'Groceries'
@@ -15,6 +29,7 @@ export function workflowReplies({ loseBudgetReceipt = false } = {}) {
   const budgetReceipts = new Map<string, { request_id: string; status: string; operation_id: string; result: object }>()
   const budgetChecks: string[] = []
   const writes: { resource: string; body: Record<string, unknown> }[] = []
+  let matchingIds: string[] = []
 
   function reply(resource: string, request: Request, fallback: unknown) {
     const body = request.method() === 'POST' ? request.postDataJSON() ?? {} : {}
@@ -79,7 +94,11 @@ export function workflowReplies({ loseBudgetReceipt = false } = {}) {
       return { json: { category, subcategory: null, edit_id: 'fixture-edit' } }
     }
     if (resource === 'ledger_page' && fallback && typeof fallback === 'object' && 'rows' in fallback && Array.isArray(fallback.rows)) {
-      const allRows = fallback.rows.map(row => {
+      const extra = extraLedgerRows(ledgerRows).filter(row =>
+        (!body.p_ids || body.p_ids.includes(row.id)) && (!body.p_account_ids || body.p_account_ids.includes(row.account_id))
+        && (!body.p_category || row.category === body.p_category)
+        && (!body.p_query || row.merchant.toLowerCase().includes(body.p_query.toLowerCase())))
+      const allRows = [...fallback.rows, ...extra].map(row => {
         if (row.id === 'local-fixture-0') return { ...row, category: 'Uncategorized', category_source: null }
         if (row.id === 'local-fixture-1') return { ...row, needs_review: true, category_source: 'ai' }
         if (row.id === 'local-fixture-2') return { ...row, category: 'Uncategorized', category_source: 'seed' }
@@ -94,9 +113,15 @@ export function workflowReplies({ loseBudgetReceipt = false } = {}) {
         if (body.p_review === 'eligible') return row.category_source !== 'bank' && row.category_source !== 'user'
         return true
       })
-      return { json: { ...fallback, rows: rows.slice(0, body.p_limit), matching_count: rows.length,
-        attention_count: rows.filter(needsAttention).length } }
+      if (!body.p_ids && body.p_limit > 1) matchingIds = rows.map(row => row.id)
+      const start = body.p_before_id ? rows.findIndex(row => row.id === body.p_before_id) + 1 : 0
+      const page = rows.slice(start, start + body.p_limit)
+      const more = start + page.length < rows.length
+      const last = page.at(-1)
+      return { json: { ...fallback, rows: page, matching_count: rows.length, attention_count: rows.filter(needsAttention).length,
+        has_more: more, before: more && last ? { date: last.date, id: last.id } : null } }
     }
+    if (resource === 'ledger_selection_ids') return { json: matchingIds.slice(0, 500) }
     if (resource === 'static_profiles') return { json: {
       name: 'Review statement layout',
       mappings: { dateCol: 'Date', descCol: 'Description', amountCol: 'Amount', categoryCol: 'Category', dateFormat: 'YYYY-MM-DD', signFlip: false }

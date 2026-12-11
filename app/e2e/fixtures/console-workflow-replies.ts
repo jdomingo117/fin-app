@@ -96,7 +96,8 @@ export function workflowReplies({ loseBudgetReceipt = false, ledgerRows = 0 } = 
     if (resource === 'ledger_page' && fallback && typeof fallback === 'object' && 'rows' in fallback && Array.isArray(fallback.rows)) {
       const extra = extraLedgerRows(ledgerRows).filter(row =>
         (!body.p_ids || body.p_ids.includes(row.id)) && (!body.p_account_ids || body.p_account_ids.includes(row.account_id))
-        && (!body.p_category || row.category === body.p_category)
+        && (!body.p_category || row.category === body.p_category) && (!body.p_kind || row.kind === body.p_kind)
+        && (!body.p_from || row.date >= body.p_from) && (!body.p_to || row.date <= body.p_to)
         && (!body.p_query || row.merchant.toLowerCase().includes(body.p_query.toLowerCase())))
       const allRows = [...fallback.rows, ...extra].map(row => {
         if (row.id === 'local-fixture-0') return { ...row, category: 'Uncategorized', category_source: null }

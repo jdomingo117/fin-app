@@ -1,0 +1,211 @@
+import { useState } from 'react'
+import '../console-ledger.css'
+import ReportStatus from '../../components/ReportStatus'
+import { Screen } from '../../components/Screen'
+import Tile from '../../components/Tile'
+import { ALL_CATEGORIES, categoryDisplayName } from '../../data'
+import { useData } from '../../contexts/DataContext'
+import { MAX_BULK_SELECTION, summarizeLedgerSelection } from '../../lib/ledger'
+import { KIND_LABELS, TRANSACTION_KINDS } from '../../lib/classification'
+import CategorizationReviewActions from '../../components/CategorizationReviewActions'
+import { ConsoleModule } from '../../components/console/ConsoleHub'
+import { WorkflowSkeleton, WorkflowStatus } from '../../components/console/WorkflowHub'
+import LedgerDialogs from './LedgerDialogs'
+import {
+  ALL_UNCATEGORISED_LABEL, BULK_LIMIT_TEXT, MORE_VIEWS, NEVER_CATEGORISED_LABEL, ledgerPageCount, ledgerRow, matchingLabel, moreViewsValue,
+  pageLabel, scopeSummary, selectAllLabel, selectPageLabel, selectionSummary, viewPills,
+} from '../../lib/ledgerView'
+import { ConsoleButton, ConsoleMenu, ConsoleSelect } from '../../components/console/ConsoleControls'
+import { ConsolePills } from '../../components/console/ConsolePills'
+import { ConsoleEmpty, ConsoleRow } from '../../components/console/ConsoleParts'
+import { transactionLook } from '../../components/console/IconChip'
+import { useRedactBalances } from '../../hooks/useRedactBalances'
+import { useLedgerWorkspace } from './useLedgerWorkspace'
+
+export default function ConsoleLedger({ tenant }: { tenant: string }) {
+  const workspace = useLedgerWorkspace(tenant, { keepEditorDuringRefresh: true })
+  const {
+    query, setQuery, accountId, setAccountId, category, setCategory, kind, setKind, review, setReview,
+    ledgerScope, setLedgerScope, savedFilters, setSavedFilters, actionError,
+    activity, page, counts, attention,
+    selectedId, setSelectedId, editor, selectedIds, setSelectedIds, selection, allSelectableMatchesSelected,
+    toggleSelected, toggleVisible, selectAllMatching, showAttention,
+    bulk, bulkOpen, setBulkOpen, bulkClassificationOpen, setBulkClassificationOpen,
+    setRulesOpen, reviewSession, setReviewSession, openCategorizationReview,
+  } = workspace
+  const { accounts } = useData()
+  const redacted = useRedactBalances()
+
+  const rulesAction = <ConsoleButton variant="link" className="whitespace-nowrap" onClick={() => setRulesOpen(true)}>
+    Manage category rules <span aria-hidden="true">↗</span>
+  </ConsoleButton>
+  // The last page read stays on screen while the next loads, so the skeleton covers only the first load and focus stays put.
+  const [held, setHeld] = useState(activity.data)
+  if (activity.data && activity.data !== held) setHeld(activity.data)
+  const shown = activity.data ?? held
+  const rows = shown?.rows ?? []
+  const shownMatching = shown?.matching_count ?? 0
+  const onPage = summarizeLedgerSelection(selectedIds, rows)
+  const pageLoading = !shown && !activity.error
+  return (
+    <Screen>
+      <WorkflowStatus label={NEVER_CATEGORISED_LABEL}>{counts.data?.unresolved ?? (counts.error ? 'Unavailable' : 'Loading')}</WorkflowStatus>
+
+      {pageLoading ? <WorkflowSkeleton label="Loading Ledger"/> : <div className="console-workflow-grid console-ledger-grid">
+      <Tile className="console-ledger-table workflow-surface">
+        <ReportStatus report={activity} label="Ledger" />
+        <ReportStatus report={counts} label="Review counts" />
+        {selectedId && <ReportStatus report={editor} label="Transaction" />}
+        {(bulkOpen || bulkClassificationOpen) && <ReportStatus report={bulk} label="Selected transactions" />}
+        {actionError && <p role="alert">{actionError}</p>}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+          <h2 data-module-title className="console-module-title">Transactions</h2>
+          <CategorizationReviewActions
+            unresolvedCount={counts.data?.unresolved ?? 0}
+            eligibleCount={counts.data?.eligible ?? 0}
+            hasActiveFilters={Boolean(query.trim() || accountId || category || kind || review !== 'all' || ledgerScope)}
+            hasSelection={selection.total > 0}
+            onReview={openCategorizationReview}
+            session={reviewSession && { scope: reviewSession.scope, batchSizes: reviewSession.batches.map((batch) => batch.length), previewed: reviewSession.previewed, currentIndex: reviewSession.currentIndex }}
+            onEndSession={() => setReviewSession(null)}
+          />
+        </div>
+        <div className="console-ledger-views">
+          <ConsolePills label="Transaction views" options={viewPills(counts.data)} value={review}
+            onChange={view => view === 'needs-attention' ? showAttention() : setReview(view)} />
+          <ConsoleMenu label="More views" value={moreViewsValue(review)} panelLabel="More transaction views">
+            {close => <ul className="console-menu-options" aria-label="More transaction views">
+              {MORE_VIEWS.map(view => <li key={view.id}>
+                <button type="button" className="console-menu-option" aria-current={review === view.id}
+                  onClick={() => { setReview(view.id); close() }}>{view.label}</button>
+              </li>)}
+            </ul>}
+          </ConsoleMenu>
+        </div>
+        {savedFilters && <p className="console-ledger-notice">
+          To show all transactions needing attention, previous filters were cleared. Your selection is unchanged.{' '}
+          <ConsoleButton variant="link" onClick={() => { setQuery(savedFilters.query); setAccountId(savedFilters.accountId); setCategory(savedFilters.category); setKind(savedFilters.kind); setReview(savedFilters.review); setLedgerScope(savedFilters.ledgerScope); setSavedFilters(null) }}>Restore previous filters</ConsoleButton>
+        </p>}
+        {review === 'needs-attention' && <p role="status" className="console-ledger-notice">{attention === 0 ? 'All caught up. No transactions need attention.' : 'Flagged for review or missing a category.'}</p>}
+        <div className="console-ledger-filters">
+          <div className="console-ledger-search">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
+              strokeLinecap="round" strokeLinejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" /></svg>
+            <input type="text" inputMode="search" enterKeyHint="search" className="console-control" data-control-variant="console"
+              value={query} onChange={event => setQuery(event.target.value)} placeholder="Search transactions" aria-label="Search ledger" />
+          </div>
+          <ConsoleSelect value={accountId} onChange={setAccountId} ariaLabel="Filter ledger by account" className="console-ledger-account">
+            <option value="">All accounts</option>
+            {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+          </ConsoleSelect>
+          <ConsoleSelect value={category} onChange={setCategory} ariaLabel="Filter ledger by category" inputClassName="console-ledger-category">
+            <option value="" aria-label="All categories">Categories</option>
+            {ALL_CATEGORIES.map((candidate) => <option key={candidate} value={candidate}>{categoryDisplayName(candidate)}</option>)}
+          </ConsoleSelect>
+          <ConsoleSelect value={kind} onChange={setKind} ariaLabel="Filter ledger by transaction kind">
+            <option value="">All kinds</option>
+            {TRANSACTION_KINDS.map((candidate) => <option key={candidate} value={candidate}>{KIND_LABELS[candidate]}</option>)}
+          </ConsoleSelect>
+        </div>
+        {ledgerScope && <div className="console-ledger-notice console-ledger-scope">
+          <p>{scopeSummary(ledgerScope, accounts.length)}</p>
+          <ConsoleButton variant="link" onClick={() => { if (ledgerScope.source === 'spending') setKind(''); setLedgerScope(null); setCategory('') }}>
+            Clear {ledgerScope.source === 'spending' ? 'spending' : 'income'} scope
+          </ConsoleButton>
+        </div>}
+
+        <div className="console-ledger-selection">
+          <p className="console-ledger-status">
+            <span>{matchingLabel(shownMatching, ledgerScope?.source === 'income-source')}</span>
+            {selection.total > 0 && <span role="status" aria-live="polite">{selectionSummary(onPage)}</span>}
+            <span id="ledger-bulk-selection-limit">{BULK_LIMIT_TEXT}</span>
+          </p>
+          <div className="console-ledger-actions">
+            <ConsoleButton data-dialog-focus-fallback onClick={toggleVisible} aria-describedby="ledger-bulk-selection-limit"
+              disabled={!activity.data || rows.length === 0 || (onPage.total >= MAX_BULK_SELECTION && onPage.currentPage === 0)}>
+              {selectPageLabel(rows.length, onPage)}
+            </ConsoleButton>
+            <ConsoleButton onClick={selectAllMatching} disabled={!activity.data || shownMatching === 0 || allSelectableMatchesSelected} aria-describedby="ledger-bulk-selection-limit">
+              {selectAllLabel(shownMatching, allSelectableMatchesSelected)}
+            </ConsoleButton>
+            {selection.total > 0 && <>
+              <ConsoleButton onClick={() => setBulkOpen(true)}>Correct categories ({selection.total})</ConsoleButton>
+              <ConsoleButton onClick={() => openCategorizationReview('selected')}>Review selected ({selection.total})</ConsoleButton>
+              <ConsoleButton onClick={() => setBulkClassificationOpen(true)}>Edit attributes ({selection.total})</ConsoleButton>
+              <ConsoleButton variant="link" onClick={() => setSelectedIds(new Set())}>Clear all ({selection.total})</ConsoleButton>
+            </>}
+          </div>
+        </div>
+
+        {!shown ? null : rows.length === 0 ? (
+          <ConsoleEmpty as="p">No transactions match this ledger view.</ConsoleEmpty>
+        ) : (
+          <><div className="console-ledger-columns" aria-hidden="true">
+            <span>Date</span><span>Transaction</span><span>Account</span><span>Category</span><span>Amount</span>
+          </div>
+          <ul className="console-rows console-ledger-rows" aria-label="Ledger transactions" aria-busy={activity.data ? undefined : true}
+            onKeyDown={event => {
+              if (!(event.target instanceof HTMLElement) || !event.target.matches('[data-ledger-edit]')) return
+              const rows = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-ledger-edit]')]
+              const index = rows.indexOf(event.target as HTMLButtonElement)
+              const target = event.key === 'ArrowDown' ? rows[index + 1] : event.key === 'ArrowUp' ? rows[index - 1]
+                : event.key === 'Home' ? rows[0] : event.key === 'End' ? rows.at(-1) : undefined
+              if (target) {
+                event.preventDefault()
+                target.focus()
+              }
+            }}>
+            {rows.map((transaction) => {
+              const row = ledgerRow(transaction)
+              const checked = selectedIds.has(row.id)
+              return <ConsoleRow key={row.id} recordLabel lead={{ look: transactionLook(transaction) }}
+                name={row.name} meta={row.meta} metaClassName="console-ledger-meta"
+                detail={row.notes && <small className="console-ledger-notes">{row.notes}</small>}
+                trailing={<>
+                  <span className="console-ledger-cell" data-column="date">{row.date}</span>
+                  <span className="console-ledger-cell" data-column="account">{row.account}</span>
+                  <span className="console-ledger-cell" data-column="category">{row.category}</span>
+                </>}
+                amount={{ cents: row.cents, redacted, hiddenLabel: 'Hidden' }}
+                control={<label className="console-ledger-select" data-console-record-label aria-label={row.selectLabel}>
+                  <input type="checkbox" checked={checked} disabled={!checked && selection.total >= MAX_BULK_SELECTION}
+                    aria-describedby="ledger-bulk-selection-limit" onChange={() => toggleSelected(row.id)} />
+                </label>}
+                button={{ 'data-ledger-edit': row.id, onClick: () => setSelectedId(row.id) }} />
+            })}
+          </ul></>
+        )}
+
+        {ledgerPageCount(shownMatching) > 1 && <footer className="console-list-pager">
+          <ConsoleButton disabled={page === 1} onClick={activity.previous}>Previous</ConsoleButton>
+          <span className="tabular-nums">{pageLabel(page, shownMatching)}</span>
+          <ConsoleButton disabled={!shown?.has_more} onClick={() => activity.data?.before && activity.next(activity.data.before)}>Next</ConsoleButton>
+        </footer>}
+      </Tile>
+      <aside className="console-workflow-companions" aria-label="Ledger context">
+        <ConsoleModule title="Review counts">
+          <dl className="console-workflow-facts console-review-counts">
+            <div><dt>{NEVER_CATEGORISED_LABEL}</dt><dd>{counts.data?.unresolved ?? 'Unavailable'}</dd><dd>Uncategorised transactions with no recorded category source.</dd></div>
+            <div><dt>{ALL_UNCATEGORISED_LABEL}</dt><dd>{counts.data?.uncategorised ?? 'Unavailable'}</dd><dd>Every transaction in the Uncategorised category, including those with a recorded category source.</dd></div>
+            <div><dt>Needs attention</dt><dd>{counts.data?.attention ?? 'Unavailable'}</dd><dd>Transactions flagged for review or in the Uncategorised category.</dd></div>
+            <div><dt>Can be recategorised</dt><dd>{counts.data?.eligible ?? 'Unavailable'}</dd><dd>Transactions Halcyon can suggest categories for. Bank categories, manual choices and system balance adjustments are protected.</dd></div>
+          </dl>
+        </ConsoleModule>
+        <ConsoleModule title="What’s shown">
+          <dl className="console-workflow-facts">
+            <div><dt>Accounts</dt><dd>{accountId ? accounts.find(account => account.id === accountId)?.name ?? 'Selected account' : ledgerScope?.accountIds.length ? `${ledgerScope.accountIds.length} selected` : 'All accounts'}</dd></div>
+            <div><dt>Matching transactions</dt><dd>{shown ? shownMatching : 'Unavailable'}</dd></div>
+          </dl>
+        </ConsoleModule>
+        <ConsoleModule title="Category rules">
+          <p className="text-muted">Choose when to flag categories for review and manage saved rules.</p>
+          {rulesAction}
+        </ConsoleModule>
+      </aside>
+      </div>}
+
+      <LedgerDialogs workspace={workspace} protectDraft redacted={redacted}
+        restoreSelector={selectedId ? `[data-ledger-edit="${CSS.escape(selectedId)}"]` : undefined} />
+    </Screen>
+  )
+}

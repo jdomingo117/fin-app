@@ -17,9 +17,16 @@ import { KIND_LABELS } from '../lib/classification'
 import { useDialogFocus } from '../hooks/useDialogFocus'
 import { Button } from './Controls'
 import { InlineActivity, OperationProgress, OperationStatusPanel, OperationSteps } from './OperationStatus'
+import { useView } from '../router'
+import { ConsoleDialogButton, ConsoleSelect, consoleButtonClass } from './console/ConsoleControls'
+import { ConsolePills } from './console/ConsolePills'
+import { ConsoleDelta, ConsoleWarning, SignedAmount } from './console/ConsoleParts'
+import './console/glass-surface.css'
 
 const pair = (category: string, subcategory: string | null) =>
   subcategory ? `${categoryDisplayName(category)} · ${subcategory}` : categoryDisplayName(category)
+
+const REVIEW_FILTERS = [['all', 'All'], ['suggested', 'Suggested'], ['unresolved', 'Unresolved'], ['protected', 'Protected'], ['unchanged', 'Unchanged']] as const
 
 const confidence = (value: number | null) => value == null ? 'Not recorded' : `${Math.round(value * 100)}%`
 
@@ -36,7 +43,7 @@ function delta(label: string, cents: number) {
 }
 
 export default function CategorizationReviewDialog({
-  transactions, batchIds, scope = 'selected', scopeCandidateCount, scopeTruncated = false, suspended = false, invalidated = false, batch, onPreviewComplete, onNextBatch, onOpenTransaction, onClose, onChanged,
+  transactions, batchIds, scope = 'selected', scopeCandidateCount, scopeTruncated = false, suspended = false, invalidated = false, batch, onPreviewComplete, onNextBatch, onOpenTransaction, onClose, onChanged, redacted,
 }: {
   batchIds: string[]
   transactions: Txn[]
@@ -52,7 +59,12 @@ export default function CategorizationReviewDialog({
   onOpenTransaction: (id: string) => void
   onClose: (clearSelection?: boolean) => void
   onChanged: () => Promise<void>
+  redacted?: boolean
 }) {
+  // Console renders the preview on the sheet surface with Console type and controls. Classic is unchanged.
+  const consoleStyle = useView().theme === 'console'
+  const Action = consoleStyle ? ConsoleDialogButton : Button
+  const link = consoleButtonClass('link')
   const formatDay = useConsoleDayLabel()
   const taxonomy = useTaxonomy()
   const { customSubcategories } = taxonomy
@@ -253,49 +265,62 @@ export default function CategorizationReviewDialog({
 
   return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) close() }}>
-      <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="categorization-review-title" className="max-h-[calc(100vh-2rem)] w-full max-w-[760px] overflow-y-auto rounded-2xl border border-[var(--hair)] bg-surface p-6 shadow-2xl">
+      <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="categorization-review-title" data-console-surface={consoleStyle ? 'sheet' : undefined}
+        className={consoleStyle ? 'console-dialog max-h-[calc(100vh-2rem)] w-full max-w-[760px] overflow-y-auto p-6 outline-none' : 'max-h-[calc(100vh-2rem)] w-full max-w-[760px] overflow-y-auto rounded-2xl border border-[var(--hair)] bg-surface p-6 shadow-2xl'}>
         <header className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">{scopeLabel}</p>
-            <h2 id="categorization-review-title" className="mt-1 font-display text-[24px] font-black text-ink">Review with categorisation engine</h2>
-            <p className="mt-2 body-copy">Fresh suggestions are previews only. Manual corrections, user rules, bank classifications and reconciliation entries stay protected.</p>
+            {!consoleStyle && <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">{scopeLabel}</p>}
+            <h2 id="categorization-review-title" className={consoleStyle ? undefined : 'mt-1 font-display text-[24px] font-black text-ink'}>Review with categorisation engine</h2>
+            {consoleStyle && <p className="console-dialog-note mt-1">{scopeLabel}</p>}
+            <p className={consoleStyle ? 'console-dialog-note mt-2' : 'mt-2 body-copy'}>Fresh suggestions are previews only. Manual corrections, user rules, bank classifications and reconciliation entries stay protected.</p>
           </div>
-          <button type="button" aria-label="Close preview" disabled={saving} onClick={close} className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-[var(--hair)] disabled:opacity-40">×</button>
+          <button type="button" aria-label="Close preview" disabled={saving} onClick={close} className={consoleStyle ? consoleButtonClass('button', 'min-w-11') : 'grid min-h-11 min-w-11 place-items-center rounded-lg border border-[var(--hair)] disabled:opacity-40'}>×</button>
         </header>
         <ReportStatus report={taxonomy} label="Custom categories" />
 
-        {batch && batch.total > 1 && <p className="mt-4 text-[14px] font-semibold text-ink2">Batch {batch.index + 1} of {batch.total} · {transactions.length} available to preview{batch.nextSize !== undefined ? ` · ${batch.nextSize} originally in the next batch` : ''}</p>}
-        {batch && batch.skipped > 0 && <p role="status" className="mt-3 rounded-xl border border-warn/40 bg-[var(--input-bg)] p-4 body-copy">{batch.skipped} transaction{batch.skipped === 1 ? ' is' : 's are'} no longer available for this review and will be skipped. Other transactions are checked again when the preview is prepared.</p>}
-        {missingPreviewRows > 0 && <p role="status" className="mt-3 rounded-xl border border-warn/40 bg-[var(--input-bg)] p-4 body-copy">The preview did not return {missingPreviewRows} transaction{missingPreviewRows === 1 ? '' : 's'}. They were not included in these results or any changes.</p>}
+        {batch && batch.total > 1 && <p className={consoleStyle ? 'mt-4 text-[14px]' : 'mt-4 text-[14px] font-semibold text-ink2'}>Batch {batch.index + 1} of {batch.total} · {transactions.length} available to preview{batch.nextSize !== undefined ? ` · ${batch.nextSize} originally in the next batch` : ''}</p>}
+        {batch && batch.skipped > 0 && (consoleStyle
+          ? <ConsoleWarning role="status" className="mt-3">{batch.skipped} transaction{batch.skipped === 1 ? ' is' : 's are'} no longer available for this review and will be skipped. Other transactions are checked again when the preview is prepared.</ConsoleWarning>
+          : <p role="status" className="mt-3 rounded-xl border border-warn/40 bg-[var(--input-bg)] p-4 body-copy">{batch.skipped} transaction{batch.skipped === 1 ? ' is' : 's are'} no longer available for this review and will be skipped. Other transactions are checked again when the preview is prepared.</p>)}
+        {missingPreviewRows > 0 && (consoleStyle
+          ? <ConsoleWarning role="status" className="mt-3">The preview did not return {missingPreviewRows} transaction{missingPreviewRows === 1 ? '' : 's'}. They were not included in these results or any changes.</ConsoleWarning>
+          : <p role="status" className="mt-3 rounded-xl border border-warn/40 bg-[var(--input-bg)] p-4 body-copy">The preview did not return {missingPreviewRows} transaction{missingPreviewRows === 1 ? '' : 's'}. They were not included in these results or any changes.</p>)}
 
         {loading && <OperationStatusPanel className="mt-6" state="working" title="Preparing your review" description="Fresh suggestions are a preview only. No transaction changes are being made.">
           <OperationSteps steps={previewSteps} label="Categorisation preview stages" />
           {previewProgress.totalPages > 0 && <div className="mt-4"><OperationProgress label="Merchant groups reviewed" progress={{ kind: 'determinate', current: previewProgress.completedPages, total: previewProgress.totalPages }} detail={`${previewProgress.completedPages} of ${previewProgress.totalPages} bounded merchant groups complete.`} /></div>}
         </OperationStatusPanel>}
-        {!loading && !response && error && <OperationStatusPanel className="mt-6" state="failed" title="Couldn’t prepare suggestions" description={<><span>No transaction changes were made. Check the connection and retry the complete preview.</span><span className="mt-2 block detail-copy">{error}</span></>} action={<Button className="!min-h-10" onClick={retryPreview}>Try preview again</Button>} />}
-        {response && error && <p role="alert" className="mt-4 rounded-lg border border-[var(--color-neg)] p-4 text-[14px] leading-6 text-neg">{error}</p>}
+        {!loading && !response && error && <OperationStatusPanel className="mt-6" state="failed" title="Couldn’t prepare suggestions" description={<><span>No transaction changes were made. Check the connection and retry the complete preview.</span><span className="mt-2 block detail-copy">{error}</span></>} action={<Action className="!min-h-10" onClick={retryPreview}>Try preview again</Action>} />}
+        {response && error && (consoleStyle ? <ConsoleWarning role="alert" className="mt-4">{error}</ConsoleWarning>
+          : <p role="alert" className="mt-4 rounded-lg border border-[var(--color-neg)] p-4 text-[14px] leading-6 text-neg">{error}</p>)}
 
-        {scopeTruncated && <p className="mt-4 rounded-xl border border-warn/40 bg-[var(--input-bg)] p-4 text-[14px] leading-6 text-ink2" role="status">
+        {scopeTruncated && (consoleStyle ? <ConsoleWarning role="status" className="mt-4">
           This review contains the first {transactions.length} of {scopeCandidateCount ?? transactions.length} matching rows. The {transactions.length}-row limit keeps preview, apply and undo atomic. Select a different set when you are ready to review more.
-        </p>}
+        </ConsoleWarning> : <p className="mt-4 rounded-xl border border-warn/40 bg-[var(--input-bg)] p-4 text-[14px] leading-6 text-ink2" role="status">
+          This review contains the first {transactions.length} of {scopeCandidateCount ?? transactions.length} matching rows. The {transactions.length}-row limit keeps preview, apply and undo atomic. Select a different set when you are ready to review more.
+        </p>)}
 
         {response && !completed && <>
-          {invalidated && <p role="alert" className="mt-5 rounded-xl border border-warn/40 bg-[var(--input-bg)] p-4 body-copy">The Ledger changed or a transaction is no longer available. Your other choices are preserved here, but this preview can no longer be applied safely. Close it and start a fresh review before applying.</p>}
-          <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filter review results">
-            {([['all', 'All'], ['suggested', 'Suggested'], ['unresolved', 'Unresolved'], ['protected', 'Protected'], ['unchanged', 'Unchanged']] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={`min-h-11 rounded-lg border px-3 text-[13px] font-semibold ${filter === value ? 'border-accent bg-[var(--accent-wash)] text-accent-ink' : 'border-[var(--hair)] text-ink2'}`}>{label} ({value === 'all' ? response.rows.length : response.rows.filter((row) => row.status === value).length})</button>)}
-          </div>
-          <label className="mt-4 block text-[13px] font-semibold text-ink2">Search review<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Merchant, description or account" className="mt-1.5 min-h-11 w-full rounded-lg border border-[var(--hair)] bg-[var(--input-bg)] px-3 text-[14px] text-ink" /></label>
-          <p className="mt-3 detail-copy">Category choices here are staged until you apply them. Opening a transaction in Ledger excludes it from this preview; edits saved there take effect immediately.</p>
+          {invalidated && (consoleStyle
+            ? <ConsoleWarning role="alert" className="mt-5">The Ledger changed or a transaction is no longer available. Your other choices are preserved here, but this preview can no longer be applied safely. Close it and start a fresh review before applying.</ConsoleWarning>
+            : <p role="alert" className="mt-5 rounded-xl border border-warn/40 bg-[var(--input-bg)] p-4 body-copy">The Ledger changed or a transaction is no longer available. Your other choices are preserved here, but this preview can no longer be applied safely. Close it and start a fresh review before applying.</p>)}
+          {consoleStyle ? <div className="mt-5"><ConsolePills label="Filter review results" value={filter} onChange={setFilter}
+            options={REVIEW_FILTERS.map(([value, label]) => ({ value, label, count: value === 'all' ? response.rows.length : response.rows.filter((row) => row.status === value).length }))} /></div>
+          : <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filter review results">
+            {REVIEW_FILTERS.map(([value, label]) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={`min-h-11 rounded-lg border px-3 text-[13px] font-semibold ${filter === value ? 'border-accent bg-[var(--accent-wash)] text-accent-ink' : 'border-[var(--hair)] text-ink2'}`}>{label} ({value === 'all' ? response.rows.length : response.rows.filter((row) => row.status === value).length})</button>)}
+          </div>}
+          <label className={consoleStyle ? 'console-dialog-field mt-4' : 'mt-4 block text-[13px] font-semibold text-ink2'}>Search review<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Merchant, description or account" className={consoleStyle ? 'console-control w-full px-3 text-[14px] outline-none' : 'mt-1.5 min-h-11 w-full rounded-lg border border-[var(--hair)] bg-[var(--input-bg)] px-3 text-[14px] text-ink'} /></label>
+          <p className={consoleStyle ? 'console-dialog-note mt-3' : 'mt-3 detail-copy'}>Category choices here are staged until you apply them. Opening a transaction in Ledger excludes it from this preview; edits saved there take effect immediately.</p>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-            <p className="detail-copy">{impact.accepted} selected for apply · {suggested.length} engine suggestion{suggested.length === 1 ? '' : 's'} initially preselected</p>
+            <p className={consoleStyle ? 'console-dialog-note' : 'detail-copy'}>{impact.accepted} selected for apply · {suggested.length} engine suggestion{suggested.length === 1 ? '' : 's'} initially preselected</p>
             <div className="flex gap-2">
-              <button type="button" disabled={invalidated} onClick={() => setAcceptedIds((current) => new Set([...current, ...[...suggestedReviewIds(response.rows)].filter((id) => !excludedIds.has(id))]))} className="min-h-11 px-3 text-[13px] font-semibold text-accent-ink disabled:opacity-40">Select all suggestions</button>
-              <button type="button" onClick={() => setAcceptedIds(new Set())} className="min-h-11 px-3 text-[13px] font-semibold text-muted">Clear selection</button>
+              <button type="button" disabled={invalidated} onClick={() => setAcceptedIds((current) => new Set([...current, ...[...suggestedReviewIds(response.rows)].filter((id) => !excludedIds.has(id))]))} className={consoleStyle ? link : 'min-h-11 px-3 text-[13px] font-semibold text-accent-ink disabled:opacity-40'}>Select all suggestions</button>
+              <button type="button" onClick={() => setAcceptedIds(new Set())} className={consoleStyle ? link : 'min-h-11 px-3 text-[13px] font-semibold text-muted'}>Clear selection</button>
             </div>
           </div>
 
-          <div className="mt-3 divide-y divide-[var(--hair-soft)] rounded-xl border border-[var(--hair)]">
-            {visibleRows.length === 0 && <p className="p-4 body-copy">{filter === 'suggested' && suggested.length === 0 && !search.trim()
+          <div className={consoleStyle ? 'console-review-rows mt-3' : 'mt-3 divide-y divide-[var(--hair-soft)] rounded-xl border border-[var(--hair)]'}>
+            {visibleRows.length === 0 && <p className={consoleStyle ? 'console-dialog-note p-4' : 'p-4 body-copy'}>{filter === 'suggested' && suggested.length === 0 && !search.trim()
               ? 'No suggested changes. Use the other filters to inspect unresolved, protected or unchanged transactions.'
               : 'No transactions match this filter.'}</p>}
             {visibleRows.map((row) => {
@@ -306,31 +331,45 @@ export default function CategorizationReviewDialog({
               const selectable = Boolean(target) && !excluded && !invalidated
               const canEdit = row.status !== 'protected' && !excluded && !invalidated
               const subcategories = [...(FULL_TAXONOMY[draftCategory] ?? []), ...customSubcategories.filter((item) => item.category === draftCategory).map((item) => item.displayName)].filter((item) => !(draftCategory === 'Transfer' && item === 'Reconciliation'))
+              const chooseCategory = (value: string) => { setDraftCategory(value); setDraftSubcategory('') }
               return <article key={row.transaction_id} className="p-4 sm:p-5">
                 <div className="flex items-start gap-2">
                   <label className={`grid min-h-11 min-w-11 place-items-center ${selectable ? 'cursor-pointer' : 'opacity-40'}`} aria-label={`Select change for ${row.merchant}, ${formatDay(row.date)}, ${transaction?.account ?? 'unknown account'}`}>
-                    <input type="checkbox" disabled={!selectable} checked={acceptedIds.has(row.transaction_id) && !excluded} onChange={() => toggle(row.transaction_id)} className="h-4 w-4 accent-[var(--color-accent)]" />
+                    <input type="checkbox" disabled={!selectable} checked={acceptedIds.has(row.transaction_id) && !excluded} onChange={() => toggle(row.transaction_id)} className={consoleStyle ? 'h-4 w-4' : 'h-4 w-4 accent-[var(--color-accent)]'} />
                   </label>
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="text-[15px] font-semibold text-ink">{row.merchant}</h3><strong className="text-[15px] tabular-nums text-ink">{transaction ? fmtCents(transaction.amount) : 'Amount unavailable'}</strong></div>
-                    <p className="mt-1 detail-copy">{transaction?.account ?? 'Unknown account'} · {formatDay(row.date)}</p>
-                    {transaction?.originalDescription && transaction.originalDescription !== row.merchant && <p className="mt-1 break-words detail-copy">{transaction.originalDescription}</p>}
-                    <p className="mt-2 text-[13px] font-semibold text-ink2">{excluded ? 'Opened in Ledger — excluded from this preview' : statusLabel(row)}</p>
-                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {consoleStyle ? <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 data-console-record-label className="console-review-merchant">{row.merchant}</h3>{transaction
+                      ? <SignedAmount cents={transaction.amount} redacted={redacted} hiddenLabel="Hidden" className="text-[15px]" />
+                      : <span className="console-dialog-note">Amount unavailable</span>}</div>
+                    : <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="text-[15px] font-semibold text-ink">{row.merchant}</h3><strong className="text-[15px] tabular-nums text-ink">{transaction ? fmtCents(transaction.amount) : 'Amount unavailable'}</strong></div>}
+                    <p className={consoleStyle ? 'console-dialog-note mt-1' : 'mt-1 detail-copy'}>{transaction?.account ?? 'Unknown account'} · {formatDay(row.date)}</p>
+                    {transaction?.originalDescription && transaction.originalDescription !== row.merchant && <p className={consoleStyle ? 'console-dialog-note mt-1 break-words' : 'mt-1 break-words detail-copy'}>{transaction.originalDescription}</p>}
+                    <p className={consoleStyle ? 'mt-2 text-[13px] font-medium' : 'mt-2 text-[13px] font-semibold text-ink2'}>{excluded ? 'Opened in Ledger — excluded from this preview' : statusLabel(row)}</p>
+                    {consoleStyle ? <dl className="console-review-compare mt-3 grid gap-2 sm:grid-cols-2">
+                      <div className="console-dialog-group"><dt>Current · {row.current.source ?? 'Unknown source'}</dt><dd>{pair(row.current.category, row.current.subcategory)}</dd></div>
+                      <div className="console-dialog-group"><dt>Engine suggestion{row.proposed ? ` · ${confidence(row.proposed.confidence)}` : ''}</dt><dd>{row.proposed ? pair(row.proposed.category, row.proposed.subcategory) : 'No suggestion'}</dd></div>
+                    </dl> : <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       <div className="rounded-lg bg-[var(--input-bg)] p-3"><span className="block text-[12px] text-muted">Current · {row.current.source ?? 'Unknown source'}</span><strong className="text-[14px] text-ink">{pair(row.current.category, row.current.subcategory)}</strong></div>
                       <div className="rounded-lg bg-[var(--accent-wash)] p-3"><span className="block text-[12px] text-muted">Engine suggestion{row.proposed ? ` · ${confidence(row.proposed.confidence)}` : ''}</span><strong className="text-[14px] text-ink">{row.proposed ? pair(row.proposed.category, row.proposed.subcategory) : 'No suggestion'}</strong></div>
-                    </div>
-                    {choice && <p className="mt-3 text-[13px] font-semibold text-ink">Your choice: {pair(choice.category, choice.subcategory)}</p>}
-                    {row.status === 'protected' && <p className="mt-2 detail-copy">Protected from engine changes. For an intentional manual correction, open this transaction in the Ledger. System reconciliation entries remain locked.</p>}
-                    {editingId === row.transaction_id && canEdit && <div className="mt-4 grid gap-3 rounded-lg border border-[var(--hair)] p-3 sm:grid-cols-2">
-                      <label className="text-[13px] font-semibold text-ink2">Category<select aria-label="Review category" value={draftCategory} onChange={(event) => { setDraftCategory(event.target.value); setDraftSubcategory('') }} className="mt-1.5 min-h-11 w-full rounded-lg border border-[var(--hair)] bg-[var(--input-bg)] px-3 text-[14px] text-ink">{ALL_CATEGORIES.map((category) => <option key={category} value={category}>{categoryDisplayName(category)}</option>)}</select></label>
+                    </div>}
+                    {choice && <p className={consoleStyle ? 'mt-3 text-[13px] font-medium' : 'mt-3 text-[13px] font-semibold text-ink'}>Your choice: {pair(choice.category, choice.subcategory)}</p>}
+                    {row.status === 'protected' && <p className={consoleStyle ? 'console-dialog-note mt-2' : 'mt-2 detail-copy'}>Protected from engine changes. For an intentional manual correction, open this transaction in the Ledger. System reconciliation entries remain locked.</p>}
+                    {editingId === row.transaction_id && canEdit && (consoleStyle ? <div className="console-dialog-group mt-4 grid gap-3 sm:grid-cols-2">
+                      <label className="console-dialog-field">Category<ConsoleSelect ariaLabel="Review category" value={draftCategory} onChange={chooseCategory}>{ALL_CATEGORIES.map((category) => <option key={category} value={category}>{categoryDisplayName(category)}</option>)}</ConsoleSelect></label>
+                      <label className="console-dialog-field">Subcategory<ConsoleSelect ariaLabel="Review subcategory" value={draftSubcategory} onChange={setDraftSubcategory}><option value="">No subcategory</option>{subcategories.map((subcategory) => <option key={subcategory}>{subcategory}</option>)}</ConsoleSelect></label>
+                      <div className="flex flex-wrap gap-2 sm:col-span-2"><ConsoleDialogButton onClick={() => { setChoice(row, { category: draftCategory, subcategory: draftSubcategory || null }); setEditingId(null) }}>Use this category</ConsoleDialogButton><ConsoleDialogButton variant="ghost" onClick={() => setEditingId(null)}>Cancel</ConsoleDialogButton></div>
+                    </div> : <div className="mt-4 grid gap-3 rounded-lg border border-[var(--hair)] p-3 sm:grid-cols-2">
+                      <label className="text-[13px] font-semibold text-ink2">Category<select aria-label="Review category" value={draftCategory} onChange={(event) => chooseCategory(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-[var(--hair)] bg-[var(--input-bg)] px-3 text-[14px] text-ink">{ALL_CATEGORIES.map((category) => <option key={category} value={category}>{categoryDisplayName(category)}</option>)}</select></label>
                       <label className="text-[13px] font-semibold text-ink2">Subcategory<select aria-label="Review subcategory" value={draftSubcategory} onChange={(event) => setDraftSubcategory(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-[var(--hair)] bg-[var(--input-bg)] px-3 text-[14px] text-ink"><option value="">No subcategory</option>{subcategories.map((subcategory) => <option key={subcategory}>{subcategory}</option>)}</select></label>
                       <div className="flex flex-wrap gap-2 sm:col-span-2"><button type="button" onClick={() => { setChoice(row, { category: draftCategory, subcategory: draftSubcategory || null }); setEditingId(null) }} className="min-h-11 rounded-lg bg-ink px-4 text-[13px] font-semibold text-surface">Use this category</button><button type="button" onClick={() => setEditingId(null)} className="min-h-11 px-3 text-[13px] font-semibold text-muted">Cancel</button></div>
-                    </div>}
-                    <div className="mt-3 flex flex-wrap gap-x-4">
-                      {canEdit && <button type="button" onClick={() => { const initial = choice ?? row.proposed ?? row.current; setDraftCategory(initial.category); setDraftSubcategory(initial.subcategory ?? ''); setEditingId(row.transaction_id) }} className="min-h-11 text-[13px] font-semibold text-accent-ink">Change category</button>}
-                      {choice && canEdit && <button type="button" onClick={() => { setChoices((current) => { const next = new Map(current); next.delete(row.transaction_id); return next }); if (row.status !== 'suggested') setAcceptedIds((current) => { const next = new Set(current); next.delete(row.transaction_id); return next }) }} className="min-h-11 text-[13px] font-semibold text-muted">{row.status === 'suggested' && row.proposed ? 'Use engine suggestion' : 'Remove your choice'}</button>}
-                      {transaction && <button type="button" aria-label={`Open ${row.merchant} on ${formatDay(row.date)} in Ledger`} onClick={() => openTransaction(row.transaction_id)} className="min-h-11 text-[13px] font-semibold text-ink2">Open in Ledger</button>}
+                    </div>)}
+                    <div className={consoleStyle ? 'mt-3 flex flex-wrap gap-x-4 gap-y-1' : 'mt-3 flex flex-wrap gap-x-4'}>
+                      {canEdit && <button type="button" onClick={() => { const initial = choice ?? row.proposed ?? row.current; setDraftCategory(initial.category); setDraftSubcategory(initial.subcategory ?? ''); setEditingId(row.transaction_id) }} className={consoleStyle ? link : 'min-h-11 text-[13px] font-semibold text-accent-ink'}>Change category</button>}
+                      {choice && canEdit && <button type="button" onClick={() => { setChoices((current) => { const next = new Map(current); next.delete(row.transaction_id); return next }); if (row.status !== 'suggested') setAcceptedIds((current) => { const next = new Set(current); next.delete(row.transaction_id); return next }) }} className={consoleStyle ? link : 'min-h-11 text-[13px] font-semibold text-muted'}>{row.status === 'suggested' && row.proposed ? 'Use engine suggestion' : 'Remove your choice'}</button>}
+                      {transaction && (consoleStyle
+                        // The same name as Classic, with the visible words inside it so a speech user can say what they see.
+                        ? <button type="button" onClick={() => openTransaction(row.transaction_id)} className={link}>Open<span className="sr-only"> {row.merchant} on {formatDay(row.date)}</span> in Ledger</button>
+                        : <button type="button" aria-label={`Open ${row.merchant} on ${formatDay(row.date)} in Ledger`} onClick={() => openTransaction(row.transaction_id)} className="min-h-11 text-[13px] font-semibold text-ink2">Open in Ledger</button>)}
                     </div>
                   </div>
                 </div>
@@ -338,7 +377,17 @@ export default function CategorizationReviewDialog({
             })}
           </div>
 
-          <div className="mt-4 rounded-xl border border-[var(--hair)] bg-[var(--input-bg)] p-4 text-[12px] text-ink2" aria-live="polite">
+          {consoleStyle ? <section className="console-dialog-group console-impact mt-4" aria-live="polite" aria-labelledby="categorization-review-impact">
+            <h3 id="categorization-review-impact">Accepted impact</h3>
+            {impact.accepted === 0 ? <p className="console-dialog-note">Choose at least one category change to apply.</p> : <ul>
+              <li><strong>{impact.accepted}</strong> transaction{impact.accepted === 1 ? '' : 's'} will be marked Manual.</li>
+              <li>{impact.categoryChanges} categor{impact.categoryChanges === 1 ? 'y' : 'ies'} and {impact.subcategoryChanges} subcategor{impact.subcategoryChanges === 1 ? 'y' : 'ies'} will change; {impact.reviewFlagsCleared} review flag{impact.reviewFlagsCleared === 1 ? '' : 's'} will clear.</li>
+              {impact.kindTransitions.map((transition) => <li key={`${transition.from}-${transition.to}`}>{transition.count} derived kind: {KIND_LABELS[transition.from]} → {KIND_LABELS[transition.to]}</li>)}
+              {impact.subscriptionChanges > 0 && <li>{impact.subscriptionChanges} derived subscription flag{impact.subscriptionChanges === 1 ? '' : 's'} will change.</li>}
+              <ConsoleDelta label="Expense reporting" cents={impact.expenseDeltaCents} redacted={redacted} />
+              <ConsoleDelta label="Earned income" cents={impact.earnedIncomeDeltaCents} redacted={redacted} />
+            </ul>}
+          </section> : <div className="mt-4 rounded-xl border border-[var(--hair)] bg-[var(--input-bg)] p-4 text-[12px] text-ink2" aria-live="polite">
             <p className="font-semibold uppercase tracking-[0.08em] text-ink">Accepted impact</p>
             {impact.accepted === 0 ? <p className="mt-2 text-muted">Choose at least one category change to apply.</p> : <ul className="mt-2 grid gap-1.5">
               <li><strong>{impact.accepted}</strong> transaction{impact.accepted === 1 ? '' : 's'} will be marked Manual.</li>
@@ -348,21 +397,22 @@ export default function CategorizationReviewDialog({
               {delta('Expense reporting', impact.expenseDeltaCents) && <li>{delta('Expense reporting', impact.expenseDeltaCents)}.</li>}
               {delta('Earned income', impact.earnedIncomeDeltaCents) && <li>{delta('Earned income', impact.earnedIncomeDeltaCents)}.</li>}
             </ul>}
-          </div>
+          </div>}
         </>}
 
         {completed && <OperationStatusPanel className="mt-6" state="succeeded" title={`Applied ${updated} accepted change${updated === 1 ? '' : 's'}`} description={scope === 'selected' ? 'The changes share one guarded undo operation. Closing clears the Ledger selection.' : 'The changes share one guarded undo operation for this batch.'} />}
 
-        {confirmNext && <div role="alert" className="mt-5 rounded-xl border border-warn/40 bg-[var(--input-bg)] p-4 body-copy">
-          <p>{operationId ? 'Moving on closes this batch and its Undo review button. Undo now if you want to reverse these changes.' : 'Moving on discards the changes selected in this preview. Apply them first if you want to keep them.'}</p>
-          <div className="mt-3 flex flex-wrap gap-2"><Button onClick={onNextBatch}>Continue to next batch</Button><Button variant="ghost" onClick={() => setConfirmNext(false)}>Stay on this batch</Button></div>
+        {confirmNext && <div role="alert" className={consoleStyle ? 'mt-5' : 'mt-5 rounded-xl border border-warn/40 bg-[var(--input-bg)] p-4 body-copy'}>
+          {consoleStyle ? <ConsoleWarning>{operationId ? 'Moving on closes this batch and its Undo review button. Undo now if you want to reverse these changes.' : 'Moving on discards the changes selected in this preview. Apply them first if you want to keep them.'}</ConsoleWarning>
+            : <p>{operationId ? 'Moving on closes this batch and its Undo review button. Undo now if you want to reverse these changes.' : 'Moving on discards the changes selected in this preview. Apply them first if you want to keep them.'}</p>}
+          <div className="mt-3 flex flex-wrap gap-2"><Action onClick={onNextBatch}>Continue to next batch</Action><Action variant="ghost" onClick={() => setConfirmNext(false)}>Stay on this batch</Action></div>
         </div>}
 
-        <div className="sticky bottom-0 mt-5 flex flex-wrap gap-2 border-t border-[var(--hair)] bg-surface py-4">
-          {!completed && <Button onClick={() => void apply()} disabled={loading || saving || invalidated || staleContributors > 0 || impact.accepted === 0}>{savingAction === 'apply' && <InlineActivity label="Applying accepted changes" size="compact" />}{savingAction === 'apply' ? 'Applying accepted changes…' : `Apply accepted (${impact.accepted})`}</Button>}
-          {operationId && <Button variant="ghost" onClick={() => void undo()} disabled={saving}>{savingAction === 'undo' && <InlineActivity label="Undoing categorisation review" size="compact" />}{savingAction === 'undo' ? 'Undoing review…' : 'Undo review'}</Button>}
-          {batch?.nextSize !== undefined && response && !loading && !confirmNext && <Button variant="ghost" disabled={saving} onClick={() => { if (operationId || impact.accepted > 0 || choices.size > 0 || editingId) setConfirmNext(true); else onNextBatch?.() }}>Review next batch ({batch.nextSize})</Button>}
-          <Button variant="ghost" onClick={close} disabled={saving}>{completed ? 'Done and clear selection' : 'Close preview'}</Button>
+        <div className={consoleStyle ? 'sticky -bottom-6 mt-5 flex flex-wrap gap-2 border-t border-[var(--console-line)] bg-[var(--console-sheet-fill)] pt-4 pb-10' : 'sticky bottom-0 mt-5 flex flex-wrap gap-2 border-t border-[var(--hair)] bg-surface py-4'}>
+          {!completed && <Action onClick={() => void apply()} disabled={loading || saving || invalidated || staleContributors > 0 || impact.accepted === 0}>{savingAction === 'apply' && <InlineActivity label="Applying accepted changes" size="compact" />}{savingAction === 'apply' ? 'Applying accepted changes…' : `Apply accepted (${impact.accepted})`}</Action>}
+          {operationId && <Action variant="ghost" onClick={() => void undo()} disabled={saving}>{savingAction === 'undo' && <InlineActivity label="Undoing categorisation review" size="compact" />}{savingAction === 'undo' ? 'Undoing review…' : 'Undo review'}</Action>}
+          {batch?.nextSize !== undefined && response && !loading && !confirmNext && <Action variant="ghost" disabled={saving} onClick={() => { if (operationId || impact.accepted > 0 || choices.size > 0 || editingId) setConfirmNext(true); else onNextBatch?.() }}>Review next batch ({batch.nextSize})</Action>}
+          <Action variant="ghost" onClick={close} disabled={saving}>{completed ? 'Done and clear selection' : 'Close preview'}</Action>
         </div>
       </section>
     </div>,

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { planReplies } from './fixtures/console-plan'
@@ -32,7 +32,10 @@ const routeRegions: Partial<Record<keyof typeof routes, Record<string, string>>>
   recurring: { detail: '.console-recurring .console-spending-secondary' },
   goals: { modules: '.console-plan .console-module-grid', detail: '.console-plan .console-module-companions' },
   bills: { modules: '.console-plan .console-module-grid', detail: '.console-plan .console-module-companions' },
+  ledger: { rows: '.console-ledger-selection' },
 }
+// Regions that open a sheet over the route instead of scrolling to a module.
+const sheetRegions: Partial<Record<keyof typeof routes, string[]>> = { ledger: ['detail', 'dialogs'] }
 const widths = [320, 390, 768, 1024, 1440] as const
 const height = 900
 const layer = (page: Page) => page.locator('.console-route-layer:not([inert])')
@@ -75,6 +78,7 @@ async function capture(page: Page, directory: string, name: string, options: { s
   await settle(page)
   const overflow = await layer(page).evaluate(node => [
     document.documentElement, ...node.querySelectorAll('.console-designed-scroll, .console-hub-scroll, .console-home'),
+    ...document.querySelectorAll('[aria-modal="true"]'),
   ].some(container => container.scrollWidth > container.clientWidth + 1))
   expect(overflow, name + ' scrolls horizontally').toBe(false)
   await page.screenshot({ path: resolve(directory, name + '.jpg'), quality: 85, animations: 'disabled' })
@@ -96,6 +100,58 @@ async function captureChartStates(page: Page, directory: string) {
   await capture(page, directory, '1440-bar-6m-ring-hover', { keepPointer: true })
 }
 
+const ledgerRow = (page: Page) => layer(page).getByRole('button', { name: /Market grocer.*21 Nov/ })
+
+/** Opens a Ledger sheet, waits for it to finish sliding in, captures it and closes it with its close button. */
+async function captureSheet(page: Page, directory: string, name: string, opener: Locator, dialog: Locator, close: string,
+  prepare?: () => Promise<unknown>) {
+  await opener.click()
+  await expect(dialog).toBeVisible()
+  await expect.poll(() => dialog.evaluate(node => getComputedStyle(node).opacity)).toBe('1')
+  await prepare?.()
+  await capture(page, directory, name)
+  await dialog.getByRole('button', { name: close, exact: true }).first().click()
+  await expect(dialog).toHaveCount(0)
+}
+
+/** With balances hidden, no dollar amount shows on the Ledger or in its drawer. */
+async function expectLedgerHidden(page: Page) {
+  const ledger = layer(page)
+  await expect(ledger.locator('.console-row-amount').first()).toHaveText('Hidden')
+  await expect(ledger).not.toContainText('$')
+  await ledgerRow(page).click()
+  const drawer = page.getByRole('dialog', { name: 'Market grocer' })
+  await expect(drawer.locator('.console-transaction-amount dd').first()).toHaveText('Hidden')
+  await expect(drawer).not.toContainText('$')
+  await drawer.getByRole('button', { name: 'Close transaction detail' }).click()
+  await expect(drawer).toHaveCount(0)
+}
+
+async function captureLedgerDialogs(page: Page, directory: string, width: number) {
+  const ledger = layer(page)
+  const select = ledger.getByRole('checkbox', { name: 'Select Market grocer on 21 Nov' })
+  if (!await select.isChecked()) await select.check()
+  await captureSheet(page, directory, width + '-dialog-correct-categories', ledger.getByRole('button', { name: 'Correct categories (1)' }),
+    page.getByRole('dialog', { name: 'Correct 1 transactions' }), 'Close bulk correction', async () => {
+      await page.getByRole('combobox', { name: 'Bulk category' }).selectOption('Transfer')
+      await page.getByRole('combobox', { name: 'Bulk subcategory' }).selectOption('')
+      await expect(page.getByRole('region', { name: 'Impact preview' })).toContainText('Expense reporting decreases')
+    })
+  await captureSheet(page, directory, width + '-dialog-edit-attributes', ledger.getByRole('button', { name: 'Edit attributes (1)' }),
+    page.getByRole('dialog', { name: 'Edit accounting & attributes for 1' }), 'Close bulk attributes', async () => {
+      await page.getByRole('combobox', { name: 'Bulk transaction kind' }).selectOption('transfer')
+      await expect(page.getByRole('region', { name: 'Impact preview' })).toContainText('Expense reporting decreases')
+    })
+  await captureSheet(page, directory, width + '-dialog-review-setup', ledger.getByRole('button', { name: /^Review categories/ }),
+    page.getByRole('dialog', { name: 'Find suggestions worth a look' }), 'Close review setup')
+  await captureSheet(page, directory, width + '-dialog-review-preview', ledger.getByRole('button', { name: 'Review selected (1)' }),
+    page.getByRole('dialog', { name: 'Review with categorisation engine' }), 'Close preview',
+    () => expect(page.getByRole('button', { name: 'Apply accepted (1)' })).toBeVisible())
+  await captureSheet(page, directory, width + '-dialog-rules', ledger.getByRole('button', { name: /^Manage category rules/ }),
+    page.getByRole('dialog', { name: 'Rules & review policy' }), 'Close rules and review policy',
+    () => expect(page.getByRole('dialog', { name: 'Rules & review policy' })).toContainText('used 4 times'))
+}
+
 const selectedRoutes = (process.env.CONSOLE_CAPTURE_ROUTE || 'overview').split(',')
 const requestedRegion = process.env.CONSOLE_CAPTURE_REGION
 
@@ -105,7 +161,8 @@ for (const name of selectedRoutes) {
     if (!Object.hasOwn(routes, name)) throw new Error('Unknown Console capture route: ' + name)
     const route = routes[name as keyof typeof routes]
     const regions: Record<string, string> = routeRegions[name as keyof typeof routes] ?? {}
-    if (requestedRegion && requestedRegion !== 'top' && !Object.hasOwn(regions, requestedRegion)) {
+    const sheets = sheetRegions[name as keyof typeof routes] ?? []
+    if (requestedRegion && requestedRegion !== 'top' && !Object.hasOwn(regions, requestedRegion) && !sheets.includes(requestedRegion)) {
       throw new Error('Unknown region for ' + name + ': ' + requestedRegion)
     }
     const directory = resolve(captureDir!, name)
@@ -117,13 +174,26 @@ for (const name of selectedRoutes) {
     const workflow = workflowReplies()
     await signInForConsole(page, true, undefined, name === 'recurring'
       ? (resource, request, body) => recurringReply(resource, request, body) ?? workflow.reply(resource, request, body)
-      : name === 'goals' || name === 'bills' ? planReplies({ goals: true, bills: true }).reply : workflow.reply, 'fresh')
+      : name === 'goals' || name === 'bills' ? planReplies({ goals: true, bills: true }).reply
+      : name === 'ledger' ? workflowReplies({ ledgerRows: 60 }).reply : workflow.reply, 'fresh')
     for (const width of widths) {
       await page.setViewportSize({ width, height })
       await open(page, route)
       if (!requestedRegion || requestedRegion === 'top') await capture(page, directory, width + '-top')
       for (const [region, selector] of Object.entries(regions)) {
         if (!requestedRegion || requestedRegion === region) await capture(page, directory, width + '-' + region, { selector })
+      }
+      if (sheets.includes('detail') && (!requestedRegion || requestedRegion === 'detail')) {
+        await captureSheet(page, directory, width + '-detail', ledgerRow(page), page.getByRole('dialog', { name: 'Market grocer' }),
+          'Close transaction detail')
+        await expect(ledgerRow(page)).toBeFocused()
+      }
+    }
+    if (sheets.includes('dialogs') && (!requestedRegion || requestedRegion === 'dialogs')) {
+      // Ends at 1440, the width of the redacted capture that follows.
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height })
+        await captureLedgerDialogs(page, directory, width)
       }
     }
     if (name === 'overview' && !requestedRegion) await captureChartStates(page, directory)
@@ -171,11 +241,19 @@ for (const name of selectedRoutes) {
       await expect(plan).not.toContainText(/\$[\d,]+/)
       await expect(plan.locator('[data-meter], .console-orb-stat')).toHaveCount(0)
     }
+    if (name === 'ledger') await expect(layer(page)).not.toContainText('$')
     const selector = requestedRegion ? regions[requestedRegion] : undefined
     await capture(page, directory, selector ? `1440-${requestedRegion}-redacted` : '1440-redacted', { selector })
-    if (['overview', 'accounts', 'income', 'expenses', 'recurring', 'goals', 'bills'].includes(name) && !requestedRegion) {
+    if (['overview', 'accounts', 'income', 'expenses', 'recurring', 'goals', 'bills', 'ledger'].includes(name) && !requestedRegion) {
       await page.setViewportSize({ width: 390, height })
       await capture(page, directory, '390-redacted')
+    }
+    // After the captures, so the drawer's focus return leaves no focus ring in them.
+    if (name === 'ledger') {
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height })
+        await expectLedgerHidden(page)
+      }
     }
   })
 }

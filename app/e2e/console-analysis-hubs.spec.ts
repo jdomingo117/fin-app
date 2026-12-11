@@ -315,6 +315,8 @@ test('Spending reconciles with the Overview and opens its transactions in the dr
   await expect(page.getByRole('button', { name: /Platform fee/ })).toHaveCount(0)
   await ledgerSearch.clear()
   await expect(page.getByRole('button', { name: /Platform fee/ })).toBeVisible()
+  // The Ledger counts the same spending transactions as Spending's Transactions figure (6).
+  await expect(page.locator('.console-ledger-status')).toContainText(/^6 transactions/)
   await expect(page.getByRole('combobox', { name: 'Filter ledger by transaction kind' })).toHaveValue('expense')
 })
 

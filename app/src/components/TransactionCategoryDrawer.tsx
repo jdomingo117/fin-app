@@ -16,6 +16,10 @@ import { useBudget } from '../contexts/BudgetContext'
 import TransactionSplitEditor from './TransactionSplitEditor'
 import { useDialogFocus } from '../hooks/useDialogFocus'
 import { useView } from '../router'
+import { ConsoleDialogButton, ConsoleSelect, ConsoleSwitch, consoleButtonClass } from './console/ConsoleControls'
+import { SignedAmount } from './console/ConsoleParts'
+import { consoleTransition, useConsoleReducedMotion } from './console/motion'
+import './console/glass-surface.css'
 
 interface CategoryEditHistory {
   id: string
@@ -77,7 +81,17 @@ export default function TransactionCategoryDrawer({
   onChanged: () => Promise<void>
 }) {
   const { reportRevision } = useData()
+  // Console renders the drawer on the sheet surface with Console type and controls. Classic is unchanged.
   const consoleStyle = useView().theme === 'console'
+  const reduced = useConsoleReducedMotion()
+  const FieldSelect = consoleStyle ? ConsoleSelect : Select
+  const FieldSwitch = consoleStyle ? ConsoleSwitch : Switch
+  const Action = consoleStyle ? ConsoleDialogButton : Button
+  const fieldLabel = consoleStyle ? 'console-dialog-field' : 'grid gap-1.5 text-[12px] font-semibold text-ink2'
+  const moduleTitle = (classic: string) => consoleStyle ? 'console-module-title' : classic
+  const slide = consoleStyle
+    ? { offset: reduced ? 0 : 30, transition: consoleTransition('focus', reduced) }
+    : { offset: 30, transition: { type: 'spring', stiffness: 280, damping: 28 } as const }
   const { guardTaskNavigation } = useBudget()
   const formatDay = useConsoleDayLabel()
   const taxonomy = useTaxonomy(Boolean(transaction))
@@ -310,6 +324,7 @@ export default function TransactionCategoryDrawer({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={consoleStyle ? slide.transition : undefined}
           onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}
         >
           <motion.aside
@@ -318,23 +333,28 @@ export default function TransactionCategoryDrawer({
             role="dialog"
             aria-modal="true"
             aria-labelledby="transaction-drawer-title"
-            initial={{ x: 30, opacity: 0 }}
+            initial={{ x: slide.offset, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
-            exit={{ x: 30, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 280, damping: 28 }}
-            className={`h-full w-full max-w-[520px] overflow-y-auto border-l border-[var(--hair)] bg-surface p-6 shadow-2xl ${consoleStyle ? 'console-transaction-detail' : ''} ${protectDraft ? 'console-ledger-detail' : ''}`}
+            exit={{ x: slide.offset, opacity: 0 }}
+            transition={slide.transition}
+            data-console-surface={consoleStyle ? 'sheet' : undefined}
+            className={consoleStyle ? 'console-dialog console-transaction-detail h-full w-full max-w-[520px] overflow-y-auto p-6 outline-none'
+              : 'h-full w-full max-w-[520px] overflow-y-auto border-l border-[var(--hair)] bg-surface p-6 shadow-2xl  '}
           >
             <header className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">Transaction detail</p>
-                <h2 data-console-record-label id="transaction-drawer-title" className="mt-1 truncate font-display text-[25px] font-black text-ink">{transaction.merchant}</h2>
-                <p className="mt-1 text-[13px] text-muted">{formatDay(transaction.date)} · {transaction.account}</p>
+                {!consoleStyle && <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">Transaction detail</p>}
+                <h2 data-console-record-label id="transaction-drawer-title" className={consoleStyle ? 'truncate' : 'mt-1 truncate font-display text-[25px] font-black text-ink'}>{transaction.merchant}</h2>
+                <p className={consoleStyle ? 'console-dialog-note mt-1' : 'mt-1 text-[13px] text-muted'}>{formatDay(transaction.date)} · {transaction.account}</p>
               </div>
-              <button type="button" onClick={close} aria-label="Close transaction detail" className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-[var(--hair)] text-ink transition hover:bg-[var(--hair-soft)]">×</button>
+              <button type="button" onClick={close} aria-label="Close transaction detail" className={consoleStyle ? consoleButtonClass('button', 'min-w-11') : 'grid min-h-11 min-w-11 place-items-center rounded-lg border border-[var(--hair)] text-ink transition hover:bg-[var(--hair-soft)]'}>×</button>
             </header>
         <ReportStatus report={taxonomy} label="Custom categories" />
 
-            <div className="mt-6 rounded-xl border border-[var(--hair)] bg-[var(--input-bg)] p-4">
+            {consoleStyle ? <dl className="console-dialog-group console-transaction-amount mt-6">
+              <div><dt>Amount</dt><dd><SignedAmount cents={transaction.amount} redacted={redacted} hiddenLabel="Hidden" /></dd></div>
+              <div><dt>Original description</dt><dd data-console-record-label>{transaction.originalDescription || transaction.merchant}</dd></div>
+            </dl> : <div className="mt-6 rounded-xl border border-[var(--hair)] bg-[var(--input-bg)] p-4">
               <div className="flex items-baseline justify-between gap-4">
                 <span className="text-[12px] uppercase tracking-[0.08em] text-muted">Amount</span>
                 {redacted ? <strong>Hidden</strong> :
@@ -344,14 +364,23 @@ export default function TransactionCategoryDrawer({
                 <span className="text-[11px] uppercase tracking-[0.08em] text-muted">Original description</span>
                 <p className="mt-1 break-words text-[13px] text-ink2">{transaction.originalDescription || transaction.merchant}</p>
               </div>
-            </div>
+            </div>}
 
             <section className="mt-6" aria-labelledby="category-edit-title">
               <div className="flex items-baseline justify-between gap-3">
-                <h3 id="category-edit-title" data-module-title className={protectDraft ? 'console-module-title' : 'font-display text-[15px] font-bold text-ink'}>Category</h3>
-                <span className="text-[11px] text-muted">Choose the correction scope</span>
+                <h3 id="category-edit-title" data-module-title className={moduleTitle('font-display text-[15px] font-bold text-ink')}>Category</h3>
+                <span className={consoleStyle ? 'console-dialog-note' : 'text-[11px] text-muted'}>Choose the correction scope</span>
               </div>
-              <div className="mt-3 grid gap-2">
+              {consoleStyle ? <div className="mt-3 grid gap-2">
+                <label className="console-scope-option">
+                  <input type="radio" name="category-scope" checked={scope === 'transaction'} onChange={() => setScope('transaction')} />
+                  <span><strong>Only this transaction</strong><small>Keeps this merchant’s other transactions unchanged.</small></span>
+                </label>
+                <label className="console-scope-option">
+                  <input type="radio" name="category-scope" checked={scope === 'merchant_rule'} disabled={!transaction.merchantKey} onChange={() => setScope('merchant_rule')} />
+                  <span><strong>All matching past and future</strong><small>Creates a reusable rule for this normalised merchant.</small></span>
+                </label>
+              </div> : <div className="mt-3 grid gap-2">
                 <label className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${scope === 'transaction' ? 'border-accent bg-[var(--accent-wash)]' : 'border-[var(--hair)]'}`}>
                   <input type="radio" name="category-scope" checked={scope === 'transaction'} onChange={() => setScope('transaction')} />
                   <span><strong className="block text-[12.5px] text-ink">Only this transaction</strong><span className="mt-0.5 block text-[11.5px] text-muted">Keeps this merchant’s other transactions unchanged.</span></span>
@@ -360,106 +389,106 @@ export default function TransactionCategoryDrawer({
                   <input type="radio" name="category-scope" checked={scope === 'merchant_rule'} disabled={!transaction.merchantKey} onChange={() => setScope('merchant_rule')} />
                   <span><strong className="block text-[12.5px] text-ink">All matching past and future</strong><span className="mt-0.5 block text-[11.5px] text-muted">Creates a reusable rule for this normalised merchant.</span></span>
                 </label>
-              </div>
+              </div>}
 
               {isReconciliation ? (
-                <p className="mt-4 rounded-lg border border-[var(--hair)] bg-[var(--hair-soft)] p-3 text-[12.5px] text-ink2">This is a system reconciliation entry and its category is locked.</p>
+                <p className={consoleStyle ? 'console-dialog-note mt-4' : 'mt-4 rounded-lg border border-[var(--hair)] bg-[var(--hair-soft)] p-3 text-[12.5px] text-ink2'}>This is a system reconciliation entry and its category is locked.</p>
               ) : (
                 <div className="mt-4 grid items-start gap-3 sm:grid-cols-2">
-                  <label className="grid gap-1.5 text-[12px] font-semibold text-ink2">
+                  <label className={fieldLabel}>
                     Category
-                    <Select value={category} onChange={(value) => { setCategory(value); setSubcategory('') }} ariaLabel="Transaction category">
+                    <FieldSelect value={category} onChange={(value) => { setCategory(value); setSubcategory('') }} ariaLabel="Transaction category">
                       {ALL_CATEGORIES.map((candidate) => <option key={candidate} value={candidate}>{categoryDisplayName(candidate)}</option>)}
-                    </Select>
+                    </FieldSelect>
                   </label>
-                  <label className="grid gap-1.5 text-[12px] font-semibold text-ink2">
+                  <label className={fieldLabel}>
                     Subcategory
-                    <Select value={subcategory} onChange={setSubcategory} ariaLabel="Transaction subcategory">
+                    <FieldSelect value={subcategory} onChange={setSubcategory} ariaLabel="Transaction subcategory">
                       <option value="">No subcategory</option>
                       {subcategories
                         .filter((candidate) => !(category === 'Transfer' && candidate === 'Reconciliation'))
                         .map((candidate) => <option key={candidate} value={candidate}>{candidate}</option>)}
-                    </Select>
+                    </FieldSelect>
                     {FULL_TAXONOMY[category] && category !== 'Uncategorized' && category !== 'Income' && category !== 'Transfer' && category !== 'Investing' && (
-                      <button type="button" className="min-h-11 text-left text-[11px] font-semibold text-accent-ink" onClick={() => setAddingSubcategory((value) => !value)}>+ Add custom subcategory</button>
+                      <button type="button" className={consoleStyle ? consoleButtonClass('link', 'justify-self-start') : 'min-h-11 text-left text-[11px] font-semibold text-accent-ink'} onClick={() => setAddingSubcategory((value) => !value)}>+ Add custom subcategory</button>
                     )}
                   </label>
                 </div>
               )}
 
-              {addingSubcategory && !isReconciliation && <div className="mt-3 flex flex-wrap gap-2 rounded-lg border border-[var(--hair)] bg-[var(--input-bg)] p-3">
-                <input value={customName} maxLength={48} onChange={(event) => setCustomName(event.target.value)} aria-label="Custom subcategory name" placeholder={`New ${category} subcategory`} className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-[var(--hair)] bg-surface px-3 text-[13px] text-ink outline-none focus:border-accent focus:ring-4 focus:ring-[var(--accent-wash)]" />
-                <Button variant="ghost" onClick={() => void createCustomSubcategory()} disabled={saving || !customName.trim()}>Create</Button>
+              {addingSubcategory && !isReconciliation && <div className={consoleStyle ? 'mt-3 flex flex-wrap gap-2' : 'mt-3 flex flex-wrap gap-2 rounded-lg border border-[var(--hair)] bg-[var(--input-bg)] p-3'}>
+                <input value={customName} maxLength={48} onChange={(event) => setCustomName(event.target.value)} aria-label="Custom subcategory name" placeholder={`New ${category} subcategory`} className={consoleStyle ? 'console-control min-w-0 flex-1 px-3 text-[14px] outline-none' : 'min-h-11 min-w-0 flex-1 rounded-[10px] border border-[var(--hair)] bg-surface px-3 text-[13px] text-ink outline-none focus:border-accent focus:ring-4 focus:ring-[var(--accent-wash)]'} />
+                <Action variant="ghost" onClick={() => void createCustomSubcategory()} disabled={saving || !customName.trim()}>Create</Action>
               </div>}
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                {!isReconciliation && <Button onClick={() => void save()} disabled={saving || previewing || (scope === 'transaction' && unchanged)}>{saving && <InlineActivity label="Saving correction" size="compact" />} {saving ? 'Saving correction…' : scope === 'merchant_rule' ? 'Create rule and apply' : 'Save correction'}</Button>}
-                {scope === 'transaction' && (lastEditId || latestUndoable) && <Button variant="ghost" onClick={() => void undo()} disabled={saving}>{saving && <InlineActivity label="Undoing latest change" size="compact" />} {saving ? 'Undoing change…' : 'Undo latest change'}</Button>}
+                {!isReconciliation && <Action onClick={() => void save()} disabled={saving || previewing || (scope === 'transaction' && unchanged)}>{saving && <InlineActivity label="Saving correction" size="compact" />} {saving ? 'Saving correction…' : scope === 'merchant_rule' ? 'Create rule and apply' : 'Save correction'}</Action>}
+                {scope === 'transaction' && (lastEditId || latestUndoable) && <Action variant="ghost" onClick={() => void undo()} disabled={saving}>{saving && <InlineActivity label="Undoing latest change" size="compact" />} {saving ? 'Undoing change…' : 'Undo latest change'}</Action>}
               </div>
               {scope === 'merchant_rule' && (
-                <p className="mt-3 rounded-lg border border-[var(--hair)] bg-[var(--input-bg)] p-3 text-[12px] leading-relaxed text-ink2" aria-live="polite">
+                <p className={consoleStyle ? 'console-dialog-note mt-3' : 'mt-3 rounded-lg border border-[var(--hair)] bg-[var(--input-bg)] p-3 text-[12px] leading-relaxed text-ink2'} aria-live="polite">
                   {previewing || !preview
                     ? 'Checking matching transactions…'
                     : `${preview.existing_matches} existing transaction${preview.existing_matches === 1 ? '' : 's'} match; ${preview.transactions_to_update} will change now. Future matches will use this rule.`}
                 </p>
               )}
-              {error && <p role="alert" className="mt-3 text-[12.5px] text-neg">{error}</p>}
+              {error && <p role="alert" className={consoleStyle ? 'mt-3 text-[13px] text-warn' : 'mt-3 text-[12.5px] text-neg'}>{error}</p>}
             </section>
 
             <section className="mt-7 border-t border-[var(--hair)] pt-5" aria-labelledby="classification-edit-title">
               <div className="flex items-baseline justify-between gap-3">
-                <h3 id="classification-edit-title" data-module-title className={protectDraft ? 'console-module-title' : 'font-display text-[15px] font-bold text-ink'}>Accounting & attributes</h3>
-                <span className="text-[11px] text-muted">Transaction only</span>
+                <h3 id="classification-edit-title" data-module-title className={moduleTitle('font-display text-[15px] font-bold text-ink')}>Accounting & attributes</h3>
+                <span className={consoleStyle ? 'console-dialog-note' : 'text-[11px] text-muted'}>Transaction only</span>
               </div>
-              <p className="mt-1 text-[12px] leading-relaxed text-muted">Kind controls cash-flow behaviour. Attributes describe cross-cutting context without changing the spending category.</p>
+              <p className={consoleStyle ? 'console-dialog-note mt-1' : 'mt-1 text-[12px] leading-relaxed text-muted'}>Kind controls cash-flow behaviour. Attributes describe cross-cutting context without changing the spending category.</p>
               {isReconciliation ? (
-                <p className="mt-3 rounded-lg border border-[var(--hair)] bg-[var(--hair-soft)] p-3 text-[12.5px] text-ink2">System reconciliation entries remain locked as adjustments.</p>
+                <p className={consoleStyle ? 'console-dialog-note mt-3' : 'mt-3 rounded-lg border border-[var(--hair)] bg-[var(--hair-soft)] p-3 text-[12.5px] text-ink2'}>System reconciliation entries remain locked as adjustments.</p>
               ) : (
                 <>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <label className="grid gap-1.5 text-[12px] font-semibold text-ink2">Kind
-                      <Select value={kind} onChange={(value) => setKind(value as TransactionKind)} ariaLabel="Transaction kind">
+                    <label className={fieldLabel}>Kind
+                      <FieldSelect value={kind} onChange={(value) => setKind(value as TransactionKind)} ariaLabel="Transaction kind">
                         {TRANSACTION_KINDS.map((candidate) => <option key={candidate} value={candidate}>{KIND_LABELS[candidate]}</option>)}
-                      </Select>
+                      </FieldSelect>
                     </label>
-                    <label className="grid gap-1.5 text-[12px] font-semibold text-ink2">Spending nature
-                      <Select value={spendingNature ?? ''} onChange={(value) => setSpendingNature((value || null) as SpendingNature)} ariaLabel="Transaction spending nature">
+                    <label className={fieldLabel}>Spending nature
+                      <FieldSelect value={spendingNature ?? ''} onChange={(value) => setSpendingNature((value || null) as SpendingNature)} ariaLabel="Transaction spending nature">
                         <option value="">Not set</option>
                         <option value="essential">Essential</option>
                         <option value="discretionary">Discretionary</option>
-                      </Select>
+                      </FieldSelect>
                     </label>
                   </div>
-                  <div className="mt-3 divide-y divide-[var(--hair-soft)] rounded-xl border border-[var(--hair)] px-3">
-                    <Switch on={isRecurring} onToggle={() => setIsRecurring((value) => !value)} label="Recurring" />
-                    <Switch on={isSubscription} onToggle={() => setIsSubscription((value) => !value)} label="Subscription" />
-                    <Switch on={isReimbursable} onToggle={() => setIsReimbursable((value) => !value)} label="Reimbursable" />
-                    <Switch on={isTaxRelated} onToggle={() => setIsTaxRelated((value) => !value)} label="Tax-related" />
+                  <div className={consoleStyle ? 'console-dialog-group console-switch-list mt-3' : 'mt-3 divide-y divide-[var(--hair-soft)] rounded-xl border border-[var(--hair)] px-3'}>
+                    <FieldSwitch on={isRecurring} onToggle={() => setIsRecurring((value) => !value)} label="Recurring" />
+                    <FieldSwitch on={isSubscription} onToggle={() => setIsSubscription((value) => !value)} label="Subscription" />
+                    <FieldSwitch on={isReimbursable} onToggle={() => setIsReimbursable((value) => !value)} label="Reimbursable" />
+                    <FieldSwitch on={isTaxRelated} onToggle={() => setIsTaxRelated((value) => !value)} label="Tax-related" />
                   </div>
                   <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <Button onClick={() => void saveClassification()} disabled={classificationSaving || classificationUnchanged}>{classificationSaving ? 'Saving…' : 'Save attributes'}</Button>
-                    {(lastClassificationEditId || latestClassificationUndoable) && <Button variant="ghost" onClick={() => void undoClassification()} disabled={classificationSaving}>Undo attribute change</Button>}
+                    <Action onClick={() => void saveClassification()} disabled={classificationSaving || classificationUnchanged}>{classificationSaving ? 'Saving…' : 'Save attributes'}</Action>
+                    {(lastClassificationEditId || latestClassificationUndoable) && <Action variant="ghost" onClick={() => void undoClassification()} disabled={classificationSaving}>Undo attribute change</Action>}
                   </div>
                 </>
               )}
               {classificationHistory.length > 0 && (
                 <ul className="mt-4 grid gap-2">
                   {classificationHistory.slice(0, 5).map((entry) => (
-                    <li key={entry.id} className="rounded-lg border border-[var(--hair-soft)] p-3 text-[12px]">
+                    <li key={entry.id} className={consoleStyle ? 'console-dialog-group text-[13px]' : 'rounded-lg border border-[var(--hair-soft)] p-3 text-[12px]'}>
                       <div className="text-ink2">{KIND_LABELS[entry.before_kind]} → <strong className="text-ink">{KIND_LABELS[entry.after_kind]}</strong></div>
-                      <div className="mt-1 text-muted">{new Date(entry.created_at).toLocaleString()}{entry.undone_at ? ' · Undone' : ''}</div>
+                      <div className={consoleStyle ? 'console-dialog-note mt-1' : 'mt-1 text-muted'}>{new Date(entry.created_at).toLocaleString()}{entry.undone_at ? ' · Undone' : ''}</div>
                     </li>
                   ))}
                 </ul>
               )}
             </section>
 
-            {redacted ? <p className="mt-6 text-sm text-muted">Show balances in Settings to view or edit splits.</p> :
+            {redacted ? <p className={consoleStyle ? 'console-dialog-note mt-6' : 'mt-6 text-sm text-muted'}>Show balances in Settings to view or edit splits.</p> :
               <TransactionSplitEditor transaction={transaction} customSubcategories={customSubcategories} onChanged={onChanged} />}
 
             <section className="mt-7 border-t border-[var(--hair)] pt-5">
-              <h3 data-module-title className={protectDraft ? 'console-module-title' : 'font-display text-[14px] font-bold text-ink'}>Classification status</h3>
-              <dl className="mt-3 grid grid-cols-2 gap-3 text-[12.5px]">
+              <h3 data-module-title className={moduleTitle('font-display text-[14px] font-bold text-ink')}>Classification status</h3>
+              <dl className={consoleStyle ? 'console-transaction-facts mt-3 grid grid-cols-2 gap-3' : 'mt-3 grid grid-cols-2 gap-3 text-[12.5px]'}>
                 <div><dt className="text-muted">Kind</dt><dd className="mt-0.5 font-medium text-ink">{KIND_LABELS[transaction.kind]}</dd></div>
                 <div><dt className="text-muted">Kind source</dt><dd className="mt-0.5 font-medium capitalize text-ink">{transaction.kindSource ?? 'derived'}</dd></div>
                 <div><dt className="text-muted">Source</dt><dd className="mt-0.5 font-medium text-ink">{sourceLabel(transaction.categorySource)}</dd></div>
@@ -470,16 +499,16 @@ export default function TransactionCategoryDrawer({
             </section>
 
             <section className="mt-7 border-t border-[var(--hair)] pt-5">
-              <h3 data-module-title className={protectDraft ? 'console-module-title' : 'font-display text-[14px] font-bold text-ink'}>Category history</h3>
+              <h3 data-module-title className={moduleTitle('font-display text-[14px] font-bold text-ink')}>Category history</h3>
               <ReportStatus report={audit} label="Transaction history" />
               {history.length === 0 ? (
-                <p className="mt-2 text-[12.5px] text-muted">No manual category changes yet.</p>
+                <p className={consoleStyle ? 'console-dialog-note mt-2' : 'mt-2 text-[12.5px] text-muted'}>No manual category changes yet.</p>
               ) : (
                 <ul className="mt-3 grid gap-3">
                   {history.map((entry) => (
-                    <li key={entry.id} className="rounded-lg border border-[var(--hair-soft)] p-3 text-[12px]">
+                    <li key={entry.id} className={consoleStyle ? 'console-dialog-group text-[13px]' : 'rounded-lg border border-[var(--hair-soft)] p-3 text-[12px]'}>
                       <div className="text-ink2">{pair(entry.before_category, entry.before_subcategory)} → <strong className="text-ink">{pair(entry.after_category, entry.after_subcategory)}</strong></div>
-                      <div className="mt-1 text-muted">{new Date(entry.created_at).toLocaleString()} · {entry.scope === 'merchant_rule' ? 'Merchant rule' : entry.scope === 'selection' ? 'Bulk selection' : 'Single transaction'}{entry.undone_at ? ' · Undone' : ''}</div>
+                      <div className={consoleStyle ? 'console-dialog-note mt-1' : 'mt-1 text-muted'}>{new Date(entry.created_at).toLocaleString()} · {entry.scope === 'merchant_rule' ? 'Merchant rule' : entry.scope === 'selection' ? 'Bulk selection' : 'Single transaction'}{entry.undone_at ? ' · Undone' : ''}</div>
                     </li>
                   ))}
                 </ul>

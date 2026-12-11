@@ -24,6 +24,23 @@ export function SignedAmount({ cents, redacted, hiddenLabel = 'Amount hidden', s
   </span>
 }
 
+/** A warning or error in a Console dialog: text beside an icon, with no panel or wash. */
+export function ConsoleWarning({ className, children, ...attributes }: ComponentPropsWithoutRef<'p'>) {
+  return <p {...attributes} className={['console-warning', className].filter(Boolean).join(' ')}>
+    <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 1.75 14.75 14H1.25L8 1.75Z" /><path d="M8 6.25v3.5M8 11.75v.01" />
+    </svg>
+    <span>{children}</span>
+  </p>
+}
+
+/** One impact-preview line saying how a reporting total moves. The amount reads Hidden when balances are hidden. */
+export function ConsoleDelta({ label, cents, redacted }: { label: string; cents: number; redacted?: boolean }) {
+  if (cents === 0) return null
+  return <li>{label} {cents > 0 ? 'increases' : 'decreases'} by <SignedAmount cents={Math.abs(cents)} signed={false}
+    colour="neutral" redacted={redacted} hiddenLabel="Hidden" />.</li>
+}
+
 type RowContent = {
   lead?: { look: ChipLook } | { decoration: ReactNode }
   name: ReactNode
@@ -38,9 +55,10 @@ type RowContent = {
 type RowButton = Omit<ComponentPropsWithoutRef<'button'>, 'children' | 'name'> & {
   [attribute: `data-${string}`]: string | number | boolean | undefined
 }
-type RowProps = RowContent & ({ button: RowButton; action?: never } | { button?: never; action?: ReactNode })
+/** `control` sits beside the row button, inside the list item, for a control a button cannot hold, such as a checkbox. */
+type RowProps = RowContent & ({ button: RowButton; action?: never; control?: ReactNode } | { button?: never; action?: ReactNode; control?: never })
 
-export function ConsoleRow({ lead, name, nameClassName, meta, metaClassName, detail, amount, trailing, action, recordLabel, button }: RowProps) {
+export function ConsoleRow({ lead, name, nameClassName, meta, metaClassName, detail, amount, trailing, action, recordLabel, button, control }: RowProps) {
   const content = <>
     {lead && ('look' in lead ? <IconChip look={lead.look} /> : lead.decoration)}
     <span className="console-row-text">
@@ -54,8 +72,8 @@ export function ConsoleRow({ lead, name, nameClassName, meta, metaClassName, det
   </>
   if (!button) return <li className="console-row" data-console-record-label={recordLabel || undefined}>{content}</li>
   const { className, type = 'button', ...props } = button
-  return <li><button {...props} type={type} className={['console-row', className].filter(Boolean).join(' ')}
-    data-console-record-label={recordLabel || undefined}>{content}</button></li>
+  return <li className={control ? 'console-row-with-control' : undefined}>{control}<button {...props} type={type}
+    className={['console-row', className].filter(Boolean).join(' ')} data-console-record-label={recordLabel || undefined}>{content}</button></li>
 }
 
 export function ConsoleStat({ label, children, size = 'large' }: { label: ReactNode; children: ReactNode; size?: 'large' | 'small' }) {

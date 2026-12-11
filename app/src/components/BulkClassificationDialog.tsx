@@ -11,6 +11,10 @@ import {
   type BulkClassificationDraft, type BulkClassificationPayload,
 } from '../lib/bulkClassification'
 import { useDialogFocus } from '../hooks/useDialogFocus'
+import { useView } from '../router'
+import { ConsoleDialogButton, ConsoleSelect, consoleButtonClass } from './console/ConsoleControls'
+import { ConsoleDelta, ConsoleWarning } from './console/ConsoleParts'
+import './console/glass-surface.css'
 
 function Distribution({ items }: { items: BulkDistributionItem[] }) {
   return <span>{items.map((item) => `${item.label} (${item.count})`).join(' · ')}</span>
@@ -37,12 +41,18 @@ function deltaText(label: string, cents: number) {
 }
 
 export default function BulkClassificationDialog({
-  transactions, onClose, onChanged,
+  transactions, onClose, onChanged, redacted,
 }: {
   transactions: Txn[]
   onClose: (clearSelection?: boolean) => void
   onChanged: () => Promise<void>
+  redacted?: boolean
 }) {
+  // Console renders the dialog on the sheet surface with Console type and controls. Classic is unchanged.
+  const consoleStyle = useView().theme === 'console'
+  const FieldSelect = consoleStyle ? ConsoleSelect : Select
+  const Action = consoleStyle ? ConsoleDialogButton : Button
+  const fieldLabel = consoleStyle ? 'console-dialog-field' : 'grid gap-1.5 text-[12px] font-semibold text-ink2'
   const initialDraft = useMemo(() => initialBulkClassificationDraft(transactions), [transactions])
   const [draft, setDraft] = useState<BulkClassificationDraft>(initialDraft)
   const [saving, setSaving] = useState(false)
@@ -88,36 +98,39 @@ export default function BulkClassificationDialog({
   }
 
   const booleanSelect = (field: 'isRecurring' | 'isSubscription' | 'isReimbursable' | 'isTaxRelated', label: string) => (
-    <label className="grid gap-1.5 text-[12px] font-semibold text-ink2">{label}
-      <Select value={draft[field]} onChange={setField(field)} ariaLabel={`Bulk ${label.toLowerCase()}`}>
+    <label className={fieldLabel}>{label}
+      <FieldSelect value={draft[field]} onChange={setField(field)} ariaLabel={`Bulk ${label.toLowerCase()}`}>
         <option value={LEAVE_UNCHANGED}>{leaveLabel(initialDraft[field])}</option>
         <option value="true">Yes</option><option value="false">No</option>
-      </Select>
+      </FieldSelect>
     </label>
   )
 
   return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}>
-      <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="bulk-classification-title" className="max-h-[calc(100vh-2rem)] w-full max-w-[680px] overflow-y-auto rounded-2xl border border-[var(--hair)] bg-surface p-6 shadow-2xl">
+      <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="bulk-classification-title" data-console-surface={consoleStyle ? 'sheet' : undefined}
+        className={consoleStyle ? 'console-dialog max-h-[calc(100vh-2rem)] w-full max-w-[680px] overflow-y-auto p-6 outline-none' : 'max-h-[calc(100vh-2rem)] w-full max-w-[680px] overflow-y-auto rounded-2xl border border-[var(--hair)] bg-surface p-6 shadow-2xl'}>
         <div className="flex items-start justify-between gap-4">
-          <div><p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">Selected transactions</p><h2 id="bulk-classification-title" className="mt-1 font-display text-[24px] font-black text-ink">Edit accounting & attributes for {transactions.length}</h2></div>
-          <button type="button" onClick={close} aria-label={updated !== null && updated > 0 ? 'Close bulk attributes and clear selection' : 'Close bulk attributes'} className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-[var(--hair)]">×</button>
+          <div>{!consoleStyle && <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">Selected transactions</p>}<h2 id="bulk-classification-title" className={consoleStyle ? undefined : 'mt-1 font-display text-[24px] font-black text-ink'}>Edit accounting & attributes for {transactions.length}</h2></div>
+          <button type="button" onClick={close} aria-label={updated !== null && updated > 0 ? 'Close bulk attributes and clear selection' : 'Close bulk attributes'} className={consoleStyle ? consoleButtonClass('button', 'min-w-11') : 'grid min-h-11 min-w-11 place-items-center rounded-lg border border-[var(--hair)]'}>×</button>
         </div>
-        <p className="mt-3 text-[12.5px] leading-relaxed text-muted">Only fields you explicitly change are applied. Kind affects expense and income reporting; recurring and subscription choices become manual decisions.</p>
-        {reconciliationCount > 0 && <p role="alert" className="mt-3 rounded-lg border border-[var(--color-neg)] p-3 text-[12px] text-neg">Remove the {reconciliationCount} system reconciliation entr{reconciliationCount === 1 ? 'y' : 'ies'} from the selection before continuing.</p>}
+        <p className={consoleStyle ? 'console-dialog-note mt-3' : 'mt-3 text-[12.5px] leading-relaxed text-muted'}>Only fields you explicitly change are applied. Kind affects expense and income reporting; recurring and subscription choices become manual decisions.</p>
+        {reconciliationCount > 0 && (consoleStyle
+          ? <ConsoleWarning role="alert" className="mt-3">Remove the {reconciliationCount} system reconciliation entr{reconciliationCount === 1 ? 'y' : 'ies'} from the selection before continuing.</ConsoleWarning>
+          : <p role="alert" className="mt-3 rounded-lg border border-[var(--color-neg)] p-3 text-[12px] text-neg">Remove the {reconciliationCount} system reconciliation entr{reconciliationCount === 1 ? 'y' : 'ies'} from the selection before continuing.</p>)}
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1.5 text-[12px] font-semibold text-ink2">Kind
-            <Select value={draft.kind} onChange={setField('kind')} ariaLabel="Bulk transaction kind">
+          <label className={fieldLabel}>Kind
+            <FieldSelect value={draft.kind} onChange={setField('kind')} ariaLabel="Bulk transaction kind">
               <option value={LEAVE_UNCHANGED}>{leaveLabel(initialDraft.kind)}</option>
               {TRANSACTION_KINDS.map((kind) => <option key={kind} value={kind}>{KIND_LABELS[kind]}</option>)}
-            </Select>
+            </FieldSelect>
           </label>
-          <label className="grid gap-1.5 text-[12px] font-semibold text-ink2">Spending nature
-            <Select value={draft.spendingNature} onChange={setField('spendingNature')} ariaLabel="Bulk spending nature">
+          <label className={fieldLabel}>Spending nature
+            <FieldSelect value={draft.spendingNature} onChange={setField('spendingNature')} ariaLabel="Bulk spending nature">
               <option value={LEAVE_UNCHANGED}>{leaveLabel(initialDraft.spendingNature)}</option>
               <option value={NO_SPENDING_NATURE}>Not set</option><option value="essential">Essential</option><option value="discretionary">Discretionary</option>
-            </Select>
+            </FieldSelect>
           </label>
           {booleanSelect('isRecurring', 'Recurring')}
           {booleanSelect('isSubscription', 'Subscription')}
@@ -125,7 +138,33 @@ export default function BulkClassificationDialog({
           {booleanSelect('isTaxRelated', 'Tax-related')}
         </div>
 
-        <div className="mt-4 rounded-xl border border-[var(--hair)] bg-[var(--input-bg)] p-4 text-[12px] text-ink2" aria-live="polite">
+        {consoleStyle ? <section className="console-dialog-group console-impact mt-4" aria-live="polite" aria-labelledby="bulk-classification-impact">
+          <h3 id="bulk-classification-impact">Impact preview</h3>
+          <dl className="sm:grid-cols-2">
+            <div><dt>Current kind</dt><dd><Distribution items={impact.kinds} /></dd></div>
+            <div><dt>Current spending nature</dt><dd><Distribution items={impact.spendingNatures} /></dd></div>
+            <div><dt>Current recurring</dt><dd><Distribution items={impact.recurring} /></dd></div>
+            <div><dt>Current subscription</dt><dd><Distribution items={impact.subscriptions} /></dd></div>
+            <div><dt>Current reimbursable</dt><dd><Distribution items={impact.reimbursable} /></dd></div>
+            <div><dt>Current tax-related</dt><dd><Distribution items={impact.taxRelated} /></dd></div>
+          </dl>
+          {changes.hasChanges ? <>
+            <ul>
+              {(Object.keys(changes.payload) as (keyof BulkClassificationPayload)[]).map((field) => <li key={field}><strong>{impact.fieldChangeCounts[field]}</strong> of {transactions.length} {FIELD_LABELS[field].toLowerCase()} values → <strong>{targetLabel(field, changes.payload[field])}</strong></li>)}
+              <li><strong>{impact.affectedCount}</strong> of {transactions.length} ledger entr{impact.affectedCount === 1 ? 'y' : 'ies'} will be updated.</li>
+              {impact.manualPinCount > 0 && <li>{impact.manualPinCount} entr{impact.manualPinCount === 1 ? 'y' : 'ies'} will gain manual precedence for the selected kind, recurring or subscription field.</li>}
+            </ul>
+            <div className="grid gap-1 border-t border-[var(--console-line)] pt-3">
+              <h4 className="font-medium">Accounting & reporting</h4>
+              {impact.expenseDeltaCents === 0 && impact.earnedIncomeDeltaCents === 0
+                ? <p className="console-dialog-note">No expense-total or earned-income changes.</p>
+                : <ul className="console-dialog-note">
+                  <ConsoleDelta label="Expense reporting" cents={impact.expenseDeltaCents} redacted={redacted} />
+                  <ConsoleDelta label="Earned income" cents={impact.earnedIncomeDeltaCents} redacted={redacted} />
+                </ul>}
+            </div>
+          </> : <p className="console-dialog-note">Choose at least one different value. Mixed fields remain unchanged unless you select Yes, No or a specific value.</p>}
+        </section> : <div className="mt-4 rounded-xl border border-[var(--hair)] bg-[var(--input-bg)] p-4 text-[12px] text-ink2" aria-live="polite">
           <p className="font-semibold uppercase tracking-[0.08em] text-ink">Impact preview</p>
           <dl className="mt-3 grid gap-2 sm:grid-cols-2">
             <div><dt className="font-semibold text-muted">Current kind</dt><dd><Distribution items={impact.kinds} /></dd></div>
@@ -146,13 +185,13 @@ export default function BulkClassificationDialog({
               {impact.expenseDeltaCents === 0 && impact.earnedIncomeDeltaCents === 0 ? <p className="mt-1 text-muted">No expense-total or earned-income changes.</p> : <ul className="mt-1 grid gap-1 text-muted">{deltaText('Expense reporting', impact.expenseDeltaCents) && <li>{deltaText('Expense reporting', impact.expenseDeltaCents)}.</li>}{deltaText('Earned income', impact.earnedIncomeDeltaCents) && <li>{deltaText('Earned income', impact.earnedIncomeDeltaCents)}.</li>}</ul>}
             </div>
           </> : <p className="mt-3 text-muted">Choose at least one different value. Mixed fields remain unchanged unless you select Yes, No or a specific value.</p>}
-        </div>
-        {updated !== null && <p className="mt-3 text-[12.5px] text-pos">Updated {updated} transaction{updated === 1 ? '' : 's'}. Closing this dialog will clear the selection.</p>}
-        {error && <p role="alert" className="mt-3 text-[12.5px] text-neg">{error}</p>}
+        </div>}
+        {updated !== null && <p className={consoleStyle ? 'console-dialog-note mt-3' : 'mt-3 text-[12.5px] text-pos'}>Updated {updated} transaction{updated === 1 ? '' : 's'}. Closing this dialog will clear the selection.</p>}
+        {error && (consoleStyle ? <ConsoleWarning role="alert" className="mt-3">{error}</ConsoleWarning> : <p role="alert" className="mt-3 text-[12.5px] text-neg">{error}</p>)}
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button onClick={() => void apply()} disabled={saving || reconciliationCount > 0 || !changes.hasChanges}>{saving ? 'Saving…' : 'Apply to selection'}</Button>
-          {operationId && <Button variant="ghost" onClick={() => void undo()} disabled={saving}>Undo bulk attributes</Button>}
-          <Button variant="ghost" onClick={close} disabled={saving}>{updated !== null && updated > 0 ? 'Done and clear selection' : 'Done'}</Button>
+          <Action onClick={() => void apply()} disabled={saving || reconciliationCount > 0 || !changes.hasChanges}>{saving ? 'Saving…' : 'Apply to selection'}</Action>
+          {operationId && <Action variant="ghost" onClick={() => void undo()} disabled={saving}>Undo bulk attributes</Action>}
+          <Action variant="ghost" onClick={close} disabled={saving}>{updated !== null && updated > 0 ? 'Done and clear selection' : 'Done'}</Action>
         </div>
       </section>
     </div>, document.body,

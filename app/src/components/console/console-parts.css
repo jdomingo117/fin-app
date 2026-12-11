@@ -175,6 +175,8 @@ button.console-row:is(:hover, [aria-pressed="true"]) { background: rgb(255 255 2
 .console-dialog :is(input, select, textarea) { transition: none; }
 .console-dialog h2 { font: 300 clamp(24px, 4vw, 28px)/1.2 var(--font-display); letter-spacing: -.01em; }
 .console-dialog .console-button { font-size: 13px; }
+/* Pill groups wrap inside a sheet narrower than the pills, as the Ledger's views do. */
+.console-dialog .console-pills { flex-wrap: wrap; border-radius: 24px; }
 .console-dialog h3 { font: var(--console-module-title); letter-spacing: -.012em; }
 .console-dialog-group { padding: 14px; border: 1px solid var(--console-line); border-radius: var(--console-button-radius); }
 .console-dialog-note { color: var(--console-label); font-size: 13px; line-height: 1.5; }

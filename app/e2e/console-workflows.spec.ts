@@ -114,7 +114,7 @@ for (const route of routes) test(`Leftovers audit · ${route.path}`, async ({ pa
     await expect(routeLayer(page).getByRole('list', { name: 'Ledger transactions' }).getByRole('listitem')).toHaveCount(2)
     await attention.click()
     await expect(routeLayer(page).getByRole('list', { name: 'Ledger transactions' }).getByRole('listitem')).toHaveCount(3)
-    await routeLayer(page).getByRole('button', { name: /^All\s*9$/ }).click()
+    await routeLayer(page).getByRole('button', { name: 'All', exact: true }).click()
     await expect(page.getByRole('button', { name: /Market grocer/ }).first()).toBeVisible()
   }
 })

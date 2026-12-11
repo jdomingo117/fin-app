@@ -7,17 +7,20 @@ export const NEVER_CATEGORISED_LABEL = 'Never categorised'
 export const ALL_UNCATEGORISED_LABEL = 'All uncategorised'
 
 /** The whole-ledger review counts, read once per refresh. */
-export type LedgerCounts = { all: number; attention: number; unresolved: number; uncategorised: number; eligible: number }
+export type LedgerCounts = { attention: number; unresolved: number; uncategorised: number; eligible: number }
 type CountKey = Exclude<keyof LedgerCounts, 'eligible'>
-type LedgerView = { id: LedgerReviewFilter; label: string; count?: CountKey }
+type LedgerView = { id: LedgerReviewFilter; label: string; pill?: true; count?: CountKey }
 
-/** Every Ledger view in display order. A view with a count key is a pill; the rest sit under More views. */
+/**
+ * Every Ledger view in display order. Pills show first and the rest sit under More views.
+ * The counts are whole-ledger, so All shows none: it would disagree with a filtered list.
+ */
 export const REVIEW_FILTERS: readonly LedgerView[] = [
-  { id: 'all', label: 'All', count: 'all' },
-  { id: 'needs-attention', label: 'Needs attention', count: 'attention' },
-  { id: 'unresolved', label: NEVER_CATEGORISED_LABEL, count: 'unresolved' },
+  { id: 'all', label: 'All', pill: true },
+  { id: 'needs-attention', label: 'Needs attention', pill: true, count: 'attention' },
+  { id: 'unresolved', label: NEVER_CATEGORISED_LABEL, pill: true, count: 'unresolved' },
   { id: 'needs-review', label: 'Needs review' },
-  { id: 'uncategorized', label: ALL_UNCATEGORISED_LABEL, count: 'uncategorised' },
+  { id: 'uncategorized', label: ALL_UNCATEGORISED_LABEL, pill: true, count: 'uncategorised' },
   { id: 'missing-subcategory', label: 'Missing subcategory' },
   { id: 'ai', label: 'AI' },
   { id: 'bank', label: 'Bank' },
@@ -28,11 +31,11 @@ export const REVIEW_FILTERS: readonly LedgerView[] = [
   { id: 'tax-related', label: 'Tax-related' },
 ]
 
-export const MORE_VIEWS = REVIEW_FILTERS.filter(view => !view.count)
+export const MORE_VIEWS = REVIEW_FILTERS.filter(view => !view.pill)
 
 /** The pill views with their counts. A count is left out until the counts arrive. */
 export function viewPills(counts: LedgerCounts | null | undefined) {
-  return REVIEW_FILTERS.flatMap(({ id, label, count }) => count ? [{ value: id, label, count: counts?.[count] }] : [])
+  return REVIEW_FILTERS.flatMap(({ id, label, pill, count }) => pill ? [{ value: id, label, count: count && counts?.[count] }] : [])
 }
 
 /** What the More views trigger names: the current view when it is one of the extra views. */

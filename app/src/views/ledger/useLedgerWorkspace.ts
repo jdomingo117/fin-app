@@ -105,7 +105,7 @@ export function useLedgerWorkspace(tenant: string, { keepEditorDuringRefresh = f
       ledgerPage(owner, { p_review: 'eligible', p_limit: 1 }),
       ledgerPage(owner, { p_review: 'uncategorized', p_limit: 1 }),
     ])
-    return { all: all.matching_count, attention: all.attention_count, unresolved: unresolved.matching_count,
+    return { attention: all.attention_count, unresolved: unresolved.matching_count,
       eligible: eligible.matching_count, uncategorised: uncategorised.matching_count }
   })
   const attention = counts.data?.attention ?? 0

@@ -295,8 +295,9 @@ test('Tab reaches every control on the Ledger, with a selection and the pager sh
 test('view pills show their counts, and More views opens a menu that names the chosen view', async ({ page }) => {
   await openLedger(page)
   const views = layer(page).getByRole('group', { name: 'Transaction views' })
-  await expect(views.getByRole('button')).toHaveText(['All 9', 'Needs attention 3', 'Never categorised 1', 'All uncategorised 2'])
-  await expect(views.getByRole('button', { pressed: true })).toHaveText('All 9')
+  // The counts are whole-ledger, so All carries none: it would disagree with a filtered list.
+  await expect(views.getByRole('button')).toHaveText(['All', 'Needs attention 3', 'Never categorised 1', 'All uncategorised 2'])
+  await expect(views.getByRole('button', { pressed: true })).toHaveText('All')
 
   const more = layer(page).getByRole('button', { name: /^More views/ })
   await expect(more).toHaveText('More viewsNone selected')

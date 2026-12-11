@@ -5,12 +5,12 @@ import {
   selectionSummary, viewPills,
 } from './ledgerView'
 
-const counts = { all: 812, attention: 14, unresolved: 3, uncategorised: 9, eligible: 40 }
+const counts = { attention: 14, unresolved: 3, uncategorised: 9, eligible: 40 }
 
 describe('Ledger views', () => {
-  it('shows four pills with their whole-ledger counts', () => {
+  it('shows four pills, with whole-ledger counts on the review views and none on All', () => {
     expect(viewPills(counts)).toEqual([
-      { value: 'all', label: 'All', count: 812 },
+      { value: 'all', label: 'All', count: undefined },
       { value: 'needs-attention', label: 'Needs attention', count: 14 },
       { value: 'unresolved', label: 'Never categorised', count: 3 },
       { value: 'uncategorized', label: 'All uncategorised', count: 9 },

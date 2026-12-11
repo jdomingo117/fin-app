@@ -36,10 +36,9 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
   const { accounts } = useData()
   const redacted = useRedactBalances()
 
-  const rulesAction = <button type="button" onClick={() => setRulesOpen(true)}
-    className="min-h-11 rounded-lg px-3 py-2 text-[14px] font-semibold text-ink2 hover:bg-[var(--hair-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+  const rulesAction = <ConsoleButton variant="link" className="whitespace-nowrap" onClick={() => setRulesOpen(true)}>
     Manage category rules <span aria-hidden="true">↗</span>
-  </button>
+  </ConsoleButton>
   // The last page read stays on screen while the next loads, so the skeleton covers only the first load and focus stays put.
   const [held, setHeld] = useState(activity.data)
   if (activity.data && activity.data !== held) setHeld(activity.data)

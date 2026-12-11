@@ -408,7 +408,7 @@ export default function CategorizationReviewDialog({
           <div className="mt-3 flex flex-wrap gap-2"><Action onClick={onNextBatch}>Continue to next batch</Action><Action variant="ghost" onClick={() => setConfirmNext(false)}>Stay on this batch</Action></div>
         </div>}
 
-        <div className={consoleStyle ? 'sticky bottom-0 mt-5 flex flex-wrap gap-2 border-t border-[var(--console-line)] bg-[var(--console-sheet-fill)] py-4' : 'sticky bottom-0 mt-5 flex flex-wrap gap-2 border-t border-[var(--hair)] bg-surface py-4'}>
+        <div className={consoleStyle ? 'sticky -bottom-6 mt-5 flex flex-wrap gap-2 border-t border-[var(--console-line)] bg-[var(--console-sheet-fill)] pt-4 pb-10' : 'sticky bottom-0 mt-5 flex flex-wrap gap-2 border-t border-[var(--hair)] bg-surface py-4'}>
           {!completed && <Action onClick={() => void apply()} disabled={loading || saving || invalidated || staleContributors > 0 || impact.accepted === 0}>{savingAction === 'apply' && <InlineActivity label="Applying accepted changes" size="compact" />}{savingAction === 'apply' ? 'Applying accepted changes…' : `Apply accepted (${impact.accepted})`}</Action>}
           {operationId && <Action variant="ghost" onClick={() => void undo()} disabled={saving}>{savingAction === 'undo' && <InlineActivity label="Undoing categorisation review" size="compact" />}{savingAction === 'undo' ? 'Undoing review…' : 'Undo review'}</Action>}
           {batch?.nextSize !== undefined && response && !loading && !confirmNext && <Action variant="ghost" disabled={saving} onClick={() => { if (operationId || impact.accepted > 0 || choices.size > 0 || editingId) setConfirmNext(true); else onNextBatch?.() }}>Review next batch ({batch.nextSize})</Action>}

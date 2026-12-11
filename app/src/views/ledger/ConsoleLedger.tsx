@@ -123,10 +123,10 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
           </p>
           <div className="console-ledger-actions">
             <ConsoleButton data-dialog-focus-fallback onClick={toggleVisible} aria-describedby="ledger-bulk-selection-limit"
-              disabled={rows.length === 0 || (onPage.total >= MAX_BULK_SELECTION && onPage.currentPage === 0)}>
+              disabled={!activity.data || rows.length === 0 || (onPage.total >= MAX_BULK_SELECTION && onPage.currentPage === 0)}>
               {selectPageLabel(rows.length, onPage)}
             </ConsoleButton>
-            <ConsoleButton onClick={selectAllMatching} disabled={shownMatching === 0 || allSelectableMatchesSelected} aria-describedby="ledger-bulk-selection-limit">
+            <ConsoleButton onClick={selectAllMatching} disabled={!activity.data || shownMatching === 0 || allSelectableMatchesSelected} aria-describedby="ledger-bulk-selection-limit">
               {selectAllLabel(shownMatching, allSelectableMatchesSelected)}
             </ConsoleButton>
             {selection.total > 0 && <>

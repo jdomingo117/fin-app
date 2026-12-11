@@ -109,6 +109,7 @@ export function workflowReplies({ loseBudgetReceipt = false, ledgerRows = 0 } = 
       const rows = allRows.filter(row => {
         if (body.p_review === 'unresolved') return row.category === 'Uncategorized' && row.category_source === null
         if (body.p_review === 'needs-attention') return needsAttention(row)
+        if (body.p_review === 'needs-review') return row.needs_review === true
         if (body.p_review === 'uncategorized') return row.category === 'Uncategorized'
         if (body.p_review === 'eligible') return row.category_source !== 'bank' && row.category_source !== 'user'
         return true

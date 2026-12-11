@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ConsoleBarChart, ConsoleLineChart } from './ConsoleCharts'
 import { ConsoleButton, ConsoleLink, ConsoleSelect, ConsoleSwitch } from './ConsoleControls'
 import { ConsoleEmpty, ConsoleMeter, ConsoleRow, ConsoleStat, SignedAmount } from './ConsoleParts'
+import { ConsolePills } from './ConsolePills'
 import { accountLook, billLook, budgetCategoryLook, goalLook } from './IconChip'
 
 describe('Console amounts and meters', () => {
@@ -39,6 +40,13 @@ it('puts a row control beside the row button, and leaves rows without one as the
   </>)
   expect(html).toContain('<li class="console-row-with-control"><input type="checkbox" aria-label="Select Market grocer"/><button')
   expect(html).toContain('<li><button type="button" class="console-row">')
+})
+
+it('shows a pill count after its label, and only where one is given', () => {
+  const html = renderToStaticMarkup(<ConsolePills label="Views" value="all" onChange={() => undefined}
+    options={[{ value: 'all', label: 'All', count: 1234 }, { value: 'review', label: 'Needs review' }]} />)
+  expect(html).toContain('aria-pressed="true">All <span class="console-pill-count tabular-nums">1,234</span></button>')
+  expect(html).toContain('aria-pressed="false">Needs review</button>')
 })
 
 it('keeps chart amounts, labels and geometry out of the redacted render', () => {

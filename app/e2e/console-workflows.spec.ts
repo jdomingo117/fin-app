@@ -100,7 +100,7 @@ for (const route of routes) test(`Leftovers audit · ${route.path}`, async ({ pa
   await checkAxe(page)
   if (route.path === 'ledger') {
     const neverCategorised = routeLayer(page).getByRole('button', { name: /Never categorised.*1/ })
-    const allUncategorised = routeLayer(page).getByRole('button', { name: 'All uncategorised', exact: true })
+    const allUncategorised = routeLayer(page).getByRole('button', { name: /^All uncategorised\s*2$/ })
     const attention = routeLayer(page).getByRole('button', { name: /Needs attention.*3/ })
     const counts = routeLayer(page).getByRole('region', { name: 'Review counts' })
     await expect(counts.locator('dt').filter({ hasText: 'Never categorised' }).locator('xpath=following-sibling::dd[1]')).toHaveText('1')
@@ -114,7 +114,7 @@ for (const route of routes) test(`Leftovers audit · ${route.path}`, async ({ pa
     await expect(routeLayer(page).getByRole('list', { name: 'Ledger transactions' }).getByRole('listitem')).toHaveCount(2)
     await attention.click()
     await expect(routeLayer(page).getByRole('list', { name: 'Ledger transactions' }).getByRole('listitem')).toHaveCount(3)
-    await routeLayer(page).getByRole('button', { name: 'All', exact: true }).click()
+    await routeLayer(page).getByRole('button', { name: /^All\s*9$/ }).click()
     await expect(page.getByRole('button', { name: /Market grocer/ }).first()).toBeVisible()
   }
 })

@@ -31,7 +31,7 @@ export const REVIEW_FILTERS: readonly LedgerView[] = [
 export const MORE_VIEWS = REVIEW_FILTERS.filter(view => !view.count)
 
 /** The pill views with their counts. A count is left out until the counts arrive. */
-export function viewPills(counts: LedgerCounts | undefined) {
+export function viewPills(counts: LedgerCounts | null | undefined) {
   return REVIEW_FILTERS.flatMap(({ id, label, count }) => count ? [{ value: id, label, count: counts?.[count] }] : [])
 }
 

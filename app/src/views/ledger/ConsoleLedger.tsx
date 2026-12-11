@@ -1,24 +1,25 @@
+import { useState } from 'react'
 import '../console-ledger.css'
 import ReportStatus from '../../components/ReportStatus'
 import { Screen } from '../../components/Screen'
 import Tile from '../../components/Tile'
-import { Button, Chip, SearchInput, Select } from '../../components/Controls'
+import { Button, SearchInput, Select } from '../../components/Controls'
 import { ALL_CATEGORIES, categoryDisplayName } from '../../data'
 import { useData } from '../../contexts/DataContext'
-import { MAX_BULK_SELECTION, type LedgerReviewFilter } from '../../lib/ledger'
+import { MAX_BULK_SELECTION } from '../../lib/ledger'
 import { KIND_LABELS, TRANSACTION_KINDS } from '../../lib/classification'
 import CategorizationReviewActions from '../../components/CategorizationReviewActions'
 import { dayLabel } from '../../lib/period'
 import { ConsoleModule } from '../../components/console/ConsoleHub'
 import { WorkflowSkeleton, WorkflowStatus } from '../../components/console/WorkflowHub'
 import LedgerDialogs from './LedgerDialogs'
-import { ALL_UNCATEGORISED_LABEL, NEVER_CATEGORISED_LABEL, REVIEW_FILTERS, ledgerRow } from '../../lib/ledgerView'
+import { ALL_UNCATEGORISED_LABEL, MORE_VIEWS, NEVER_CATEGORISED_LABEL, ledgerRow, moreViewsValue, viewPills } from '../../lib/ledgerView'
+import { ConsoleButton, ConsoleMenu } from '../../components/console/ConsoleControls'
+import { ConsolePills } from '../../components/console/ConsolePills'
 import { ConsoleEmpty, ConsoleRow } from '../../components/console/ConsoleParts'
 import { transactionLook } from '../../components/console/IconChip'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
 import { useLedgerWorkspace } from './useLedgerWorkspace'
-
-const primaryReviewIds: LedgerReviewFilter[] = ['all', 'unresolved', 'needs-attention', 'uncategorized']
 
 export default function ConsoleLedger({ tenant }: { tenant: string }) {
   const workspace = useLedgerWorkspace(tenant, { keepEditorDuringRefresh: true })
@@ -30,7 +31,7 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
     pageIsFullySelected, clearPartialPageAtLimit, allSelectableMatchesSelected,
     toggleSelected, toggleVisible, selectAllMatching, showAttention,
     bulk, bulkOpen, setBulkOpen, bulkClassificationOpen, setBulkClassificationOpen,
-    setRulesOpen, moreViewsOpen, setMoreViewsOpen, reviewSession, setReviewSession, openCategorizationReview,
+    setRulesOpen, reviewSession, setReviewSession, openCategorizationReview,
   } = workspace
   const { accounts } = useData()
   const redacted = useRedactBalances()
@@ -39,7 +40,10 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
     className="min-h-11 rounded-lg px-3 py-2 text-[14px] font-semibold text-ink2 hover:bg-[var(--hair-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
     Manage category rules <span aria-hidden="true">↗</span>
   </button>
-  const pageLoading = activity.pending && !activity.data && !activity.error
+  // The skeleton covers the first load only. A later filter change keeps the controls mounted, so focus stays put.
+  const [loaded, setLoaded] = useState(false)
+  if (activity.data && !loaded) setLoaded(true)
+  const pageLoading = !loaded && !activity.error
   return (
     <Screen>
       <WorkflowStatus label={NEVER_CATEGORISED_LABEL}>{counts.data?.unresolved ?? (counts.error ? 'Unavailable' : 'Loading')}</WorkflowStatus>
@@ -63,10 +67,6 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
             onEndSession={() => setReviewSession(null)}
           />
         </div>
-        {savedFilters && <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-wash)] px-4 py-3 text-[13px] text-ink2">
-          <span>To show all transactions needing attention, previous filters were cleared. Your selection is unchanged.</span>
-          <button type="button" onClick={() => { setQuery(savedFilters.query); setAccountId(savedFilters.accountId); setCategory(savedFilters.category); setKind(savedFilters.kind); setReview(savedFilters.review); setLedgerScope(savedFilters.ledgerScope); setSavedFilters(null) }} className="min-h-11 font-semibold text-accent-ink underline">Restore previous filters</button>
-        </div>}
         {ledgerScope && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-wash)] px-4 py-3 text-[13px]">
             <p className="text-ink2">
@@ -82,18 +82,23 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
             </button>
           </div>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-x-5 border-b border-[var(--hair)]">
-          <div role="group" aria-label="Transaction views" className="console-ledger-views">
-            {REVIEW_FILTERS.filter((filter) => primaryReviewIds.includes(filter.id)).map((filter) => <button key={filter.id} type="button" data-control-kind="chip" data-control-variant="console" aria-pressed={review === filter.id} onClick={() => filter.id === 'needs-attention' ? showAttention() : setReview(filter.id)} className={`flex min-h-12 shrink-0 items-center gap-2 border-b-2 text-[14px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${review === filter.id ? 'border-[var(--color-ink)] text-ink' : 'border-transparent text-muted hover:text-ink'}`}>
-              {filter.label}
-              {filter.id === 'unresolved' && counts.data && <span className="console-workflow-badge">{counts.data.unresolved}</span>}
-              {filter.id === 'needs-attention' && <span className="rounded-full bg-[var(--track)] px-2 py-0.5 text-[12px] tabular-nums text-muted">{counts.data?.attention ?? '—'}</span>}
-            </button>)}
-          </div>
-          <button type="button" aria-expanded={moreViewsOpen} aria-controls="additional-ledger-views" onClick={() => setMoreViewsOpen(!moreViewsOpen)} className="min-h-12 py-3 text-[14px] font-semibold text-ink2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">More views{!primaryReviewIds.includes(review) ? ` · ${REVIEW_FILTERS.find((filter) => filter.id === review)?.label}` : ''} <span aria-hidden="true">{moreViewsOpen ? '−' : '+'}</span></button>
+        <div className="console-ledger-views">
+          <ConsolePills label="Transaction views" options={viewPills(counts.data)} value={review}
+            onChange={view => view === 'needs-attention' ? showAttention() : setReview(view)} />
+          <ConsoleMenu label="More views" value={moreViewsValue(review)} panelLabel="More transaction views">
+            {close => <ul className="console-menu-options" aria-label="More transaction views">
+              {MORE_VIEWS.map(view => <li key={view.id}>
+                <button type="button" className="console-menu-option" aria-current={review === view.id}
+                  onClick={() => { setReview(view.id); close() }}>{view.label}</button>
+              </li>)}
+            </ul>}
+          </ConsoleMenu>
         </div>
-        {moreViewsOpen && <div id="additional-ledger-views" className="flex flex-wrap gap-2 border-b border-[var(--hair)] py-4" role="group" aria-label="Additional transaction views">{REVIEW_FILTERS.filter((filter) => !primaryReviewIds.includes(filter.id)).map((filter) => <Chip key={filter.id} active={review === filter.id} onClick={() => setReview(filter.id)} className="min-h-11 px-4 py-2.5 text-[13px]">{filter.label}</Chip>)}</div>}
-        {review === 'needs-attention' && <p role="status" className="mt-4 text-[14px] leading-6 text-ink2">{attention === 0 ? 'All caught up. No transactions need attention.' : 'Flagged for review or missing a category.'}</p>}
+        {savedFilters && <p className="console-ledger-notice">
+          To show all transactions needing attention, previous filters were cleared. Your selection is unchanged.{' '}
+          <ConsoleButton variant="link" onClick={() => { setQuery(savedFilters.query); setAccountId(savedFilters.accountId); setCategory(savedFilters.category); setKind(savedFilters.kind); setReview(savedFilters.review); setLedgerScope(savedFilters.ledgerScope); setSavedFilters(null) }}>Restore previous filters</ConsoleButton>
+        </p>}
+        {review === 'needs-attention' && <p role="status" className="console-ledger-notice">{attention === 0 ? 'All caught up. No transactions need attention.' : 'Flagged for review or missing a category.'}</p>}
         <div className="console-ledger-filters">
           <SearchInput value={query} onChange={setQuery} placeholder="Search transactions" ariaLabel="Search ledger" className="console-ledger-search" inputClassName="py-3 text-[14px]" />
           <Select value={accountId} onChange={setAccountId} ariaLabel="Filter ledger by account" className="console-ledger-account" inputClassName="py-3 text-[14px]">
@@ -141,7 +146,7 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
           </div>
         </div>
 
-        {visible.length === 0 ? (
+        {!activity.data ? null : visible.length === 0 ? (
           <ConsoleEmpty as="p">No transactions match this ledger view.</ConsoleEmpty>
         ) : (
           <><div className="console-ledger-columns" aria-hidden="true">

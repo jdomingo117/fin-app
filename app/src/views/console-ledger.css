@@ -11,10 +11,9 @@
   .console-ledger-filters :is(.console-ledger-search, .console-ledger-account) { grid-column: 1 / -1; }
   .console-ledger-category { padding-inline-end: 28px; }
 }
-.console-ledger-views { display: flex; min-inline-size: 0; flex-wrap: wrap; gap: 7px; padding-block: 5px; }
-.console-ledger-views button { padding-inline: 11px; }
-.console-ledger-views [data-control-kind="chip"]:not([aria-pressed="true"]) { background-color: transparent; }
-.console-workflow-badge { display: inline-flex; padding: 3px 8px; border-radius: 999px; background: var(--console-fill); color: var(--console-label); font-size: 12px; }
+.console-ledger-views { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.console-ledger-views .console-pills { flex-wrap: wrap; border-radius: 24px; }
+.console-ledger-notice { margin-block-start: 12px; color: var(--console-label); font-size: 14px; line-height: 1.5; }
 .console-ledger-rows { margin-block-start: 4px; }
 .console-ledger-select { flex: none; display: grid; place-items: center; inline-size: 44px; block-size: 44px; cursor: pointer; }
 .console-ledger-select input { inline-size: 18px; block-size: 18px; accent-color: #fff; color-scheme: dark; cursor: pointer; }

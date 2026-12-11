@@ -164,7 +164,13 @@ button.console-row:is(:hover, [aria-pressed="true"]) { background: rgb(255 255 2
 @keyframes console-meter-grow { from { transform: scaleX(0); } }
 
 /* Dialogs on the sheet surface: Console type, with shared controls styled by their own rules. */
-.console-dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .45); }
+.console-dialog {
+  /* A dialog portalled outside the Console viewport still reads the viewport's label, fill and line. */
+  --console-label: rgb(255 255 255 / .85);
+  --console-fill: rgb(255 255 255 / .075);
+  --console-line: rgb(255 255 255 / .14);
+  box-shadow: 0 24px 60px rgb(0 0 0 / .45);
+}
 /* Classic field classes animate box-shadow; the Console ring shows at once, as on every other control. */
 .console-dialog :is(input, select, textarea) { transition: none; }
 .console-dialog h2 { font: 300 clamp(24px, 4vw, 28px)/1.2 var(--font-display); letter-spacing: -.01em; }
@@ -173,6 +179,58 @@ button.console-row:is(:hover, [aria-pressed="true"]) { background: rgb(255 255 2
 .console-dialog-group { padding: 14px; border: 1px solid var(--console-line); border-radius: var(--console-button-radius); }
 .console-dialog-note { color: var(--console-label); font-size: 13px; line-height: 1.5; }
 .console-dialog input[type="checkbox"] { accent-color: #fff; }
+.console-dialog-field { display: grid; gap: 6px; color: var(--console-label); font-size: 13px; }
+.console-dialog-field :is(select, input) { color: var(--console-ink); }
+.console-switch-list { padding-block: 0; }
+.console-switch-list > * + * { border-block-start: 1px solid var(--console-line); }
+
+/* A choice between scopes: a radio beside a name and a line that explains it. */
+.console-scope-option {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--console-line);
+  border-radius: var(--console-button-radius);
+  cursor: pointer;
+}
+.console-scope-option:has(:checked) { border-color: var(--console-ink); }
+.console-scope-option:has(:disabled) { cursor: not-allowed; opacity: .6; }
+.console-scope-option strong { display: block; font-size: 14px; font-weight: 500; }
+.console-scope-option small { display: block; margin-block-start: 2px; color: var(--console-label); font-size: 13px; line-height: 1.45; }
+@media (forced-colors: none) {
+  .console-scope-option input[type="radio"] {
+    appearance: none;
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 16px;
+    block-size: 16px;
+    margin-block-start: 2px;
+    border: 1px solid var(--color-muted);
+    border-radius: 50%;
+    background: var(--console-base);
+  }
+  .console-scope-option input[type="radio"]::before {
+    content: '';
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    background: var(--console-ink);
+    opacity: 0;
+  }
+  .console-scope-option input[type="radio"]:checked { border-color: var(--console-ink); }
+  .console-scope-option input[type="radio"]:checked::before { opacity: 1; }
+}
+
+/* The transaction drawer: a sheet along the right edge. */
+.console-transaction-detail[data-console-surface="sheet"] { border-radius: 0; border-block: 0; border-inline-end: 0; }
+.console-transaction-amount { display: grid; gap: 12px; }
+.console-transaction-amount > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.console-transaction-amount > div + div { display: grid; gap: 4px; padding-block-start: 12px; border-block-start: 1px solid var(--console-line); }
+.console-transaction-amount dt, .console-transaction-facts dt { color: var(--console-label); font-size: 13px; }
+.console-transaction-amount dd { margin: 0; overflow-wrap: anywhere; font-size: 14px; }
+.console-transaction-amount > div:first-child dd { font: 300 24px/1.2 var(--font-display); }
+.console-transaction-facts dd { font-size: 14px; font-weight: 400; }
 
 /* List search and pager */
 .console-list-search { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block-end: 8px; }

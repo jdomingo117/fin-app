@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { auditConsoleChrome } from './fixtures/console-leftovers'
 import { dashboard, signInForConsole } from './fixtures/console-review'
 import { workflowReplies } from './fixtures/console-workflow-replies'
@@ -18,6 +18,18 @@ const list = (page: Page) => layer(page).getByRole('list', { name: 'Ledger trans
 const rows = (page: Page) => list(page).getByRole('listitem')
 const grocer = (page: Page) => list(page).getByRole('button', { name: /Market grocer.*21 Nov/ })
 const wide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024
+const drawerSelector = '[role="dialog"][aria-labelledby="transaction-drawer-title"]'
+
+/** A Console sheet that has finished opening passes the leftover audit and axe. */
+async function auditSheet(page: Page, dialog: Locator, selector: string, state: string) {
+  await expect(dialog).toHaveAttribute('data-console-surface', 'sheet')
+  await expect.poll(() => dialog.evaluate(node => getComputedStyle(node).opacity)).toBe('1')
+  await expect(dialog.locator('h2')).toHaveCSS('font-weight', '300')
+  await auditConsoleChrome(dialog, state)
+  const results = await new AxeBuilder({ page }).include(selector)
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))).toEqual([])
+}
 
 test('rows show the transaction, its account, date and category, and a signed amount', async ({ page }) => {
   await openLedger(page)
@@ -57,8 +69,69 @@ test('with balances hidden every amount on the page reads Hidden', async ({ page
   await expect(layer(page)).not.toContainText('$')
   await grocer(page).click()
   const drawer = page.getByRole('dialog', { name: 'Market grocer' })
-  await expect(drawer).toContainText('Hidden')
+  await expect(drawer.locator('.console-transaction-amount dd').first()).toHaveText('Hidden')
   await expect(drawer).not.toContainText('$')
+})
+
+test('the drawer is a Console sheet with a light title, a signed amount and Console controls', async ({ page }) => {
+  await openLedger(page)
+  await grocer(page).click()
+  const drawer = page.getByRole('dialog', { name: 'Market grocer' })
+  await auditSheet(page, drawer, drawerSelector, 'console ledger drawer')
+  await expect(drawer).not.toContainText('Transaction detail')
+  const amount = drawer.locator('.console-transaction-amount dd').first()
+  await expect(amount).toHaveText('−$315.00')
+  await expect(amount.locator('[data-sign]')).toHaveAttribute('data-sign', 'negative')
+  for (const name of ['Transaction category', 'Transaction subcategory', 'Transaction kind', 'Transaction spending nature']) {
+    await expect(drawer.getByRole('combobox', { name })).toHaveClass(/console-control/)
+  }
+  for (const name of ['Save correction', 'Save attributes', 'Split transaction', 'Close transaction detail']) {
+    await expect(drawer.getByRole('button', { name, exact: true })).toHaveClass(/console-button/)
+  }
+  for (const name of ['Recurring', 'Subscription', 'Reimbursable', 'Tax-related']) {
+    await expect(drawer.getByRole('switch', { name })).toHaveAttribute('data-control-variant', 'console')
+  }
+  await expect(drawer.locator('[data-module-title]')).toHaveText(['Category', 'Accounting & attributes', 'Split transaction',
+    'Classification status', 'Category history'])
+
+  await drawer.getByRole('button', { name: 'Split transaction', exact: true }).click()
+  await expect(drawer.getByRole('combobox', { name: 'Allocation 1 kind' })).toHaveClass(/console-control/)
+  await expect(drawer.getByText(/^Allocated/)).toHaveText('Allocated −$315.00 of −$315.00 · Exact')
+  await drawer.getByRole('textbox', { name: 'Allocation 1 amount' }).fill('-100.00')
+  await expect(drawer.getByText(/^Allocated/)).toHaveText('Allocated −$257.50 of −$315.00 · −$57.50 remaining')
+  await expect(drawer.getByText(/^Allocated/)).toHaveClass(/text-warn/)
+  await auditSheet(page, drawer, drawerSelector, 'console ledger drawer with the split editor open')
+  await drawer.getByRole('button', { name: 'Close transaction detail' }).click()
+  await expect(drawer).toHaveCount(0)
+  await expect(grocer(page)).toBeFocused()
+})
+
+test('Spending, Income and Accounts open the same Console drawer, and its amount reads Hidden with balances hidden', async ({ page }) => {
+  await signInForConsole(page, true, undefined, workflowReplies().reply, 'fresh')
+  const routes = [
+    { path: '/expenses', list: (route: Locator) => route.getByRole('list', { name: 'Spending transactions' }), row: /Market grocer/ },
+    { path: '/income', list: (route: Locator) => route.getByRole('list', { name: 'Income transactions' }), row: /Salary/ },
+    { path: '/accounts', list: (route: Locator) => route.getByRole('region', { name: 'Transactions' }), row: /Market grocer/ },
+  ]
+  for (const { path, list: listOf, row: name } of routes) {
+    await page.goto(new URL(path, dashboard).href)
+    const row = listOf(layer(page)).getByRole('button', { name }).first()
+    await row.click()
+    const drawer = page.locator(drawerSelector)
+    await auditSheet(page, drawer, drawerSelector, `console drawer from ${path}`)
+    await expect(drawer.locator('.console-transaction-amount [data-sign]')).toBeVisible()
+    await drawer.getByRole('button', { name: 'Close transaction detail' }).click()
+    await expect(drawer).toHaveCount(0)
+    await expect(row).toBeFocused()
+
+    await page.evaluate(() => document.documentElement.classList.add('redacted'))
+    await row.click()
+    await expect(drawer.locator('.console-transaction-amount dd').first()).toHaveText('Hidden')
+    await expect(drawer).not.toContainText('$')
+    await drawer.getByRole('button', { name: 'Close transaction detail' }).click()
+    await expect(drawer).toHaveCount(0)
+    await page.evaluate(() => document.documentElement.classList.remove('redacted'))
+  }
 })
 
 test('arrow keys, Home and End move between rows, and focus returns to the row after the drawer closes', async ({ page }) => {

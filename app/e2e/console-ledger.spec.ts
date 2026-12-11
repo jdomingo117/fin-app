@@ -267,6 +267,31 @@ test('arrow keys, Home and End move between rows, and focus returns to the row a
   await expect(grocer(page)).toBeFocused()
 })
 
+test('Tab reaches every control on the Ledger, with a selection and the pager showing', async ({ page, browserName }) => {
+  await openLedger(page, { ledgerRows: 60 })
+  await layer(page).getByRole('checkbox', { name: 'Select Market grocer on 21 Nov' }).check()
+  await expect(layer(page).getByRole('button', { name: 'Clear all (1)' })).toBeVisible()
+  const controls = await layer(page).evaluate(root => [...root.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]')]
+    .filter(node => !node.matches(':disabled, [tabindex="-1"]') && node.getClientRects().length > 0)
+    .map((node, index) => {
+      node.dataset.tabProbe = String(index)
+      const label = node instanceof HTMLInputElement ? node.labels?.[0]?.getAttribute('aria-label') : null
+      return node.getAttribute('aria-label') ?? label ?? node.textContent?.trim() ?? node.tagName
+    }))
+  expect(controls).toEqual(expect.arrayContaining(['Search ledger', 'Filter ledger by account', 'More viewsNone selected',
+    'Select Market grocer on 21 Nov', 'Next', 'Clear all (1)']))
+  // WebKit moves focus to buttons only with Option held, as Safari does.
+  const key = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await page.locator('body').focus()
+  const reached = new Set<string>()
+  for (let press = 0; press < controls.length + 40 && reached.size < controls.length; press++) {
+    await page.keyboard.press(key)
+    const probe = await page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.tabProbe)
+    if (probe !== undefined) reached.add(probe)
+  }
+  expect(controls.filter((_, index) => !reached.has(String(index)))).toEqual([])
+})
+
 test('view pills show their counts, and More views opens a menu that names the chosen view', async ({ page }) => {
   await openLedger(page)
   const views = layer(page).getByRole('group', { name: 'Transaction views' })

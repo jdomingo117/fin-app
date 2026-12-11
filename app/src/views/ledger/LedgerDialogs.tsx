@@ -32,7 +32,7 @@ export default function LedgerDialogs({ workspace, protectDraft, restoreSelector
         setBulkOpen(false)
         if (clearSelection) { setSelectedIds(new Set()) }
       }} onChanged={refreshData} />}
-      {bulkClassificationOpen && bulk.data && <BulkClassificationDialog transactions={selectedTransactions} onClose={(clearSelection) => {
+      {bulkClassificationOpen && bulk.data && <BulkClassificationDialog transactions={selectedTransactions} redacted={redacted} onClose={(clearSelection) => {
         setBulkClassificationOpen(false)
         if (clearSelection) { setSelectedIds(new Set()) }
       }} onChanged={refreshData} />}

@@ -158,6 +158,31 @@ test('Correct categories opens a Console sheet whose impact amounts read Hidden 
   await expect(opener).toBeFocused()
 })
 
+test('Edit attributes opens a Console sheet whose impact amounts read Hidden with balances hidden', async ({ page }) => {
+  await openLedger(page)
+  await layer(page).getByRole('checkbox', { name: 'Select Market grocer on 21 Nov' }).check()
+  const opener = layer(page).getByRole('button', { name: 'Edit attributes (1)' })
+  await opener.click()
+  const dialog = page.getByRole('dialog', { name: 'Edit accounting & attributes for 1' })
+  await expect(dialog).not.toContainText('Selected transactions')
+  await dialog.getByRole('combobox', { name: 'Bulk transaction kind' }).selectOption('transfer')
+  const impact = dialog.getByRole('region', { name: 'Impact preview' })
+  await expect(impact).toContainText('Expense reporting decreases by $315.00.')
+  for (const name of ['Bulk transaction kind', 'Bulk spending nature', 'Bulk recurring', 'Bulk subscription', 'Bulk reimbursable', 'Bulk tax-related']) {
+    await expect(dialog.getByRole('combobox', { name })).toHaveClass(/console-control/)
+  }
+  for (const name of ['Apply to selection', 'Done', 'Close bulk attributes']) {
+    await expect(dialog.getByRole('button', { name, exact: true })).toHaveClass(/console-button/)
+  }
+  await auditSheet(page, dialog, '[aria-labelledby="bulk-classification-title"]', 'console bulk attributes dialog')
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await expect(impact).toContainText('Expense reporting decreases by Hidden.')
+  await expect(dialog).not.toContainText('$')
+  await dialog.getByRole('button', { name: 'Close bulk attributes' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(opener).toBeFocused()
+})
+
 test('arrow keys, Home and End move between rows, and focus returns to the row after the drawer closes', async ({ page }) => {
   await openLedger(page)
   const buttons = list(page).locator('[data-ledger-edit]')

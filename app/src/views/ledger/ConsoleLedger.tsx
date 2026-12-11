@@ -3,18 +3,17 @@ import '../console-ledger.css'
 import ReportStatus from '../../components/ReportStatus'
 import { Screen } from '../../components/Screen'
 import Tile from '../../components/Tile'
-import { Button, SearchInput, Select } from '../../components/Controls'
+import { Button } from '../../components/Controls'
 import { ALL_CATEGORIES, categoryDisplayName } from '../../data'
 import { useData } from '../../contexts/DataContext'
 import { MAX_BULK_SELECTION } from '../../lib/ledger'
 import { KIND_LABELS, TRANSACTION_KINDS } from '../../lib/classification'
 import CategorizationReviewActions from '../../components/CategorizationReviewActions'
-import { dayLabel } from '../../lib/period'
 import { ConsoleModule } from '../../components/console/ConsoleHub'
 import { WorkflowSkeleton, WorkflowStatus } from '../../components/console/WorkflowHub'
 import LedgerDialogs from './LedgerDialogs'
-import { ALL_UNCATEGORISED_LABEL, MORE_VIEWS, NEVER_CATEGORISED_LABEL, ledgerRow, moreViewsValue, viewPills } from '../../lib/ledgerView'
-import { ConsoleButton, ConsoleMenu } from '../../components/console/ConsoleControls'
+import { ALL_UNCATEGORISED_LABEL, MORE_VIEWS, NEVER_CATEGORISED_LABEL, ledgerRow, moreViewsValue, scopeSummary, viewPills } from '../../lib/ledgerView'
+import { ConsoleButton, ConsoleMenu, ConsoleSelect } from '../../components/console/ConsoleControls'
 import { ConsolePills } from '../../components/console/ConsolePills'
 import { ConsoleEmpty, ConsoleRow } from '../../components/console/ConsoleParts'
 import { transactionLook } from '../../components/console/IconChip'
@@ -67,21 +66,6 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
             onEndSession={() => setReviewSession(null)}
           />
         </div>
-        {ledgerScope && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-wash)] px-4 py-3 text-[13px]">
-            <p className="text-ink2">
-              <span className="font-semibold text-ink">{ledgerScope.source === 'spending' ? 'Spending' : 'Income explorer'}</span>
-              <span className="text-muted">{ledgerScope.category ? ` · ${ledgerScope.category}` : ''} · {dayLabel(ledgerScope.from)} – {dayLabel(ledgerScope.to)} · {ledgerScope.accountIds.length || accounts.length} account{(ledgerScope.accountIds.length || accounts.length) === 1 ? '' : 's'}</span>
-            </p>
-            <button
-              type="button"
-              onClick={() => { if (ledgerScope.source === 'spending') setKind(''); setLedgerScope(null); setCategory('') }}
-              className="font-semibold text-accent-ink transition hover:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-            >
-              Clear {ledgerScope.source === 'spending' ? 'spending' : 'income'} scope
-            </button>
-          </div>
-        )}
         <div className="console-ledger-views">
           <ConsolePills label="Transaction views" options={viewPills(counts.data)} value={review}
             onChange={view => view === 'needs-attention' ? showAttention() : setReview(view)} />
@@ -100,23 +84,31 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
         </p>}
         {review === 'needs-attention' && <p role="status" className="console-ledger-notice">{attention === 0 ? 'All caught up. No transactions need attention.' : 'Flagged for review or missing a category.'}</p>}
         <div className="console-ledger-filters">
-          <SearchInput value={query} onChange={setQuery} placeholder="Search transactions" ariaLabel="Search ledger" className="console-ledger-search" inputClassName="py-3 text-[14px]" />
-          <Select value={accountId} onChange={setAccountId} ariaLabel="Filter ledger by account" className="console-ledger-account" inputClassName="py-3 text-[14px]">
+          <div className="console-ledger-search">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
+              strokeLinecap="round" strokeLinejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" /></svg>
+            <input type="text" inputMode="search" enterKeyHint="search" className="console-control" data-control-variant="console"
+              value={query} onChange={event => setQuery(event.target.value)} placeholder="Search transactions" aria-label="Search ledger" />
+          </div>
+          <ConsoleSelect value={accountId} onChange={setAccountId} ariaLabel="Filter ledger by account" className="console-ledger-account">
             <option value="">All accounts</option>
             {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
-          </Select>
-          <Select value={category} onChange={setCategory} ariaLabel="Filter ledger by category"
-            inputClassName="py-3 text-[14px] console-ledger-category">
-            <option value="" aria-label="All categories">
-              Categories
-            </option>
+          </ConsoleSelect>
+          <ConsoleSelect value={category} onChange={setCategory} ariaLabel="Filter ledger by category" inputClassName="console-ledger-category">
+            <option value="" aria-label="All categories">Categories</option>
             {ALL_CATEGORIES.map((candidate) => <option key={candidate} value={candidate}>{categoryDisplayName(candidate)}</option>)}
-          </Select>
-          <Select value={kind} onChange={setKind} ariaLabel="Filter ledger by transaction kind" inputClassName="py-3 text-[14px]">
+          </ConsoleSelect>
+          <ConsoleSelect value={kind} onChange={setKind} ariaLabel="Filter ledger by transaction kind">
             <option value="">All kinds</option>
             {TRANSACTION_KINDS.map((candidate) => <option key={candidate} value={candidate}>{KIND_LABELS[candidate]}</option>)}
-          </Select>
+          </ConsoleSelect>
         </div>
+        {ledgerScope && <div className="console-ledger-notice console-ledger-scope">
+          <p>{scopeSummary(ledgerScope, accounts.length)}</p>
+          <ConsoleButton variant="link" onClick={() => { if (ledgerScope.source === 'spending') setKind(''); setLedgerScope(null); setCategory('') }}>
+            Clear {ledgerScope.source === 'spending' ? 'spending' : 'income'} scope
+          </ConsoleButton>
+        </div>}
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hair)] pb-3 text-[12px] uppercase tracking-[0.1em] text-muted">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Txn } from '../data'
 import {
-  BULK_LIMIT_TEXT, MORE_VIEWS, ledgerRow, matchingLabel, moreViewsValue, pageLabel, selectAllLabel, selectPageLabel,
+  BULK_LIMIT_TEXT, MORE_VIEWS, ledgerRow, matchingLabel, moreViewsValue, pageLabel, scopeSummary, selectAllLabel, selectPageLabel,
   selectionSummary, viewPills,
 } from './ledgerView'
 
@@ -82,5 +82,16 @@ describe('Ledger pages and selection', () => {
     expect(selectAllLabel(2, true)).toBe('All matching selected (2)')
     expect(selectAllLabel(812, false)).toBe('Select first 500 of 812 matching')
     expect(selectAllLabel(812, true)).toBe('First 500 of 812 matching selected')
+  })
+})
+
+describe('scopeSummary', () => {
+  it('names the hand-off, its category, dates and accounts, counting every account when none was chosen', () => {
+    expect(scopeSummary({ source: 'spending', category: null, accountIds: [], from: '2026-11-01', to: '2026-11-22' }, 3))
+      .toBe('Spending · 1 Nov – 22 Nov · 3 accounts')
+    expect(scopeSummary({ source: 'income-source', category: 'Salary', accountIds: ['a'], from: '2026-10-24', to: '2026-11-22' }, 3))
+      .toBe('Income explorer · Salary · 24 Oct – 22 Nov · 1 account')
+    expect(scopeSummary({ source: 'spending', category: 'Uncategorized', accountIds: [], from: '2026-11-01', to: '2026-11-22' }, 1))
+      .toBe('Spending · Uncategorised · 1 Nov – 22 Nov · 1 account')
   })
 })

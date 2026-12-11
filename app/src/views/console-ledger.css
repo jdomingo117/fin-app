@@ -5,8 +5,10 @@
 
 .console-ledger-table { min-inline-size: 0; container-type: inline-size; }
 .console-ledger-filters { display: grid; gap: 10px; margin-block-start: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.console-ledger-search input { inline-size: 100%; }
-.console-ledger-search input:placeholder-shown { padding-inline-end: 8px; }
+.console-ledger-search { position: relative; display: block; }
+.console-ledger-search svg { position: absolute; inset-inline-start: 14px; inset-block-start: 50%; translate: 0 -50%; color: var(--console-label); pointer-events: none; }
+.console-ledger-search input { inline-size: 100%; padding-inline: 42px 14px; font-size: 14px; }
+.console-ledger-search input::placeholder { color: var(--console-label); }
 @container (max-width: 380px) {
   .console-ledger-filters :is(.console-ledger-search, .console-ledger-account) { grid-column: 1 / -1; }
   .console-ledger-category { padding-inline-end: 28px; }
@@ -14,6 +16,8 @@
 .console-ledger-views { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .console-ledger-views .console-pills { flex-wrap: wrap; border-radius: 24px; }
 .console-ledger-notice { margin-block-start: 12px; color: var(--console-label); font-size: 14px; line-height: 1.5; }
+.console-ledger-scope { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.console-ledger-scope p { color: var(--console-ink); }
 .console-ledger-rows { margin-block-start: 4px; }
 .console-ledger-select { flex: none; display: grid; place-items: center; inline-size: 44px; block-size: 44px; cursor: pointer; }
 .console-ledger-select input { inline-size: 18px; block-size: 18px; accent-color: #fff; color-scheme: dark; cursor: pointer; }

@@ -88,3 +88,12 @@ export function selectAllLabel(matching: number, allSelected: boolean) {
   if (allSelected) return capped ? `First ${MAX_BULK_SELECTION} of ${matching} matching selected` : `All matching selected (${matching})`
   return capped ? `Select first ${MAX_BULK_SELECTION} of ${matching} matching` : `Select all matching (${matching})`
 }
+
+type HandedScope = { source: 'income-source' | 'spending'; category: string | null; accountIds: string[]; from: string; to: string }
+
+/** What another page handed the Ledger: where from, the category, the dates and how many accounts. */
+export function scopeSummary(scope: HandedScope, accountCount: number) {
+  const accounts = scope.accountIds.length || accountCount
+  return [scope.source === 'spending' ? 'Spending' : 'Income explorer', scope.category && categoryDisplayName(scope.category),
+    `${dayLabel(scope.from)} – ${dayLabel(scope.to)}`, `${accounts} account${accounts === 1 ? '' : 's'}`].filter(Boolean).join(' · ')
+}

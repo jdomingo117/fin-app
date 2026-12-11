@@ -174,7 +174,7 @@ One commit per item. Each commit passes the six `tsc` configs and `npm test`. Cl
 - [x] j. **`CategorizationReviewDialog` and `CategorizationReviewActions`.** The same treatment as h, for the preview dialog, the review toolbar and its setup dialog.
 - [x] k. **`ClassificationRulesDialog`.** The same treatment as h.
 - [x] l. **Subtraction.** Delete the Console CSS that only neutralised old Ledger and drawer markup: the `.console-ledger-detail` overrides for `.uppercase` and `.micro`, the old `[data-console-ledger-row]` column rules, `.console-ledger-views` and any `console-transaction-detail` rule the Console drawer no longer needs. Delete the drawer's `console-ledger-detail` class. Nothing in `LedgerView` or the drawer neutralises Classic markup for Console after this item. `.console-ledger-views` stays, because it lays out the Console pills and the More views menu.
-- [ ] m. **Gate.** The shared gate evidence, with these additions. `e2e/console-ledger.spec.ts` covers rows, views, search and selects, the pager, selection, redaction, keyboard reach and focus return, and runs every Ledger dialog through the leftover audit and axe on Desktop, Phone and WebKit. The capture spec gains a Ledger route with `top`, `rows` and `detail` regions, and the captures go to `docs/design/captures/console-v2-6a/`. The full Console suite runs on 5320. The real-data look is read only. Ledger's matching count for a Spending hand-off equals the Spending transaction count for the same range and accounts.
+- [x] m. **Gate.** The shared gate evidence, with these additions. `e2e/console-ledger.spec.ts` covers rows, views, search and selects, the pager, selection, redaction, keyboard reach and focus return, and runs every Ledger dialog through the leftover audit and axe on Desktop, Phone and WebKit. The capture spec gains a Ledger route with `top`, `rows` and `detail` regions, and the captures go to `docs/design/captures/console-v2-6a/`. The full Console suite runs on 5320. The real-data look is read only. Ledger's matching count for a Spending hand-off equals the Spending transaction count for the same range and accounts.
 
 ### Phase 7 · Close-out (size S)
 
@@ -212,17 +212,51 @@ The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
 
 ## Latest handoff
 
-- **Date.** 11 December 2026. Paused at the owner's request.
+- **Date.** 11 December 2026.
 - **Merged.** Phase 5 (Goals and Bills) merged to `main` as `175e517` (PR #27) with owner approval. The observation log in `console-rollout.md` records PRs #24 to #27.
-- **Branch.** `codex/console-v2-ledger`, from `main` at `175e517`. Not pushed. No PR yet. The tree is clean apart from the owner's untracked `.agents/skills/provider-coverage-verify/`.
-- **Done and reviewed.** Items a to f of the [6A checklist](#6a-checklist).
-  - a (`c74d4ec`). `LedgerView.tsx` renders Classic only. `views/ledger/useLedgerWorkspace.ts` holds the state, reads and actions. `views/ledger/LedgerDialogs.tsx` mounts the drawer and dialogs. `views/ledger/ConsoleLedger.tsx` is the Console page. Rendered HTML matched the old page in both themes. Classic now makes one extra count read, which it does not show. The editor read keeps its data during a refresh in Console only, through `keepEditorDuringRefresh`.
-  - b to f (`1e7467b`, `4331913`, `8144f00`, `b172d55`, `dc3915f`). `lib/ledgerView.ts` holds the derivations. Rows are `ConsoleRow`s, which gained a `control` slot for the checkbox, with columns in containers 740px or wider. The views are `ConsolePills` with counts, which gained an optional `count`, and the rest are in a More views `ConsoleMenu`. Search, selects, the pager and the selection bar use Console controls. Amounts honour hidden balances. The last page read stays on screen while the next loads, so typing in search keeps focus. `ca072b6` disables Select page and Select all matching until that load ends.
-  - Tests. `e2e/console-ledger.spec.ts` (10 cases) is in the Console config and the WebKit list. `workflowReplies({ ledgerRows })` adds fictional rows and pages by cursor. `console-workflows.spec.ts` matches pill names with their counts. At `dc3915f` the six `tsc` configs passed, `npm test` passed 877 tests, and the Ledger-related specs passed 171 on Desktop, Phone and WebKit (18 skipped).
-- **In progress.** Item g. `5ee7220` is a `wip:` commit of a stopped worker's unreviewed drawer and split-editor work. It passes the app and e2e type checks. Nothing else has run on it. Review the diff, check that Classic renders the drawer as before, then finish g and replace the `wip:` commit with a real one.
+- **Branch.** `codex/console-v2-ledger`, from `main` at `175e517`. Not pushed. No PR yet.
+- **State.** Phase 6A is complete and waiting for owner review. Items a to m of the [6A checklist](#6a-checklist) are committed.
+- **Commits.**
+  - a (`c74d4ec`): split the Console Ledger out of `LedgerView`.
+  - b to f (`1e7467b`, `4331913`, `8144f00`, `b172d55`, `dc3915f`, `ca072b6`): the page.
+  - g to k (`7c72e60`, `a255643`, `7e2afe5`, `d23ca72`, `96f6353`): the drawer and the dialogs.
+  - l (`a4db500`): subtraction.
+  - `ef7f907`: wraps pills inside Console sheets.
+  - m (`bc2ac2d`, `aef16e0`): captures and Tab reach.
+  - Review fixes: `63a9325` leaves the count off All, `bdfad85` fixes the review footer and the rules link, and `c8e79e9` adds the Spending reconciliation.
+- **As built.**
+  - **Shared code.** `useLedgerWorkspace` and `LedgerDialogs` serve both pages. `LedgerView.tsx` is Classic only. Classic now makes one extra count read, which it does not show. `keepEditorDuringRefresh` keeps the open transaction on screen during a refresh in Console only.
+  - **Rows.** `ConsoleRow` gained a `control` slot for the checkbox. Rows show columns in a container 740px or wider. They have no day groups, matching the prototype, so 50-row pages and Select page keep working.
+  - **View pills.** `ConsolePills` gained an optional `count`. The review views show whole-ledger counts. All shows none, because a whole-ledger count disagreed with a filtered list on real data.
+  - **Loading.** The last page read stays on screen while the next loads. Typing in search keeps focus, and page-wide selection waits for the page.
+  - **Drawer and dialogs.** They render as Console sheets when the theme is Console, with `ConsoleWarning`, `ConsoleDelta` and `ConsoleDialogButton`. A DOM diff of 24 Classic states matched the base byte for byte after each of g to k. A computed-style diff of 48 states after item l was identical. `protectDraft` only guards drafts.
+- **Gate evidence.**
+  - The six `tsc` configs pass. `npm test` passes 877 tests. `npm run build` succeeds.
+  - The full Console suite ran at `aef16e0`: 348 passed, 31 skipped and 1 failed, on Desktop, Phone and WebKit. The failure was the Phone case "Ledger corrects a category and restores keyboard focus" in `console-workflows.spec.ts`. It also failed 2 of 9 runs before this phase, and it passed in the next full run.
+  - After the review fixes, the full suite passed except the pills case, which still expected a count on All. After that case was updated, the Ledger, workflows and analysis-hubs specs passed 100 of 100 on all three projects.
+  - `console-ledger.spec.ts` covers rows, views, search, selects, the pager, selection, redaction, Tab reach, row keys, focus return after the drawer and each dialog, and the leftover audit and axe on the page and every sheet.
+  - Captures are in `docs/design/captures/console-v2-6a/ledger/`. They cover five widths with `top`, `rows` and `detail` regions, 1440 and 390 with balances hidden, and each dialog at 1440 and 390. No capture scrolls sideways.
+  - On the fixture, the Ledger shows the same 6 transactions as Spending after a hand-off.
+- **Real-data look (read only).**
+  - The Ledger, drawer, Correct categories and rules dialog render on the owner's data. Focus returns to the row after the drawer closes. Nothing scrolls sideways and no uppercase text is left.
+  - For the last 90 days, the Ledger's matching count after the Spending hand-off equals Spending's transaction count.
+  - `record-user-session` and `sync-investment-prices` return 403 on the local stack, as before this phase.
+- **For owner review.** These are not fixed, and each one is also in Classic or outside 6A.
+  - **Copy.** "Correct 1 transactions", "1 candidates", "1 rules", "Current · ai" in the review preview, and "Uncategorized" in the bulk dialog's category list.
+  - **Rules dialog name.** The dialog's title is "Rules & review policy", but the Ledger action that opens it is "Manage category rules".
+  - **Rows at 320.** The merchant truncates, and the meta line can break between a day and its month.
+  - **Hidden balances.** The pill counts and the dock figure blur, but the matching and selection counts do not. None of them is an amount.
+  - **Fixture categories.** The fixture uses categories outside the taxonomy, so the drawer's select shows its first option for them.
+- **For Phase 7.**
+  - These generic neutralisers still match other Console pages and stay:
+    - the `[aria-modal]` and workflow-hub rule for `.uppercase` and `.micro`, which matches Budget, Settings, Transfers and Ingestion;
+    - the `[data-shared-button]` styles;
+    - the accent-to-white remap, which `ConsoleSelect`'s focus classes still use;
+    - `.console-designed-scroll :is(.micro, .uppercase, .field-label)`, which has no current match.
+  - `ConsolePills` never wraps, so the Ledger views and Console sheets each add their own wrap rule. A shared fix would touch every page.
 - **Open questions for the owner.** None.
-- **Next.** Finish g, then build h to m, one commit each. Item m adds the capture route and region, the captures in `docs/design/captures/console-v2-6a/`, the full Console suite on 5320, the real-data look after the owner signs in, `INDEX.md`, and the `AGENTS.md` line.
-- **Fixture setup.** Port 5320 serves this checkout (`halcyon-console-e2e`, with `VITE_BUDGET_V1_ENABLED=true`). Playwright reuses it.
+- **Next.** After owner approval, push the branch and open the Phase 6A PR, then start Phase 6B from `main` once it merges.
+- **Fixture setup.** Port 5320 serves this checkout (`halcyon-console-e2e`, with `VITE_BUDGET_V1_ENABLED=true`). Playwright reuses it. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
 
 ## Fresh-session resume prompt
 
@@ -230,11 +264,10 @@ Paste this into a new session to continue:
 
 ```text
 /pstack:poteto-mode
-Continue Phase 6A (Ledger, transaction drawer and review dialogs) of the Console v2 rollout in /Users/joel/Developer/fin-app on codex/console-v2-ledger.
+Phase 6A (Ledger, transaction drawer and review dialogs) of the Console v2 rollout in /Users/joel/Developer/fin-app is complete on codex/console-v2-ledger and waiting for my review.
 
 1. Read AGENTS.md, app/CLAUDE.md and SYSTEM_INTEGRITY.md.
-2. Read docs/design/console-v2-plan.md: "Ground rules", "Shared gate evidence", "6A checklist" and "Latest handoff".
-3. git switch codex/console-v2-ledger and check git log --oneline -5 against the checklist.
-4. If HEAD is the `wip:` commit for item g, review it first. Then build the next unchecked item. Each commit passes the six tsc configs and npm test. Classic Ledger stays unchanged, and writes stay on the existing Edge Functions.
-5. Never write to the default local database. Do not push or open a PR without asking. Keep real account names, balances and figures out of commits and PR text.
+2. Read docs/design/console-v2-plan.md: "Ground rules", "6A checklist" and "Latest handoff", including "For owner review".
+3. git switch codex/console-v2-ledger and check git log --oneline -5 for the gate commit.
+4. Act on my review. Push and open the Phase 6A PR only when I say so. Keep real account names, balances and figures out of commits and PR text.
 ```

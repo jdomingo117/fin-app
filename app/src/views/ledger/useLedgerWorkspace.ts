@@ -11,29 +11,10 @@ import {
   type LedgerReviewFilter,
 } from '../../lib/ledger'
 import { resolveReviewBatch, reviewBatchIds, type CategorizationReviewScope } from '../../lib/categorizationReview'
+import { LEDGER_PAGE_SIZE, ledgerPageCount, type LedgerCounts } from '../../lib/ledgerView'
 
-const PAGE_SIZE = 50
-export const NEVER_CATEGORISED_LABEL = 'Never categorised'
-export const ALL_UNCATEGORISED_LABEL = 'All uncategorised'
-export const REVIEW_FILTERS: { id: LedgerReviewFilter; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'needs-attention', label: 'Needs attention' },
-  { id: 'unresolved', label: NEVER_CATEGORISED_LABEL },
-  { id: 'needs-review', label: 'Needs review' },
-  { id: 'uncategorized', label: ALL_UNCATEGORISED_LABEL },
-  { id: 'missing-subcategory', label: 'Missing subcategory' },
-  { id: 'ai', label: 'AI' },
-  { id: 'bank', label: 'Bank' },
-  { id: 'user', label: 'Manual' },
-  { id: 'recurring', label: 'Recurring' },
-  { id: 'subscription', label: 'Subscriptions' },
-  { id: 'reimbursable', label: 'Reimbursable' },
-  { id: 'tax-related', label: 'Tax-related' },
-]
-
-export function sourceName(source: Txn['categorySource']) {
-  return source === 'user' ? 'Manual' : source === 'bank' ? 'Bank' : source === 'ai' ? 'AI' : source === 'seed' ? 'System' : 'Unknown'
-}
+// Classic imports these from here.
+export { REVIEW_FILTERS, sourceName } from '../../lib/ledgerView'
 
 /** A date range and set of accounts another page hands the Ledger. Income adds its source grouping. */
 type LedgerScope = {
@@ -109,22 +90,22 @@ export function useLedgerWorkspace(tenant: string, { keepEditorDuringRefresh = f
   const params = {
     p_account_ids: accountIds, p_category: category || null, p_kind: kind || null, p_query: query || null,
     p_review: review, p_from: ledgerScope?.from ?? null, p_to: ledgerScope?.to ?? null,
-    p_income_source: ledgerScope?.source === 'income-source' ? ledgerScope.category : null, p_limit: PAGE_SIZE,
+    p_income_source: ledgerScope?.source === 'income-source' ? ledgerScope.category : null, p_limit: LEDGER_PAGE_SIZE,
   }
   const activity = useKeysetPage(params, (owner, cursor: LedgerCursor | null) => ledgerPage(owner, params, cursor))
   const { page } = activity
   const matching = activity.data?.matching_count ?? 0
-  const pages = Math.max(1, Math.ceil(matching / PAGE_SIZE))
+  const pages = ledgerPageCount(matching)
   const visible = activity.data?.rows ?? []
   const attentionInView = activity.data?.attention_count ?? 0
-  const counts = useReport(['review counts'], async owner => {
+  const counts = useReport(['review counts'], async (owner): Promise<LedgerCounts> => {
     const [all, unresolved, eligible, uncategorised] = await Promise.all([
       ledgerPage(owner, { p_review: 'all', p_limit: 1 }),
       ledgerPage(owner, { p_review: 'unresolved', p_limit: 1 }),
       ledgerPage(owner, { p_review: 'eligible', p_limit: 1 }),
       ledgerPage(owner, { p_review: 'uncategorized', p_limit: 1 }),
     ])
-    return { attention: all.attention_count, unresolved: unresolved.matching_count,
+    return { all: all.matching_count, attention: all.attention_count, unresolved: unresolved.matching_count,
       eligible: eligible.matching_count, uncategorised: uncategorised.matching_count }
   })
   const attention = counts.data?.attention ?? 0

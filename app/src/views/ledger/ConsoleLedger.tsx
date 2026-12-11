@@ -12,7 +12,8 @@ import { dayLabel } from '../../lib/period'
 import { ConsoleModule, consoleMoney } from '../../components/console/ConsoleHub'
 import { WorkflowSkeleton, WorkflowStatus } from '../../components/console/WorkflowHub'
 import LedgerDialogs from './LedgerDialogs'
-import { ALL_UNCATEGORISED_LABEL, NEVER_CATEGORISED_LABEL, REVIEW_FILTERS, sourceName, useLedgerWorkspace } from './useLedgerWorkspace'
+import { ALL_UNCATEGORISED_LABEL, NEVER_CATEGORISED_LABEL, REVIEW_FILTERS, sourceName } from '../../lib/ledgerView'
+import { useLedgerWorkspace } from './useLedgerWorkspace'
 
 const primaryReviewIds: LedgerReviewFilter[] = ['all', 'unresolved', 'needs-attention', 'uncategorized']
 

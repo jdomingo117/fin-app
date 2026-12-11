@@ -43,6 +43,7 @@ export default function LedgerDialogs({ workspace, protectDraft, restoreSelector
         scope={categorizationReviewScope}
         scopeCandidateCount={reviewScopeInfo.count}
         scopeTruncated={reviewScopeInfo.truncated}
+        redacted={redacted}
         suspended={reviewEditorId !== null}
         invalidated={reviewInvalidated}
         batch={categorizationReviewScope !== 'selected' && reviewSession?.scope === categorizationReviewScope ? { index: reviewSession.currentIndex, total: reviewSession.batches.length, skipped: batchSkipped, nextSize: reviewSession.batches[reviewSession.currentIndex + 1]?.length } : undefined}

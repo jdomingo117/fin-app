@@ -122,6 +122,16 @@ export function workflowReplies({ loseBudgetReceipt = false, ledgerRows = 0 } = 
       return { json: { ...fallback, rows: page, matching_count: rows.length, attention_count: rows.filter(needsAttention).length,
         has_more: more, before: more && last ? { date: last.date, id: last.id } : null } }
     }
+    // A fictional preview: the engine suggests Transfer for Market grocer and leaves any other row unchanged.
+    if (resource === 'review-categorization' && body.action === 'preview') {
+      const ids: string[] = body.transaction_ids
+      const current = { category: 'Groceries', subcategory: null, source: 'ai', confidence: 0.6, needs_review: false }
+      return { json: { rows: ids.map(id => id === parentId
+        ? { transaction_id: id, date: '2026-11-21', merchant: 'Market grocer', status: 'suggested', protection_reason: null,
+          current, proposed: { ...current, category: 'Transfer', confidence: 0.82 } }
+        : { transaction_id: id, date: '2026-11-20', merchant: 'Fixture row', status: 'unchanged', protection_reason: null, current, proposed: null }),
+        stats: { requested: ids.length, fromCache: 0, fromBank: 0, fromAi: ids.length, geminiCalls: 0, selected: ids.length, eligible: ids.length } } }
+    }
     if (resource === 'ledger_selection_ids') return { json: matchingIds.slice(0, 500) }
     if (resource === 'static_profiles') return { json: {
       name: 'Review statement layout',

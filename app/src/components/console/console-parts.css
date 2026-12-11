@@ -189,6 +189,11 @@ button.console-row:is(:hover, [aria-pressed="true"]) { background: rgb(255 255 2
 .console-impact dd { margin: 0; }
 .console-impact ul { display: grid; gap: 6px; }
 .console-impact strong { font-weight: 500; }
+.console-review-rows { border: 1px solid var(--console-line); border-radius: var(--console-button-radius); }
+.console-review-rows > * + * { border-block-start: 1px solid var(--console-line); }
+.console-dialog h3.console-review-merchant { font: 500 15px/1.4 var(--font-sans); letter-spacing: normal; }
+.console-review-compare dt { color: var(--console-label); font-size: 13px; }
+.console-review-compare dd { margin: 0; font-size: 14px; }
 .console-switch-list { padding-block: 0; }
 .console-switch-list > * + * { border-block-start: 1px solid var(--console-line); }
 

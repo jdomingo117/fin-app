@@ -162,7 +162,7 @@ These keep the compact `WorkflowHub` header (D10): they are tools, not dashboard
 
 One commit per item. Each commit passes the six `tsc` configs and `npm test`. Classic Ledger renders as before, and every write stays on the Edge Functions it uses today. The prototype's Spending ledger (`Main.dc.html`, "Transactions ledger") is the reference. It is a table with Date, Merchant, Category, Account and Amount columns, a search field, and no day groups.
 
-- [ ] a. **Split the Console Ledger out of `LedgerView`.** Move the Ledger's state, reads and actions into one hook, `useLedgerWorkspace`, and the drawer and dialogs it opens into one `LedgerDialogs` component. `LedgerView` renders the Classic page with every `consoleStyle` choice resolved to its Classic side. `views/ledger/ConsoleLedger.tsx` renders today's Console markup, moved without change. After this item `LedgerView.tsx` has no theme check. The Console Ledger cases in `console-workflows.spec.ts` and the Ledger hand-off in `console-analysis-hubs.spec.ts` pass unchanged.
+- [x] a. **Split the Console Ledger out of `LedgerView`.** Move the Ledger's state, reads and actions into one hook, `useLedgerWorkspace`, and the drawer and dialogs it opens into one `LedgerDialogs` component. `LedgerView` renders the Classic page with every `consoleStyle` choice resolved to its Classic side. `views/ledger/ConsoleLedger.tsx` renders today's Console markup, moved without change. After this item `LedgerView.tsx` has no theme check. The Console Ledger cases in `console-workflows.spec.ts` and the Ledger hand-off in `console-analysis-hubs.spec.ts` pass unchanged.
 - [x] b. **Derivations.** `lib/ledgerView.ts` and its tests hold the Console view table (each view's label, filter and count key), the "More views" list, a row model (name, meta, Review, Split and Pending flags, category source), the page label ("Page N of M") and the selection summary text. Amounts stay integer cents and are formatted only through `SignedAmount`.
 - [x] c. **Ledger rows as `ConsoleRow`.** Each row has a transaction icon chip, the merchant, a meta line and a signed amount, and opens the drawer. `ConsoleRow` gains a slot outside its button for the selection checkbox, styled for Console. In a container 740px or wider, the row shows Date, Transaction, Account, Category and Amount columns under a header, as the prototype does. In a narrower container, account, date and category move to the meta line. Arrow keys, Home and End still move between rows. With balances hidden, every amount reads Hidden.
 - [x] d. **View switcher as `ConsolePills`.** All, Never categorised, Needs attention and All uncategorised are pills that show their counts. `ConsolePills` options gain an optional count. More views opens a `ConsoleMenu` with the other views, and its trigger names the current view when that view is one of them. The "previous filters were cleared" notice is a text line with a Restore link, with no accent wash.
@@ -212,13 +212,17 @@ The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
 
 ## Latest handoff
 
-- **Date.** 11 December 2026.
-- **Merged.** Phase 5 (Goals and Bills) merged to `main` as `175e517` (PR #27) with owner approval. The observation log in `console-rollout.md` now records PRs #24 to #27.
-- **Branch.** `codex/console-v2-ledger`, from `main` at `175e517`. Not pushed. No PR yet.
-- **State.** Phase 6A has started. The [6A checklist](#6a-checklist) is written and no item is built yet.
-- **Open questions for the owner.** None. The prototype settles the row layout: a table with a date column and no day groups.
-- **Next.** Build items a to m in order, one commit each, then stop for owner review.
-- **Fixture setup.** Port 5320 serves this checkout (`halcyon-console-e2e`, with `VITE_BUDGET_V1_ENABLED=true`). Playwright reuses it. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
+- **Date.** 11 December 2026. Paused at the owner's request.
+- **Merged.** Phase 5 (Goals and Bills) merged to `main` as `175e517` (PR #27) with owner approval. The observation log in `console-rollout.md` records PRs #24 to #27.
+- **Branch.** `codex/console-v2-ledger`, from `main` at `175e517`. Not pushed. No PR yet. The tree is clean apart from the owner's untracked `.agents/skills/provider-coverage-verify/`.
+- **Done and reviewed.** Items a to f of the [6A checklist](#6a-checklist).
+  - a (`c74d4ec`). `LedgerView.tsx` renders Classic only. `views/ledger/useLedgerWorkspace.ts` holds the state, reads and actions. `views/ledger/LedgerDialogs.tsx` mounts the drawer and dialogs. `views/ledger/ConsoleLedger.tsx` is the Console page. Rendered HTML matched the old page in both themes. Classic now makes one extra count read, which it does not show. The editor read keeps its data during a refresh in Console only, through `keepEditorDuringRefresh`.
+  - b to f (`1e7467b`, `4331913`, `8144f00`, `b172d55`, `dc3915f`). `lib/ledgerView.ts` holds the derivations. Rows are `ConsoleRow`s, which gained a `control` slot for the checkbox, with columns in containers 740px or wider. The views are `ConsolePills` with counts, which gained an optional `count`, and the rest are in a More views `ConsoleMenu`. Search, selects, the pager and the selection bar use Console controls. Amounts honour hidden balances. The last page read stays on screen while the next loads, so typing in search keeps focus. `ca072b6` disables Select page and Select all matching until that load ends.
+  - Tests. `e2e/console-ledger.spec.ts` (10 cases) is in the Console config and the WebKit list. `workflowReplies({ ledgerRows })` adds fictional rows and pages by cursor. `console-workflows.spec.ts` matches pill names with their counts. At `dc3915f` the six `tsc` configs passed, `npm test` passed 877 tests, and the Ledger-related specs passed 171 on Desktop, Phone and WebKit (18 skipped).
+- **In progress.** Item g. `5ee7220` is a `wip:` commit of a stopped worker's unreviewed drawer and split-editor work. It passes the app and e2e type checks. Nothing else has run on it. Review the diff, check that Classic renders the drawer as before, then finish g and replace the `wip:` commit with a real one.
+- **Open questions for the owner.** None.
+- **Next.** Finish g, then build h to m, one commit each. Item m adds the capture route and region, the captures in `docs/design/captures/console-v2-6a/`, the full Console suite on 5320, the real-data look after the owner signs in, `INDEX.md`, and the `AGENTS.md` line.
+- **Fixture setup.** Port 5320 serves this checkout (`halcyon-console-e2e`, with `VITE_BUDGET_V1_ENABLED=true`). Playwright reuses it.
 
 ## Fresh-session resume prompt
 
@@ -231,6 +235,6 @@ Continue Phase 6A (Ledger, transaction drawer and review dialogs) of the Console
 1. Read AGENTS.md, app/CLAUDE.md and SYSTEM_INTEGRITY.md.
 2. Read docs/design/console-v2-plan.md: "Ground rules", "Shared gate evidence", "6A checklist" and "Latest handoff".
 3. git switch codex/console-v2-ledger and check git log --oneline -5 against the checklist.
-4. Build the next unchecked item. Each commit passes the six tsc configs and npm test. Classic Ledger stays unchanged, and writes stay on the existing Edge Functions.
+4. If HEAD is the `wip:` commit for item g, review it first. Then build the next unchecked item. Each commit passes the six tsc configs and npm test. Classic Ledger stays unchanged, and writes stay on the existing Edge Functions.
 5. Never write to the default local database. Do not push or open a PR without asking. Keep real account names, balances and figures out of commits and PR text.
 ```

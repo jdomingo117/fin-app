@@ -227,6 +227,24 @@ test('Review selected opens a Console preview whose amounts read Hidden with bal
   await expect(opener).toBeFocused()
 })
 
+test('Manage category rules opens a Console sheet, and focus returns to its button after it closes', async ({ page }) => {
+  await openLedger(page)
+  const opener = page.getByRole('button', { name: /^Manage category rules/ })
+  await opener.click()
+  const dialog = page.getByRole('dialog', { name: 'Rules & review policy' })
+  await expect(dialog).not.toContainText('Classification intelligence')
+  await expect(dialog.getByRole('listitem')).toHaveText(['Market grocerGroceries · used 4 timesDelete rule'])
+  await expect(dialog.getByRole('combobox', { name: 'Minimum AI confidence' })).toHaveClass(/console-control/)
+  await expect(dialog.getByRole('switch', { name: 'Review AI rows missing a subcategory' })).toHaveAttribute('data-control-variant', 'console')
+  for (const name of ['Save review policy', 'Delete rule', 'Close rules and review policy']) {
+    await expect(dialog.getByRole('button', { name, exact: true })).toHaveClass(/console-button/)
+  }
+  await auditSheet(page, dialog, '[aria-labelledby="rule-manager-title"]', 'console rules dialog')
+  await dialog.getByRole('button', { name: 'Close rules and review policy' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(opener).toBeFocused()
+})
+
 test('arrow keys, Home and End move between rows, and focus returns to the row after the drawer closes', async ({ page }) => {
   await openLedger(page)
   const buttons = list(page).locator('[data-ledger-edit]')

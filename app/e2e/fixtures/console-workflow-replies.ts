@@ -132,6 +132,8 @@ export function workflowReplies({ loseBudgetReceipt = false, ledgerRows = 0 } = 
         : { transaction_id: id, date: '2026-11-20', merchant: 'Fixture row', status: 'unchanged', protection_reason: null, current, proposed: null }),
         stats: { requested: ids.length, fromCache: 0, fromBank: 0, fromAi: ids.length, geminiCalls: 0, selected: ids.length, eligible: ids.length } } }
     }
+    if (resource === 'merchant_rules') return { json: [{ id: 'fixture-rule', merchant_display: 'Market grocer', merchant_key: 'market grocer',
+      category: 'Groceries', subcategory: null, hit_count: 4, updated_at: '2026-11-20T00:00:00Z' }] }
     if (resource === 'ledger_selection_ids') return { json: matchingIds.slice(0, 500) }
     if (resource === 'static_profiles') return { json: {
       name: 'Review statement layout',

@@ -172,7 +172,7 @@ One commit per item. Each commit passes the six `tsc` configs and `npm test`. Cl
 - [x] h. **`BulkCategoryDialog`.** Console sheet, sentence-case title, Console controls, impact preview amounts through `SignedAmount` with redaction, warnings as text with an icon. Classic unchanged.
 - [x] i. **`BulkClassificationDialog`.** The same treatment as h.
 - [x] j. **`CategorizationReviewDialog` and `CategorizationReviewActions`.** The same treatment as h, for the preview dialog, the review toolbar and its setup dialog.
-- [ ] k. **`ClassificationRulesDialog`.** The same treatment as h.
+- [x] k. **`ClassificationRulesDialog`.** The same treatment as h.
 - [ ] l. **Subtraction.** Delete the Console CSS that only neutralised old Ledger and drawer markup: the `.console-ledger-detail` overrides for `.uppercase` and `.micro`, the old `[data-console-ledger-row]` column rules, `.console-ledger-views` and any `console-transaction-detail` rule the Console drawer no longer needs. Delete the drawer's `console-ledger-detail` class. Nothing in `LedgerView` or the drawer neutralises Classic markup for Console after this item.
 - [ ] m. **Gate.** The shared gate evidence, with these additions. `e2e/console-ledger.spec.ts` covers rows, views, search and selects, the pager, selection, redaction, keyboard reach and focus return, and runs every Ledger dialog through the leftover audit and axe on Desktop, Phone and WebKit. The capture spec gains a Ledger route with `top`, `rows` and `detail` regions, and the captures go to `docs/design/captures/console-v2-6a/`. The full Console suite runs on 5320. The real-data look is read only. Ledger's matching count for a Spending hand-off equals the Spending transaction count for the same range and accounts.
 

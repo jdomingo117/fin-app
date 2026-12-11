@@ -3,11 +3,17 @@ import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabaseClient'
 import { Button, Select, Switch } from './Controls'
 import { useDialogFocus } from '../hooks/useDialogFocus'
+import { useView } from '../router'
+import { ConsoleDialogButton, ConsoleSelect, ConsoleSwitch, consoleButtonClass } from './console/ConsoleControls'
+import { ConsoleWarning } from './console/ConsoleParts'
+import './console/glass-surface.css'
 
 type Rule = { id: string; merchant_display: string; merchant_key: string; category: string; subcategory: string | null; hit_count: number; updated_at: string }
 
 export default function ClassificationRulesDialog({ onClose, onChanged }: { onClose: () => void; onChanged: () => Promise<void> }) {
   const dialogRef = useDialogFocus()
+  // Console renders the dialog on the sheet surface with Console type and controls. Classic is unchanged.
+  const consoleStyle = useView().theme === 'console'
   const [rules, setRules] = useState<Rule[]>([])
   const [threshold, setThreshold] = useState('0.75')
   const [missing, setMissing] = useState(true)
@@ -36,6 +42,18 @@ export default function ClassificationRulesDialog({ onClose, onChanged }: { onCl
     if (invokeError) { setError(invokeError.message || 'Could not delete rule.'); return }
     await load()
   }
+  if (consoleStyle) return createPortal(<div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+    <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="rule-manager-title" data-console-surface="sheet" className="console-dialog max-h-[92vh] w-full max-w-[720px] overflow-y-auto p-5 outline-none sm:p-6">
+      <header className="flex items-start justify-between gap-4"><div><h2 id="rule-manager-title">Rules & review policy</h2><p className="console-dialog-note mt-1">Control what the system learns and when AI suggestions need attention.</p></div><button type="button" aria-label="Close rules and review policy" onClick={onClose} className={consoleButtonClass('button', 'min-w-11')}>×</button></header>
+      <section className="console-dialog-group mt-6" aria-labelledby="review-policy-title"><h3 id="review-policy-title">AI review policy</h3><p className="console-dialog-note mt-1">AI assignments below this confidence enter Needs review. User and bank precedence is unchanged.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2"><label className="console-dialog-field">Minimum confidence<ConsoleSelect value={threshold} onChange={setThreshold} ariaLabel="Minimum AI confidence"><option value="0.6">60% · More automation</option><option value="0.75">75% · Balanced</option><option value="0.9">90% · More review</option></ConsoleSelect></label><div className="console-dialog-group console-switch-list self-end !py-0"><ConsoleSwitch on={missing} onToggle={() => setMissing((value) => !value)} label="Review AI rows missing a subcategory" /></div></div>
+        <ConsoleDialogButton className="mt-3" onClick={() => void savePolicy()} disabled={saving}>{saving ? 'Saving…' : 'Save review policy'}</ConsoleDialogButton></section>
+      <section className="mt-6" aria-labelledby="merchant-rules-title"><div className="flex items-baseline justify-between gap-3"><h3 id="merchant-rules-title">Your merchant rules</h3><span className="console-dialog-note tabular-nums">{rules.length} rules</span></div>
+        {rules.length === 0 ? <p className="console-dialog-note mt-3">No reusable rules yet. Create one from a transaction drawer using “All matching past and future”.</p>
+          : <ul className="console-review-rows mt-3">{rules.map((rule) => <li key={rule.id} className="flex flex-wrap items-center justify-between gap-3 p-3"><div className="min-w-0"><strong data-console-record-label className="block truncate text-[14px] font-medium">{rule.merchant_display}</strong><span className="console-dialog-note">{rule.category}{rule.subcategory ? ` · ${rule.subcategory}` : ''} · used {rule.hit_count} times</span></div><ConsoleDialogButton variant="ghost" onClick={() => void remove(rule)} disabled={saving}>Delete rule</ConsoleDialogButton></li>)}</ul>}</section>
+      {error && <ConsoleWarning role="alert" className="mt-4">{error}</ConsoleWarning>}
+    </section>
+  </div>, document.body)
   return createPortal(<div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="rule-manager-title" className="max-h-[92vh] w-full max-w-[720px] overflow-y-auto rounded-2xl border border-[var(--hair)] bg-surface p-5 shadow-2xl sm:p-6">
       <header className="flex items-start justify-between gap-4"><div><p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">Classification intelligence</p><h2 id="rule-manager-title" className="mt-1 font-display text-[24px] font-black text-ink">Rules & review policy</h2><p className="mt-1 text-[12px] text-muted">Control what the system learns and when AI suggestions need attention.</p></div><button type="button" aria-label="Close rules and review policy" onClick={onClose} className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-[var(--hair)]">×</button></header>

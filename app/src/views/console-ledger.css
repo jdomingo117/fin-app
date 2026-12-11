@@ -53,18 +53,6 @@
   .console-ledger-columns > :nth-child(2) { grid-column: span 2; }
   .console-ledger-columns > :last-child { text-align: end; }
 }
-html[data-theme="console"] .console-ledger-detail {
-  background: var(--console-sheet-fill);
-  border-color: var(--hair);
-}
-.console-ledger-detail #transaction-drawer-title { font-weight: 300; font-size: clamp(26px, 4vw, 34px); }
-.console-ledger-detail :is(.uppercase, .micro) { text-transform: none; letter-spacing: normal; }
-.console-ledger-detail [aria-labelledby="category-edit-title"],
-.console-ledger-detail [aria-labelledby="classification-edit-title"] { padding: 16px; border: 1px solid var(--hair); border-radius: var(--console-button-radius); }
-
-/* Initial dialog focus announces its title. Interactive descendants have
-   their own visible focus treatment as the user tabs through the form. */
-html[data-theme="console"] .console-ledger-detail:focus { outline: none; }
 .console-review-counts > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; }
 .console-review-counts > div > dd:last-child { grid-column: 1 / -1; text-align: start; color: var(--color-muted); }
 .console-ledger-selection {

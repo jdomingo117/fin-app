@@ -1,10 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Locator, type Page, type Request } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { auditConsoleChrome } from './fixtures/console-leftovers'
 import { dashboard, signInForConsole } from './fixtures/console-review'
-import { workflowReplies } from './fixtures/console-workflow-replies'
+import { planReplies } from './fixtures/console-plan'
 
 // Phase 6C: Money, Plan and Import rows, and the Goals and Bills hubs. Default-path cases start from the Console default.
 const tabs = (page: Page) => page.getByRole('tablist', { name: 'Home rows' })
@@ -18,63 +18,7 @@ const back = (page: Page) => layer(page).getByRole('button', { name: 'Back to Ho
 const hub = (page: Page) => layer(page).locator('.console-designed-scroll')
 const hero = (page: Page) => hub(page).locator('.console-expanded-hero')
 
-const ids = {
-  everyday: '64ddbad1-3d5b-4840-a2c7-30192dc77993',
-  savings: '2b36ecb2-2ade-4b81-b26a-cb73d95d829b',
-  investments: 'c64afd81-a4c3-44ea-84a8-0bbc501042e3',
-}
-// Fictional goals. Everyday and savings hold $87,880.00 of cash; net worth is $184,320.00.
-const goals = [
-  { id: '5f1d6a0e-0b4e-4f7b-9a51-1c0d4f1f0a01', name: 'Emergency fund', metric: 'cash', target_cents: 12_000_000, target_date: '2027-06-30',
-    status: 'active', updated_at: '2026-11-20T00:00:00Z', accounts: [ids.everyday, ids.savings] },
-  { id: '5f1d6a0e-0b4e-4f7b-9a51-1c0d4f1f0a02', name: 'House deposit', metric: 'net_worth', target_cents: 30_000_000, target_date: null,
-    status: 'active', updated_at: '2026-11-18T00:00:00Z', accounts: [ids.everyday, ids.savings, ids.investments] },
-  { id: '5f1d6a0e-0b4e-4f7b-9a51-1c0d4f1f0a03', name: 'New car', metric: 'cash', target_cents: 4_000_000, target_date: null,
-    status: 'active', updated_at: '2026-11-10T00:00:00Z', accounts: [ids.everyday, 'a-closed-account'] },
-  { id: '5f1d6a0e-0b4e-4f7b-9a51-1c0d4f1f0a04', name: 'Weekend away', metric: 'cash', target_cents: 500_000, target_date: null,
-    status: 'paused', updated_at: '2026-10-01T00:00:00Z', accounts: [ids.everyday] },
-]
-// Two fictional monthly bills: one due on 28 November, one on 10 December. The fixture clock reads 22 November 2026.
-const charge = (merchant: string, day: string, amount: number) => (month: string, index: number) => ({
-  parent_id: `fixture-${merchant.replaceAll(' ', '-')}-${index}`, allocation_id: null, position: 0, account_id: ids.everyday,
-  date: `2026-${month}-${day}`, merchant, merchant_key: merchant.toLowerCase(), category: 'Bills', subcategory: null, amount, kind: 'expense',
-})
-const bills = [
-  ...['05', '06', '07', '08', '09', '10'].map(charge('Streaming service', '28', -1_999)),
-  ...['06', '07', '08', '09', '10', '11'].map(charge('Gym membership', '10', -4_500)),
-]
-
-type Setup = { goals?: boolean; bills?: boolean; failGoals?: boolean; failBills?: boolean }
-
-function replies(setup: Setup = {}) {
-  const workflow = workflowReplies()
-  const reads: string[] = []
-  const writes: { name: string; body: Record<string, unknown> }[] = []
-  function reply(resource: string, request: Request, fallback: unknown) {
-    reads.push(resource)
-    if (resource === 'manage-planning' || resource === 'manage-recurring-series') {
-      writes.push({ name: resource, body: request.postDataJSON() })
-      return { json: { event_id: `fixture-${resource}-event` } }
-    }
-    if (resource === 'planning_goals') {
-      if (setup.failGoals) return { status: 500, json: { message: 'Fixture planning failure' } }
-      return { json: setup.goals ? goals.map(({ accounts: _accounts, ...goal }) => goal) : [] }
-    }
-    if (resource === 'planning_goal_accounts') {
-      return { json: setup.goals ? goals.flatMap(goal => goal.accounts.map(account_id => ({ goal_id: goal.id, account_id, planning_goals: { tenant_id: 'fixture' } }))) : [] }
-    }
-    if (resource === 'recurrence_scope_summary' && setup.failBills) return { status: 500, json: { message: 'Fixture recurrence failure' } }
-    if (resource === 'reporting_transaction_lines' && setup.bills
-      && new URL(request.url()).searchParams.get('select')?.includes('allocation_id,position')) {
-      return { json: [...(fallback as { date: string }[]), ...bills].sort((a, b) => b.date.localeCompare(a.date)) }
-    }
-    return workflow.reply(resource, request, fallback)
-  }
-  const count = (resource: string) => reads.filter(item => item === resource).length
-  return { reply, reads, writes, count }
-}
-
-async function openConsole(page: Page, fixture = replies()) {
+async function openConsole(page: Page, fixture = planReplies()) {
   await signInForConsole(page, true, undefined, fixture.reply, 'fresh')
   await expect(tabs(page)).toBeVisible()
   await settle(page)
@@ -281,23 +225,27 @@ test('The previous tile peeks past the row edge and selects on click, as in the 
 })
 
 test('Goals hub reads planning once, shows progress in exact cents and Back returns to the Goals tile', async ({ page, hasTouch }) => {
-  const fixture = await openConsole(page, replies({ goals: true }))
+  const fixture = await openConsole(page, planReplies({ goals: true }))
   await openTile(page, 'Plan', 'Goals', hasTouch)
   await page.waitForURL('**/goals')
   await expect(layer(page).getByRole('heading', { name: 'Goals', level: 1 })).toBeVisible()
   await expect(hero(page).locator('.console-hero-label')).toHaveText('Emergency fund · current value')
   await expect(hero(page).locator('.console-hero-amount .sr-only')).toHaveText('$87,880.00')
-  await expect(hero(page).locator('.console-figures')).toHaveText(/Target\$120,000\.00To go\$32,120\.00/)
+  // Both measured goals hold Everyday and savings; each account counts once, not $272,200.00.
+  await expect(hero(page).locator('.console-figures')).toHaveText('Active goals3Total saved$184,320.00Total target$420,000.00')
   await expect(hero(page).locator('.console-orb-stat')).toHaveText('73%Emergency fund')
   const active = hub(page).getByRole('region', { name: 'Active goals' })
   await expect(active.locator('[data-plan-goal]')).toHaveCount(3)
-  await expect(active.locator('[data-plan-goal]').nth(0)).toContainText('Cash holdings · by 30 Jun 2027')
-  await expect(active.locator('[data-plan-goal]').nth(0)).toContainText('$87,880.00 of $120,000.00 · 73%')
-  await expect(active.locator('[data-plan-goal]').nth(1)).toContainText('$184,320.00 of $300,000.00 · 61%')
-  await expect(active.locator('[data-plan-goal]').nth(2)).toContainText('Progress unavailable · target $40,000.00')
+  await expect(active.locator('[data-plan-goal]').nth(0)).toContainText('Cash holdings · By 30 Jun 2027')
+  await expect(active.locator('[data-plan-goal]').nth(0)).toHaveText(/\$87,880\.00of \$120,000\.00 · 73%$/)
+  await expect(active.locator('[data-plan-goal]').nth(0)).toHaveAccessibleName(/^Edit Emergency fund Cash holdings · By 30 Jun 2027 \$87,880\.00\s*of \$120,000\.00 · 73%$/)
+  await expect(active.locator('[data-plan-goal]').nth(1)).toHaveText(/\$184,320\.00of \$300,000\.00 · 61%$/)
+  await expect(active.locator('[data-plan-goal]').nth(2)).toHaveText(/Progress unavailableof \$40,000\.00$/)
+  await expect(active).toContainText('The totals leave out one goal whose progress can’t be measured.')
+  await expect(active.locator('.console-icon-chip')).toHaveCount(3)
   await expect(active.locator('[data-plan-goal]').nth(2).locator('[data-meter="card"]')).toHaveCount(0)
   await expect(hub(page).getByRole('region', { name: 'Paused and archived' })).toContainText('Weekend away')
-  await expect(hub(page).getByRole('region', { name: 'Paused and archived' })).toContainText('$12,880.00 of $5,000.00 · target reached')
+  await expect(hub(page).getByRole('region', { name: 'Paused and archived' })).toHaveText(/\$12,880\.00of \$5,000\.00 · reached$/)
   expect(fixture.count('planning_goals')).toBe(1)
 
   await goHome(page, hasTouch)
@@ -315,7 +263,7 @@ test('Goals hub reads planning once, shows progress in exact cents and Back retu
 })
 
 test('Goal edits go only through manage-planning, with Undo', async ({ page, hasTouch }) => {
-  const fixture = await openConsole(page, replies({ goals: true }))
+  const fixture = await openConsole(page, planReplies({ goals: true }))
   await page.goto(new URL('/goals', dashboard).href)
   const edit = hub(page).getByRole('button', { name: 'Edit Emergency fund' })
   await press(edit, hasTouch)
@@ -339,7 +287,7 @@ test('Goal edits go only through manage-planning, with Undo', async ({ page, has
 })
 
 test('Bills hub lists what’s due, manages a bill only through manage-recurring-series and keeps its read', async ({ page, hasTouch }) => {
-  const fixture = await openConsole(page, replies({ bills: true }))
+  const fixture = await openConsole(page, planReplies({ bills: true }))
   await openTile(page, 'Plan', 'Bills', hasTouch)
   await page.waitForURL('**/bills')
   await expect(layer(page).getByRole('heading', { name: 'Bills', level: 1 })).toBeVisible()
@@ -354,6 +302,16 @@ test('Bills hub lists what’s due, manages a bill only through manage-recurring
   const later = hub(page).getByRole('region', { name: 'Later' })
   await expect(later.locator('[data-plan-bill]')).toContainText('Gym membership')
   await expect(later.locator('[data-plan-bill]')).toContainText('Due 10 Dec')
+  await expect(hero(page).locator('.console-figures')).toHaveText('Next dueStreaming service · 28 NovPaid this month$45.00Monthly commitment$64.99')
+  await expect(due.locator('.console-icon-chip')).toHaveCount(1)
+  const history = hub(page).getByRole('region', { name: 'Paid history' })
+  await expect(history.getByRole('listitem')).toHaveCount(8)
+  await expect(history.getByRole('listitem').first()).toHaveText(/^Gym membershipPaid 10 Nov · Everyday−\$45\.00$/)
+  await expect(history.getByRole('listitem').nth(1)).toHaveText(/^Streaming servicePaid 28 Oct · Everyday−\$19\.99$/)
+  const all = history.getByRole('button', { name: 'Show all 12 payments' })
+  await press(all, hasTouch)
+  await expect(history.getByRole('listitem')).toHaveCount(12)
+  await expect(history.getByRole('button', { name: 'Show fewer payments' })).toHaveAttribute('aria-expanded', 'true')
   expect(fixture.count('recurrence_scope_summary')).toBe(1)
 
   await goHome(page, hasTouch)
@@ -386,7 +344,7 @@ test('Bills hub lists what’s due, manages a bill only through manage-recurring
 })
 
 test('Deep links open the Plan hubs and Ingestion, and Back returns to their row and tile', async ({ page, hasTouch }) => {
-  await openConsole(page, replies({ goals: true, bills: true }))
+  await openConsole(page, planReplies({ goals: true, bills: true }))
   for (const [path, rowName, name] of [['goals', 'Plan', 'Goals'], ['bills', 'Plan', 'Bills'], ['ingestion', 'Import', 'Ingestion']] as const) {
     await page.goto(new URL('/' + path, dashboard).href)
     await expect(layer(page).getByRole('heading', { name, level: 1 }).first()).toBeVisible()
@@ -415,7 +373,7 @@ test('Goals and Bills show empty and error states without a made-up zero', async
 })
 
 test('Goals and Bills say when their data couldn’t load', async ({ page }) => {
-  await openConsole(page, replies({ failGoals: true, failBills: true }))
+  await openConsole(page, planReplies({ failGoals: true, failBills: true }))
   await page.goto(new URL('/goals', dashboard).href)
   await expect(hub(page).getByRole('region', { name: 'Active goals' })).toContainText('Goals unavailable. Retry')
   await expect(hero(page).locator('.console-hero-amount')).toHaveText('Unavailable')
@@ -428,7 +386,7 @@ test('Goals and Bills say when their data couldn’t load', async ({ page }) => 
 })
 
 test('Redaction hides Plan amounts, bars and progress', async ({ page }) => {
-  await openConsole(page, replies({ goals: true, bills: true }))
+  await openConsole(page, planReplies({ goals: true, bills: true }))
   await redact(page)
   // Redaction lasts for the visit, so stay in the app rather than reload.
   await openTile(page, 'Plan', 'Goals', false)
@@ -436,7 +394,8 @@ test('Redaction hides Plan amounts, bars and progress', async ({ page }) => {
   await expect(hub(page).getByRole('region', { name: 'Active goals' }).locator('[data-plan-goal]')).toHaveCount(3)
   await expect(hub(page)).not.toContainText(/\$[\d,]+/)
   await expect(hub(page).locator('[data-meter="card"], .console-orb-stat')).toHaveCount(0)
-  await expect(hub(page).getByRole('region', { name: 'Active goals' })).toContainText('Amounts hidden')
+  await expect(hub(page).getByRole('region', { name: 'Active goals' }).locator('[data-plan-goal]').first()).toHaveAccessibleName(/^Edit Emergency fund Cash holdings · By 30 Jun 2027 Hidden$/)
+  await expect(hub(page).locator('.console-figures')).toHaveText(/Active goalsHiddenTotal savedHiddenTotal targetHidden/)
   await goHome(page, false)
   await expect(home(page).getByRole('group', { name: 'Goal cards' })).not.toContainText(/\$[\d,]+/)
   await expect(home(page).locator('[data-meter="card"], .console-orb-stat')).toHaveCount(0)
@@ -444,13 +403,14 @@ test('Redaction hides Plan amounts, bars and progress', async ({ page }) => {
   await openTile(page, 'Plan', 'Bills', false)
   await page.waitForURL('**/bills')
   await expect(hub(page).getByRole('region', { name: 'Due in the next 14 days' }).locator('[data-plan-bill]')).toHaveCount(1)
+  await expect(hub(page).getByRole('region', { name: 'Paid history' }).getByRole('listitem')).toHaveCount(8)
   await expect(hub(page)).not.toContainText(/\$[\d,]+/)
   await scan(page, hub(page), 'bills-hub-redacted')
 })
 
 test('Classic sends the Plan links to their existing views', async ({ page }, info) => {
   test.skip(info.project.name !== 'Desktop', 'One appearance check is enough.')
-  await signInForConsole(page, true, undefined, replies().reply, 'classic')
+  await signInForConsole(page, true, undefined, planReplies().reply, 'classic')
   await page.goto(new URL('/goals', dashboard).href)
   await page.waitForURL('**/income')
   await expect(page.getByRole('tab', { name: 'Strategic projections' }).or(page.getByRole('button', { name: 'Strategic projections' })).first()).toBeVisible()
@@ -461,7 +421,7 @@ test('Classic sends the Plan links to their existing views', async ({ page }, in
 
 test('Phase 6C rendered audit and axe', async ({ page, hasTouch }) => {
   test.setTimeout(120_000)
-  await openConsole(page, replies({ goals: true, bills: true }))
+  await openConsole(page, planReplies({ goals: true, bills: true }))
   await showRow(page, 'Plan', hasTouch)
   await scan(page, home(page), 'home-plan-cold')
   await showRow(page, 'Import', hasTouch)
@@ -493,7 +453,7 @@ test('Phase 6C captures at each gate width', async ({ page }, info) => {
   test.setTimeout(240_000)
   const touch = info.project.name === 'Phone'
   const widths = touch ? [[320, 700], [390, 844]] : [[768, 1024], [1024, 768], [1440, 900]]
-  await openConsole(page, replies({ goals: true, bills: true }))
+  await openConsole(page, planReplies({ goals: true, bills: true }))
   for (const [width, height] of widths) {
     await page.setViewportSize({ width, height })
     await page.goto(dashboard)
@@ -508,6 +468,10 @@ test('Phase 6C captures at each gate width', async ({ page }, info) => {
     await hub(page).evaluate(node => node.scrollTo(0, 650))
     await expect(hub(page)).toHaveAttribute('data-hero-state', 'compact')
     await capture(page, `${width}-goals-hub-compact`)
+    await press(hub(page).getByRole('button', { name: 'Edit Emergency fund' }), touch)
+    await expect(page.getByRole('dialog', { name: 'Edit goal' })).toBeVisible()
+    await capture(page, `${width}-goals-edit-dialog`)
+    await page.keyboard.press('Escape')
     await goHome(page, touch)
     await capture(page, `${width}-home-goals`)
     await openTile(page, 'Plan', 'Bills', touch)
@@ -516,6 +480,10 @@ test('Phase 6C captures at each gate width', async ({ page }, info) => {
     await capture(page, `${width}-bills-hub`)
     await hub(page).evaluate(node => node.scrollTo(0, 650))
     await capture(page, `${width}-bills-hub-compact`)
+    await press(hub(page).getByRole('button', { name: 'Manage Streaming service' }), touch)
+    await expect(page.getByRole('dialog', { name: 'Streaming service' })).toBeVisible()
+    await capture(page, `${width}-bills-manage-dialog`)
+    await page.keyboard.press('Escape')
     await goHome(page, touch)
     await capture(page, `${width}-home-bills`)
     await showRow(page, 'Import', touch)
@@ -526,7 +494,7 @@ test('Phase 6C captures at each gate width', async ({ page }, info) => {
 test('Phase 6C walkthrough across both rows', async ({ page }, info) => {
   test.skip(!process.env.CONSOLE_WORKFLOW_CAPTURE_DIR || info.project.name !== 'Desktop', 'Walkthrough recording only')
   test.setTimeout(180_000)
-  await openConsole(page, replies({ goals: true, bills: true }))
+  await openConsole(page, planReplies({ goals: true, bills: true }))
   await tile(page, 'Money', 'Overview').focus()
   for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft']) await page.keyboard.press(key)
   await page.keyboard.press('Shift+Tab')

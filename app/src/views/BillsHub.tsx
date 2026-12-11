@@ -1,15 +1,18 @@
-import { ConsoleEmpty } from '../components/console/ConsoleParts'
+import { useState } from 'react'
 import { Navigate, useOutletContext } from 'react-router-dom'
+import { ConsoleButton } from '../components/console/ConsoleControls'
 import ConsoleHub, { ConsoleModule, type ConsoleArt, type ConsoleFigure } from '../components/console/ConsoleHub'
+import { ConsoleEmpty, ConsoleRow } from '../components/console/ConsoleParts'
 import type { ConsoleOutlet } from '../components/console/ConsoleViewport'
 import { FocusRow } from '../components/console/FocusRow'
 import { billAmount } from '../components/console/HomeCards'
+import { budgetCategoryLook } from '../components/console/IconChip'
 import { usePlanReports } from '../components/console/PlanReports'
 import { useSeriesManager } from '../components/console/SeriesManager'
 import ReportStatus from '../components/ReportStatus'
 import { fmtCents } from '../data'
 import { useRedactBalances } from '../hooks/useRedactBalances'
-import { BILLS_WINDOW_DAYS, billWhen, cadenceText, planBills } from '../lib/consolePlan'
+import { BILLS_WINDOW_DAYS, billWhen, billsPaid, cadenceText, planBills, planDay, type PaidCharge } from '../lib/consolePlan'
 import { noticeState } from '../lib/consoleNotices'
 import { TODAY, dateRangeLabel } from '../lib/period'
 import type { Series } from '../lib/recurring'
@@ -28,6 +31,7 @@ export default function BillsHub() {
   const { recurrence } = usePlanReports({ recurrence: true })
   const data = recurrence.data
   const bills = data ? planBills(data.active, TODAY) : undefined
+  const paid = data ? billsPaid(data.series, TODAY) : undefined
   const { manage, status, dialog } = useSeriesManager('Bill')
 
   if (!route) return <Navigate to="/expenses" replace state={noticeState('recurring')} />
@@ -36,9 +40,10 @@ export default function BillsHub() {
   // With no bills detected at all, say so rather than report $0 due.
   const figure: ConsoleFigure = bills?.upcoming.length ? { label: windowLabel, cents: bills.dueCents }
     : { label: windowLabel, placeholder: bills ? 'No bills detected' : recurrence.error ? 'Unavailable' : 'Loading…' }
-  const strip: ConsoleFigure[] = data && bills?.upcoming.length ? [
+  const strip: ConsoleFigure[] = data && paid && bills?.upcoming.length ? [
+    { label: 'Next due', text: bills.next ? `${bills.next.label} · ${billWhen(bills.next.nextExpected, TODAY).replace(/^Due /, '')}` : 'Nothing scheduled' },
+    { label: 'Paid this month', cents: paid.monthCents },
     { label: 'Monthly commitment', cents: data.monthlyCommitment },
-    { label: 'Annualised', cents: data.annualBurn },
   ] : []
   const ratio = data?.pressure.ratio
   const art: ConsoleArt | undefined = data && ratio !== null && ratio !== undefined ? {
@@ -52,26 +57,25 @@ export default function BillsHub() {
     <div className="console-analysis-modules console-plan">
       {data && (recurrence.error || recurrence.pending) && <div className="console-plan-status"><ReportStatus report={recurrence} label="Bills" /></div>}
       {status}
-      {!bills ? <ConsoleModule title={windowLabel}><ConsoleEmpty><ReportStatus report={recurrence} label="Bills" /></ConsoleEmpty></ConsoleModule>
+      {!bills || !paid ? <ConsoleModule title={windowLabel}><ConsoleEmpty><ReportStatus report={recurrence} label="Bills" /></ConsoleEmpty></ConsoleModule>
         : !bills.upcoming.length ? <ConsoleModule title={windowLabel}>
           <ConsoleEmpty as="p">No recurring bills detected yet. Halcyon finds a bill once a merchant has charged an account at a steady interval at least three times.</ConsoleEmpty>
         </ConsoleModule>
         : <FocusRow label="Bill modules" className="console-module-grid">
           <ConsoleModule title={windowLabel}>
-            {bills.due.length ? <BillList bills={bills.due} redacted={redacted} onManage={manage} />
+            {bills.due.length ? <BillList label={windowLabel} bills={bills.due} redacted={redacted} onManage={manage} />
               : <ConsoleEmpty as="p">Nothing is due in the next {BILLS_WINDOW_DAYS} days.</ConsoleEmpty>}
             {bills.estimated && <p className="console-plan-note">Variable bills show an estimate from their recent charges.</p>}
           </ConsoleModule>
           <div className="console-module-companions">
             <ConsoleModule title="Later" order={1}>
-              {later.length ? <BillList bills={later} redacted={redacted} onManage={manage} />
+              {later.length ? <BillList label="Later bills" bills={later} redacted={redacted} onManage={manage} />
                 : <ConsoleEmpty as="p">No other active bills.</ConsoleEmpty>}
             </ConsoleModule>
-            <ConsoleModule title="Recurring" order={2}>
+            {paid.history.length > 0 && <PaidHistory history={paid.history} redacted={redacted} />}
+            <ConsoleModule title="Recurring" order={3}>
               <p className="console-plan-note">The next 30 days, six months of recurring spend and charges Halcyon isn’t sure about yet are in Spending.</p>
-              <button type="button" className="console-plan-action" onClick={() => go('expenses', { state: noticeState('recurring') })}>
-                Open recurring charges
-              </button>
+              <ConsoleButton onClick={() => go('expenses', { state: noticeState('recurring') })}>Open recurring charges</ConsoleButton>
             </ConsoleModule>
           </div>
         </FocusRow>}
@@ -80,17 +84,33 @@ export default function BillsHub() {
   </ConsoleHub>
 }
 
-function BillList({ bills, redacted, onManage }: { bills: Series[]; redacted: boolean; onManage: (series: Series) => void }) {
-  return <ul className="console-plan-list">
-    {bills.map(series => <li key={series.id} data-plan-bill={series.id}>
-      <div className="console-plan-row">
-        <div className="console-plan-name">
-          <strong>{series.label}</strong>
-          <span>{billWhen(series.nextExpected, TODAY)} · {cadenceText[series.cadence]} · {series.fundingAccount}</span>
-        </div>
-        <span className={`console-plan-amount${redacted ? '' : ' tabular-nums'}`}>{redacted ? 'Hidden' : billAmount(series)}</span>
-        <button type="button" className="console-plan-link" aria-label={`Manage ${series.label}`} onClick={() => onManage(series)}>Manage</button>
-      </div>
-    </li>)}
+/** A bill with its due date, cadence and account. The row opens the bill's form. */
+function BillList({ label, bills, redacted, onManage }: { label: string; bills: Series[]; redacted: boolean; onManage: (series: Series) => void }) {
+  return <ul className="console-rows console-plan-rows" aria-label={label}>
+    {bills.map(series => <ConsoleRow key={series.id} lead={{ look: budgetCategoryLook(series.cat) }} recordLabel
+      name={<><span className="sr-only">Manage </span>{series.label}</>}
+      meta={`${billWhen(series.nextExpected, TODAY)} · ${cadenceText[series.cadence]} · ${series.fundingAccount}`}
+      trailing={<span className={`console-plan-figure${redacted ? '' : ' tabular-nums'}`}>{redacted ? 'Hidden' : billAmount(series)}</span>}
+      button={{ onClick: () => onManage(series), 'data-plan-bill': series.id }} />)}
   </ul>
+}
+
+const PAID_SHOWN = 8
+
+/** What recurring bills charged, newest first: the last few, or every payment on request. */
+function PaidHistory({ history, redacted }: { history: PaidCharge[]; redacted: boolean }) {
+  const [all, setAll] = useState(false)
+  const shown = all ? history : history.slice(0, PAID_SHOWN)
+  return <ConsoleModule title="Paid history" order={2}>
+    <p className="console-plan-note">Payments Halcyon matched to your recurring bills</p>
+    <ul className="console-rows console-plan-rows" aria-label="Paid history">
+      {shown.map(charge => <ConsoleRow key={`${charge.series.id}-${charge.date}-${charge.cents}`} recordLabel
+        lead={{ look: budgetCategoryLook(charge.series.cat) }} name={charge.series.label}
+        meta={`Paid ${planDay(charge.date, TODAY)} · ${charge.series.fundingAccount}`}
+        amount={{ cents: -charge.cents, colour: 'neutral', redacted, hiddenLabel: 'Hidden' }} />)}
+    </ul>
+    {history.length > PAID_SHOWN && <ConsoleButton variant="link" aria-expanded={all} onClick={() => setAll(value => !value)}>
+      {all ? 'Show fewer payments' : `Show all ${history.length} payments`}
+    </ConsoleButton>}
+  </ConsoleModule>
 }

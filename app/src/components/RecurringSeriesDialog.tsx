@@ -8,6 +8,9 @@ import { useDialogFocus } from '../hooks/useDialogFocus'
 import { fullDayLabel } from '../lib/period'
 import { cadenceText } from '../lib/consolePlan'
 import { Select } from './Controls'
+import { ConsoleSelect, consoleButtonClass } from './console/ConsoleControls'
+import { useView } from '../router'
+import './console/glass-surface.css'
 
 type Props = {
   series: Series
@@ -42,6 +45,12 @@ export default function RecurringSeriesDialog({ series, onClose, onChanged, onSa
   const [undoEventId, setUndoEventId] = useState<string | null>(null)
   // Traps focus while open and returns it to the control that opened the form.
   const dialogRef = useDialogFocus()
+  // Console renders the same form on the sheet surface with Console controls. Classic is unchanged.
+  const consoleStyle = useView().theme === 'console'
+  const FieldSelect = consoleStyle ? ConsoleSelect : Select
+  const detectedClass = consoleStyle ? consoleButtonClass('link', 'mt-1 block') : 'mt-1 text-[11px] font-semibold text-accent-ink hover:underline'
+  const buttonClass = consoleStyle ? consoleButtonClass('button', 'inline-flex items-center gap-2')
+    : 'inline-flex items-center gap-2 rounded-lg border border-[var(--hair)] px-3 py-2 text-[13px] font-semibold text-ink hover:bg-black/[0.03] disabled:opacity-50'
 
   useEffect(() => {
     setCadence(series.cadence)
@@ -105,73 +114,74 @@ export default function RecurringSeriesDialog({ series, onClose, onChanged, onSa
         role="dialog"
         aria-modal="true"
         aria-labelledby="manage-recurring-title"
-        className="max-h-full w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-[var(--hair)] bg-surface p-5 shadow-2xl outline-none"
+        data-console-surface={consoleStyle ? 'sheet' : undefined}
+        className={`max-h-full w-full max-w-lg overflow-y-auto overscroll-contain outline-none ${consoleStyle ? 'console-dialog p-6' : 'rounded-2xl border border-[var(--hair)] bg-surface p-5 shadow-2xl'}`}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted">Managed commitment</p>
-            <h2 id="manage-recurring-title" className="mt-1 text-lg font-bold text-ink">{series.label}</h2>
-            <p className="mt-1 text-[13px] text-muted">{series.fundingAccount} · detected from {series.charges.length} charges</p>
+            {!consoleStyle && <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted">Managed commitment</p>}
+            <h2 id="manage-recurring-title" className={consoleStyle ? undefined : 'mt-1 text-lg font-bold text-ink'}>{series.label}</h2>
+            <p className={consoleStyle ? 'console-dialog-note mt-1' : 'mt-1 text-[13px] text-muted'}>{series.fundingAccount} · detected from {series.charges.length} charges</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-muted hover:bg-black/[0.05] hover:text-ink" aria-label="Close">×</button>
+          <button type="button" onClick={onClose} className={consoleStyle ? consoleButtonClass() : 'rounded-md px-2 py-1 text-muted hover:bg-black/[0.05] hover:text-ink'} aria-label="Close">×</button>
         </div>
 
-        <p className="mt-4 rounded-lg border border-[var(--hair-soft)] bg-[var(--input-bg)] p-3 text-[12px] leading-relaxed text-muted">
+        <p className={consoleStyle ? 'console-dialog-note mt-3' : 'mt-4 rounded-lg border border-[var(--hair-soft)] bg-[var(--input-bg)] p-3 text-[12px] leading-relaxed text-muted'}>
           These settings change Halcyon’s projection only. They do not edit past bank transactions or cancel the real subscription or direct debit.
         </p>
 
         {stopped ? (
-          <div className="mt-5 rounded-lg border border-warn/35 bg-warn/5 p-3 text-[13px] text-ink2">
+          <div className={consoleStyle ? 'console-dialog-group mt-5 text-[13px]' : 'mt-5 rounded-lg border border-warn/35 bg-warn/5 p-3 text-[13px] text-ink2'}>
             Tracking is stopped. This commitment is excluded from totals and the billing calendar until you resume it.
           </div>
         ) : (
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <label className="text-[13px] font-semibold text-ink2">
               Cadence
-              <Select className="mt-1.5" value={cadence} onChange={(value) => setCadence(value as Cadence)}>
+              <FieldSelect className="mt-1.5" value={cadence} onChange={(value) => setCadence(value as Cadence)}>
                 {CADENCES.map((value) => <option key={value} value={value}>{cadenceText[value]}</option>)}
-              </Select>
-              {cadence !== series.detectedCadence && <button type="button" onClick={() => setCadence(series.detectedCadence)} className="mt-1 text-[11px] font-semibold text-accent-ink hover:underline">Use detected {cadenceText[series.detectedCadence]}</button>}
+              </FieldSelect>
+              {cadence !== series.detectedCadence && <button type="button" onClick={() => setCadence(series.detectedCadence)} className={detectedClass}>Use detected {cadenceText[series.detectedCadence]}</button>}
             </label>
             <label className="text-[13px] font-semibold text-ink2">
               Expected amount (AUD)
               <input value={amount} inputMode="decimal" onChange={(event) => setAmount(event.target.value)} className="mt-1.5 w-full rounded-lg border border-[var(--hair)] bg-[var(--input-bg)] px-3 py-2.5 text-[13px] font-medium text-ink" />
-              {centsFromInput(amount) !== series.detectedExpected && <button type="button" onClick={() => setAmount(dollarsInput(series.detectedExpected))} className="mt-1 text-[11px] font-semibold text-accent-ink hover:underline">Use detected {fmt(series.detectedExpected)}</button>}
+              {centsFromInput(amount) !== series.detectedExpected && <button type="button" onClick={() => setAmount(dollarsInput(series.detectedExpected))} className={detectedClass}>Use detected {fmt(series.detectedExpected)}</button>}
             </label>
             <label className="text-[13px] font-semibold text-ink2">
               Next expected date
               <input type="date" value={nextExpected} onChange={(event) => setNextExpected(event.target.value)} className="mt-1.5 w-full rounded-lg border border-[var(--hair)] bg-[var(--input-bg)] px-3 py-2.5 text-[13px] font-medium text-ink" />
-              {nextExpected !== series.detectedNextExpected && <button type="button" onClick={() => setNextExpected(series.detectedNextExpected)} className="mt-1 text-[11px] font-semibold text-accent-ink hover:underline">Use detected {fullDayLabel(series.detectedNextExpected)}</button>}
+              {nextExpected !== series.detectedNextExpected && <button type="button" onClick={() => setNextExpected(series.detectedNextExpected)} className={detectedClass}>Use detected {fullDayLabel(series.detectedNextExpected)}</button>}
             </label>
             <label className="text-[13px] font-semibold text-ink2">
               In-app reminder
-              <Select className="mt-1.5" value={reminderDays} onChange={setReminderDays}>
+              <FieldSelect className="mt-1.5" value={reminderDays} onChange={setReminderDays}>
                 <option value="">Off</option>
                 <option value="0">On the day</option>
                 <option value="1">1 day before</option>
                 <option value="3">3 days before</option>
                 <option value="7">7 days before</option>
                 <option value="14">14 days before</option>
-              </Select>
+              </FieldSelect>
             </label>
           </div>
         )}
 
-        {error && <p className="mt-4 rounded-lg border border-neg/30 bg-neg/5 p-3 text-[13px] text-neg" role="alert">{error}</p>}
-        {undoEventId && <p className="mt-4 text-[13px] text-pos" role="status">Saved. You can undo this change while this panel is open.</p>}
+        {error && <p className={consoleStyle ? 'mt-4 text-[13px] text-warn' : 'mt-4 rounded-lg border border-neg/30 bg-neg/5 p-3 text-[13px] text-neg'} role="alert">{error}</p>}
+        {undoEventId && <p className={consoleStyle ? 'console-dialog-note mt-4' : 'mt-4 text-[13px] text-pos'} role="status">Saved. You can undo this change while this panel is open.</p>}
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <button type="button" onClick={() => persist(stopped ? 'active' : 'stopped')} disabled={saving} className="inline-flex items-center gap-2 text-[13px] font-bold text-neg hover:underline disabled:opacity-50">
+          <button type="button" onClick={() => persist(stopped ? 'active' : 'stopped')} disabled={saving} className={consoleStyle ? consoleButtonClass('link', 'inline-flex items-center gap-2') : 'inline-flex items-center gap-2 text-[13px] font-bold text-neg hover:underline disabled:opacity-50'}>
             {saving && <InlineActivity label={stopped ? 'Resuming tracking' : 'Stopping tracking'} size="compact" />}{saving ? (stopped ? 'Resuming tracking…' : 'Stopping tracking…') : (stopped ? 'Resume tracking' : 'Stop tracking')}
           </button>
           <div className="flex gap-2">
-            {undoEventId && <button type="button" onClick={undo} disabled={saving} className="inline-flex items-center gap-2 rounded-lg border border-[var(--hair)] px-3 py-2 text-[13px] font-semibold text-ink hover:bg-black/[0.03] disabled:opacity-50">{saving && <InlineActivity label="Undoing change" size="compact" />}{saving ? 'Undoing…' : 'Undo'}</button>}
-            <button type="button" onClick={onClose} disabled={saving} className="rounded-lg border border-[var(--hair)] px-3 py-2 text-[13px] font-semibold text-ink hover:bg-black/[0.03] disabled:opacity-50">Close</button>
-            {!stopped && <button type="button" onClick={() => persist('active')} disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-ink px-3 py-2 text-[13px] font-semibold text-surface disabled:opacity-50">{saving && <InlineActivity label="Saving commitment" size="compact" />}{saving ? 'Saving changes…' : 'Save changes'}</button>}
+            {undoEventId && <button type="button" onClick={undo} disabled={saving} className={buttonClass}>{saving && <InlineActivity label="Undoing change" size="compact" />}{saving ? 'Undoing…' : 'Undo'}</button>}
+            <button type="button" onClick={onClose} disabled={saving} className={consoleStyle ? buttonClass : 'rounded-lg border border-[var(--hair)] px-3 py-2 text-[13px] font-semibold text-ink hover:bg-black/[0.03] disabled:opacity-50'}>Close</button>
+            {!stopped && <button type="button" onClick={() => persist('active')} disabled={saving} data-shared-button={consoleStyle ? 'primary' : undefined} className={consoleStyle ? buttonClass : 'inline-flex items-center gap-2 rounded-lg bg-ink px-3 py-2 text-[13px] font-semibold text-surface disabled:opacity-50'}>{saving && <InlineActivity label="Saving commitment" size="compact" />}{saving ? 'Saving changes…' : 'Save changes'}</button>}
           </div>
         </div>
-        <p className="mt-3 text-[11px] text-faint">Detected amount: {fmt(series.expected)} · next {fullDayLabel(series.nextExpected)}</p>
+        <p className={consoleStyle ? 'console-dialog-note mt-3' : 'mt-3 text-[11px] text-faint'}>Detected amount: {fmt(series.expected)} · next {fullDayLabel(series.nextExpected)}</p>
       </section>
     </div>
   )

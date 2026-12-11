@@ -28,7 +28,7 @@ export default function LedgerDialogs({ workspace, protectDraft, restoreSelector
           if (reviewEditorId !== null) setReviewInvalidated(true)
           await refreshData()
         }} />
-      {bulkOpen && bulk.data && <BulkCategoryDialog transactions={selectedTransactions} onClose={(clearSelection) => {
+      {bulkOpen && bulk.data && <BulkCategoryDialog transactions={selectedTransactions} redacted={redacted} onClose={(clearSelection) => {
         setBulkOpen(false)
         if (clearSelection) { setSelectedIds(new Set()) }
       }} onChanged={refreshData} />}

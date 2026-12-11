@@ -24,6 +24,23 @@ export function SignedAmount({ cents, redacted, hiddenLabel = 'Amount hidden', s
   </span>
 }
 
+/** A warning or error in a Console dialog: text beside an icon, with no panel or wash. */
+export function ConsoleWarning({ className, children, ...attributes }: ComponentPropsWithoutRef<'p'>) {
+  return <p {...attributes} className={['console-warning', className].filter(Boolean).join(' ')}>
+    <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 1.75 14.75 14H1.25L8 1.75Z" /><path d="M8 6.25v3.5M8 11.75v.01" />
+    </svg>
+    <span>{children}</span>
+  </p>
+}
+
+/** One impact-preview line saying how a reporting total moves. The amount reads Hidden when balances are hidden. */
+export function ConsoleDelta({ label, cents, redacted }: { label: string; cents: number; redacted?: boolean }) {
+  if (cents === 0) return null
+  return <li>{label} {cents > 0 ? 'increases' : 'decreases'} by <SignedAmount cents={Math.abs(cents)} signed={false}
+    colour="neutral" redacted={redacted} hiddenLabel="Hidden" />.</li>
+}
+
 type RowContent = {
   lead?: { look: ChipLook } | { decoration: ReactNode }
   name: ReactNode

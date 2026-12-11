@@ -8,6 +8,10 @@ import { Button, Select } from './Controls'
 import { buildBulkCategoryChanges, buildBulkCategoryImpact, initialBulkCategoryDraft, LEAVE_UNCHANGED, type BulkDistributionItem } from '../lib/bulkCategory'
 import { KIND_LABELS } from '../lib/classification'
 import { useDialogFocus } from '../hooks/useDialogFocus'
+import { useView } from '../router'
+import { ConsoleDialogButton, ConsoleSelect, consoleButtonClass } from './console/ConsoleControls'
+import { ConsoleDelta, ConsoleWarning } from './console/ConsoleParts'
+import './console/glass-surface.css'
 
 function Distribution({ items }: { items: BulkDistributionItem[] }) {
   return <span>{items.map((item) => `${item.label} (${item.count})`).join(' · ')}</span>
@@ -19,12 +23,18 @@ function deltaText(label: string, cents: number) {
 }
 
 export default function BulkCategoryDialog({
-  transactions, onClose, onChanged,
+  transactions, onClose, onChanged, redacted,
 }: {
   transactions: Txn[]
   onClose: (clearSelection?: boolean) => void
   onChanged: () => Promise<void>
+  redacted?: boolean
 }) {
+  // Console renders the dialog on the sheet surface with Console type and controls. Classic is unchanged.
+  const consoleStyle = useView().theme === 'console'
+  const FieldSelect = consoleStyle ? ConsoleSelect : Select
+  const Action = consoleStyle ? ConsoleDialogButton : Button
+  const fieldLabel = consoleStyle ? 'console-dialog-field' : 'grid gap-1.5 text-[12px] font-semibold text-ink2'
   const taxonomy = useTaxonomy()
   const { customSubcategories } = taxonomy
   const initialDraft = useMemo(() => initialBulkCategoryDraft(transactions), [transactions])
@@ -94,42 +104,77 @@ export default function BulkCategoryDialog({
 
   return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}>
-      <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="bulk-category-title" className="max-h-[calc(100vh-2rem)] w-full max-w-[600px] overflow-y-auto rounded-2xl border border-[var(--hair)] bg-surface p-6 shadow-2xl">
+      <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="bulk-category-title" data-console-surface={consoleStyle ? 'sheet' : undefined}
+        className={consoleStyle ? 'console-dialog max-h-[calc(100vh-2rem)] w-full max-w-[600px] overflow-y-auto p-6 outline-none' : 'max-h-[calc(100vh-2rem)] w-full max-w-[600px] overflow-y-auto rounded-2xl border border-[var(--hair)] bg-surface p-6 shadow-2xl'}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">Selected transactions</p>
-            <h2 id="bulk-category-title" className="mt-1 font-display text-[24px] font-black text-ink">Correct {transactions.length} transactions</h2>
+            {!consoleStyle && <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">Selected transactions</p>}
+            <h2 id="bulk-category-title" className={consoleStyle ? undefined : 'mt-1 font-display text-[24px] font-black text-ink'}>Correct {transactions.length} transactions</h2>
           </div>
-          <button type="button" onClick={close} aria-label={updated !== null && updated > 0 ? 'Close bulk correction and clear selection' : 'Close bulk correction'} className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-[var(--hair)]">×</button>
+          <button type="button" onClick={close} aria-label={updated !== null && updated > 0 ? 'Close bulk correction and clear selection' : 'Close bulk correction'} className={consoleStyle ? consoleButtonClass('button', 'min-w-11') : 'grid min-h-11 min-w-11 place-items-center rounded-lg border border-[var(--hair)]'}>×</button>
         </div>
 
-        <p className="mt-3 text-[12.5px] leading-relaxed text-muted">This changes only the selected ledger entries. It does not create a reusable merchant rule.</p>
-        {reconciliationCount > 0 && <p role="alert" className="mt-3 rounded-lg border border-[var(--color-neg)] p-3 text-[12px] text-neg">Remove the {reconciliationCount} system reconciliation entr{reconciliationCount === 1 ? 'y' : 'ies'} from the selection before continuing.</p>}
+        <p className={consoleStyle ? 'console-dialog-note mt-3' : 'mt-3 text-[12.5px] leading-relaxed text-muted'}>This changes only the selected ledger entries. It does not create a reusable merchant rule.</p>
+        {reconciliationCount > 0 && (consoleStyle
+          ? <ConsoleWarning role="alert" className="mt-3">Remove the {reconciliationCount} system reconciliation entr{reconciliationCount === 1 ? 'y' : 'ies'} from the selection before continuing.</ConsoleWarning>
+          : <p role="alert" className="mt-3 rounded-lg border border-[var(--color-neg)] p-3 text-[12px] text-neg">Remove the {reconciliationCount} system reconciliation entr{reconciliationCount === 1 ? 'y' : 'ies'} from the selection before continuing.</p>)}
 
         <ReportStatus report={taxonomy} label="Custom categories" />
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1.5 text-[12px] font-semibold text-ink2">Category
-            <Select value={category} onChange={(value) => {
+          <label className={fieldLabel}>Category
+            <FieldSelect value={category} onChange={(value) => {
               setCategory(value)
               setSubcategory(value === initialDraft.category ? initialDraft.subcategory : LEAVE_UNCHANGED)
             }} ariaLabel="Bulk category">
               {initialDraft.category === LEAVE_UNCHANGED && <option value={LEAVE_UNCHANGED}>Mixed — leave unchanged</option>}
               {ALL_CATEGORIES.map((candidate) => <option key={candidate} value={candidate}>{candidate}</option>)}
-            </Select>
+            </FieldSelect>
           </label>
-          <label className="grid gap-1.5 text-[12px] font-semibold text-ink2">Subcategory
-            <Select value={subcategory} onChange={setSubcategory} ariaLabel="Bulk subcategory" className={!activeCategory ? 'opacity-60' : ''}>
+          <label className={fieldLabel}>Subcategory
+            <FieldSelect value={subcategory} onChange={setSubcategory} ariaLabel="Bulk subcategory" className={!activeCategory ? 'opacity-60' : ''}>
               {subcategory === LEAVE_UNCHANGED && <option value={LEAVE_UNCHANGED}>{category === initialDraft.category ? 'Mixed — leave unchanged' : 'Choose subcategory…'}</option>}
               <option value="">No subcategory</option>
               {subcategories.filter((candidate) => !(activeCategory === 'Transfer' && candidate === 'Reconciliation')).map((candidate) => <option key={candidate} value={candidate}>{candidate}</option>)}
-            </Select>
+            </FieldSelect>
           </label>
         </div>
 
-        {changes.requiresCategory && <p role="alert" className="mt-3 text-[12px] text-warn">Choose a category before applying one subcategory across mixed categories.</p>}
-        {changes.requiresSubcategory && <p role="alert" className="mt-3 text-[12px] text-warn">Choose a subcategory, including “No subcategory,” when changing category.</p>}
+        {changes.requiresCategory && (consoleStyle
+          ? <ConsoleWarning role="alert" className="mt-3">Choose a category before applying one subcategory across mixed categories.</ConsoleWarning>
+          : <p role="alert" className="mt-3 text-[12px] text-warn">Choose a category before applying one subcategory across mixed categories.</p>)}
+        {changes.requiresSubcategory && (consoleStyle
+          ? <ConsoleWarning role="alert" className="mt-3">Choose a subcategory, including “No subcategory,” when changing category.</ConsoleWarning>
+          : <p role="alert" className="mt-3 text-[12px] text-warn">Choose a subcategory, including “No subcategory,” when changing category.</p>)}
 
-        <div className="mt-4 rounded-xl border border-[var(--hair)] bg-[var(--input-bg)] p-4 text-[12px] text-ink2" aria-live="polite">
+        {consoleStyle ? <section className="console-dialog-group console-impact mt-4" aria-live="polite" aria-labelledby="bulk-category-impact">
+          <h3 id="bulk-category-impact">Impact preview</h3>
+          <dl>
+            <div><dt>Current category</dt><dd><Distribution items={impact.categories} /></dd></div>
+            <div><dt>Current subcategory</dt><dd><Distribution items={impact.subcategories} /></dd></div>
+          </dl>
+          {changes.hasChanges ? <>
+            <ul>
+              {changes.payload.category !== undefined && <li><strong>{impact.categoryChangeCount}</strong> of {transactions.length} categor{impact.categoryChangeCount === 1 ? 'y' : 'ies'} → <strong>{changes.payload.category}</strong></li>}
+              {Object.prototype.hasOwnProperty.call(changes.payload, 'subcategory') && <li>
+                <strong>{impact.subcategoryChangeCount}</strong> of {transactions.length} subcategor{impact.subcategoryChangeCount === 1 ? 'y' : 'ies'} → <strong>{changes.payload.subcategory || 'No subcategory'}</strong>
+                {impact.subcategoryClearCount > 0 && `; ${impact.subcategoryClearCount} existing value${impact.subcategoryClearCount === 1 ? '' : 's'} will be cleared`}
+              </li>}
+              <li><strong>{impact.affectedCount}</strong> of {transactions.length} ledger entr{impact.affectedCount === 1 ? 'y' : 'ies'} will be updated and marked Manual.</li>
+              {impact.provenanceOnlyCount > 0 && <li>{impact.provenanceOnlyCount} already {impact.provenanceOnlyCount === 1 ? 'matches' : 'match'} the chosen labels and will change provenance/review state only.</li>}
+            </ul>
+            <div className="grid gap-1 border-t border-[var(--console-line)] pt-3">
+              <h4 className="font-medium">Accounting & reporting</h4>
+              {impact.kindTransitions.length === 0 && impact.subscriptionChangeCount === 0 && impact.expenseDeltaCents === 0 && impact.earnedIncomeDeltaCents === 0
+                ? <p className="console-dialog-note">No derived kind, subscription, expense-total or earned-income changes.</p>
+                : <ul className="console-dialog-note">
+                  {impact.kindTransitions.map((transition) => <li key={`${transition.from}-${transition.to}`}>{transition.count} derived kind: {KIND_LABELS[transition.from]} → {KIND_LABELS[transition.to]}</li>)}
+                  {impact.subscriptionChangeCount > 0 && <li>{impact.subscriptionChangeCount} derived subscription flag{impact.subscriptionChangeCount === 1 ? '' : 's'} will change.</li>}
+                  <ConsoleDelta label="Expense reporting" cents={impact.expenseDeltaCents} redacted={redacted} />
+                  <ConsoleDelta label="Earned income" cents={impact.earnedIncomeDeltaCents} redacted={redacted} />
+                </ul>}
+            </div>
+          </> : <p className="console-dialog-note">Choose a different category or subcategory to make an explicit correction. Mixed fields remain unchanged.</p>}
+        </section> : <div className="mt-4 rounded-xl border border-[var(--hair)] bg-[var(--input-bg)] p-4 text-[12px] text-ink2" aria-live="polite">
           <p className="font-semibold uppercase tracking-[0.08em] text-ink">Impact preview</p>
           <dl className="mt-3 grid gap-2">
             <div className="grid gap-0.5 sm:grid-cols-[104px_1fr]"><dt className="font-semibold text-muted">Current category</dt><dd><Distribution items={impact.categories} /></dd></div>
@@ -159,13 +204,13 @@ export default function BulkCategoryDialog({
                 </ul>}
             </div>
           </> : <p className="mt-3 text-muted">Choose a different category or subcategory to make an explicit correction. Mixed fields remain unchanged.</p>}
-        </div>
-        {updated !== null && <p className="mt-3 text-[12.5px] text-pos">Updated {updated} transaction{updated === 1 ? '' : 's'}. Closing this dialog will clear the selection.</p>}
-        {error && <p role="alert" className="mt-3 text-[12.5px] text-neg">{error}</p>}
+        </div>}
+        {updated !== null && <p className={consoleStyle ? 'console-dialog-note mt-3' : 'mt-3 text-[12.5px] text-pos'}>Updated {updated} transaction{updated === 1 ? '' : 's'}. Closing this dialog will clear the selection.</p>}
+        {error && (consoleStyle ? <ConsoleWarning role="alert" className="mt-3">{error}</ConsoleWarning> : <p role="alert" className="mt-3 text-[12.5px] text-neg">{error}</p>)}
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button onClick={() => void apply()} disabled={saving || reconciliationCount > 0 || !changes.hasChanges}>{saving ? 'Saving…' : 'Apply to selection'}</Button>
-          {operationId && <Button variant="ghost" onClick={() => void undo()} disabled={saving}>Undo bulk correction</Button>}
-          <Button variant="ghost" onClick={close} disabled={saving}>{updated !== null && updated > 0 ? 'Done and clear selection' : 'Done'}</Button>
+          <Action onClick={() => void apply()} disabled={saving || reconciliationCount > 0 || !changes.hasChanges}>{saving ? 'Saving…' : 'Apply to selection'}</Action>
+          {operationId && <Action variant="ghost" onClick={() => void undo()} disabled={saving}>Undo bulk correction</Action>}
+          <Action variant="ghost" onClick={close} disabled={saving}>{updated !== null && updated > 0 ? 'Done and clear selection' : 'Done'}</Action>
         </div>
       </section>
     </div>,

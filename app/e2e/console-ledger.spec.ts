@@ -134,6 +134,30 @@ test('Spending, Income and Accounts open the same Console drawer, and its amount
   }
 })
 
+test('Correct categories opens a Console sheet whose impact amounts read Hidden with balances hidden', async ({ page }) => {
+  await openLedger(page)
+  await layer(page).getByRole('checkbox', { name: 'Select Market grocer on 21 Nov' }).check()
+  const opener = layer(page).getByRole('button', { name: 'Correct categories (1)' })
+  await opener.click()
+  const dialog = page.getByRole('dialog', { name: 'Correct 1 transactions' })
+  await expect(dialog).not.toContainText('Selected transactions')
+  await dialog.getByRole('combobox', { name: 'Bulk category' }).selectOption('Transfer')
+  await dialog.getByRole('combobox', { name: 'Bulk subcategory' }).selectOption('')
+  const impact = dialog.getByRole('region', { name: 'Impact preview' })
+  await expect(impact).toContainText('Expense reporting decreases by $315.00.')
+  for (const name of ['Bulk category', 'Bulk subcategory']) await expect(dialog.getByRole('combobox', { name })).toHaveClass(/console-control/)
+  for (const name of ['Apply to selection', 'Done', 'Close bulk correction']) {
+    await expect(dialog.getByRole('button', { name, exact: true })).toHaveClass(/console-button/)
+  }
+  await auditSheet(page, dialog, '[aria-labelledby="bulk-category-title"]', 'console bulk category dialog')
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await expect(impact).toContainText('Expense reporting decreases by Hidden.')
+  await expect(dialog).not.toContainText('$')
+  await dialog.getByRole('button', { name: 'Close bulk correction' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(opener).toBeFocused()
+})
+
 test('arrow keys, Home and End move between rows, and focus returns to the row after the drawer closes', async ({ page }) => {
   await openLedger(page)
   const buttons = list(page).locator('[data-ledger-edit]')

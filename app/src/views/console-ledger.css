@@ -67,3 +67,17 @@ html[data-theme="console"] .console-ledger-detail {
 html[data-theme="console"] .console-ledger-detail:focus { outline: none; }
 .console-review-counts > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; }
 .console-review-counts > div > dd:last-child { grid-column: 1 / -1; text-align: start; color: var(--color-muted); }
+.console-ledger-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-block-start: 16px;
+  padding-block-end: 12px;
+  border-block-end: 1px solid var(--console-line);
+}
+.console-ledger-status { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--console-label); font-size: 13px; }
+.console-ledger-status [role="status"] { color: var(--console-ink); }
+.console-ledger-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.console-ledger-actions .console-button { font-size: 13px; }

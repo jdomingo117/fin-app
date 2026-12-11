@@ -1,4 +1,6 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { auditConsoleChrome } from './fixtures/console-leftovers'
 import { dashboard, signInForConsole } from './fixtures/console-review'
 import { workflowReplies } from './fixtures/console-workflow-replies'
 
@@ -168,4 +170,68 @@ test('a Spending hand-off shows its scope as a plain text line with a Clear link
   await expect(scope).toHaveCount(0)
   await expect(layer(page).getByRole('combobox', { name: 'Filter ledger by transaction kind' })).toHaveValue('')
   await expect(rows(page)).toHaveCount(9)
+})
+
+test('the pager moves 50 rows at a time and names the page from the matching count', async ({ page }) => {
+  await openLedger(page, { ledgerRows: 60 })
+  const pager = layer(page).locator('.console-list-pager')
+  const next = pager.getByRole('button', { name: 'Next' })
+  const previous = pager.getByRole('button', { name: 'Previous' })
+  await expect(rows(page)).toHaveCount(50)
+  await expect(pager).toContainText('Page 1 of 2')
+  await expect(layer(page).locator('.console-ledger-status')).toContainText('69 transactions')
+  await expect(previous).toBeDisabled()
+  for (const button of [previous, next]) await expect(button).toHaveAttribute('data-control-variant', 'console')
+  await next.focus()
+  await page.keyboard.press('Enter')
+  await expect(pager).toContainText('Page 2 of 2')
+  await expect(rows(page)).toHaveCount(19)
+  await expect(rows(page).last()).toContainText('Corner bakery 60')
+  await expect(next).toBeDisabled()
+  await previous.focus()
+  await page.keyboard.press('Enter')
+  await expect(pager).toContainText('Page 1 of 2')
+  await expect(rows(page)).toHaveCount(50)
+  await expect(rows(page).first()).toContainText('Market grocer')
+})
+
+test('the selection bar counts the selection against the page and names the 500-row limit in plain text', async ({ page }) => {
+  await openLedger(page, { ledgerRows: 60 })
+  const status = layer(page).locator('.console-ledger-status')
+  const limit = status.getByText('Bulk limit: 500 rows per correction.')
+  await expect(limit).toBeVisible()
+  await expect(limit).toHaveCSS('text-transform', 'none')
+  await expect(status).toHaveCSS('text-transform', 'none')
+  await expect(status).toHaveCSS('letter-spacing', 'normal')
+
+  await layer(page).getByRole('checkbox', { name: 'Select Market grocer on 21 Nov' }).check()
+  await expect(layer(page).getByRole('status').filter({ hasText: 'selected' })).toHaveText('1 selected · 1 on this page · 0 elsewhere')
+  for (const name of ['Correct categories (1)', 'Review selected (1)', 'Edit attributes (1)', 'Clear all (1)']) {
+    await expect(layer(page).getByRole('button', { name, exact: true })).toHaveAttribute('data-control-variant', 'console')
+  }
+  await layer(page).getByRole('button', { name: 'Select page (50)' }).click()
+  await expect(layer(page).getByRole('status').filter({ hasText: 'selected' })).toHaveText('50 selected · 50 on this page · 0 elsewhere')
+  await expect(layer(page).getByRole('button', { name: 'Clear page (50)' })).toBeVisible()
+  await layer(page).locator('.console-list-pager').getByRole('button', { name: 'Next' }).click()
+  await expect(layer(page).getByRole('status').filter({ hasText: 'selected' })).toHaveText('50 selected · 0 on this page · 50 elsewhere')
+  await layer(page).getByRole('button', { name: 'Select all matching (69)' }).click()
+  await expect(layer(page).getByRole('button', { name: 'All matching selected (69)' })).toBeDisabled()
+  await expect(layer(page).getByRole('status').filter({ hasText: 'selected' })).toHaveText('69 selected · 19 on this page · 50 elsewhere')
+  await layer(page).getByRole('button', { name: 'Clear all (69)' }).click()
+  await expect(layer(page).getByRole('status').filter({ hasText: 'selected' })).toHaveCount(0)
+  await expect(layer(page).getByRole('button', { name: /^Correct categories/ })).toHaveCount(0)
+})
+
+test('the Ledger passes the leftover audit and axe with a selection, and the audit with balances hidden', async ({ page }) => {
+  await openLedger(page, { ledgerRows: 60 })
+  await layer(page).getByRole('checkbox', { name: 'Select Market grocer on 21 Nov' }).check()
+  await expect(layer(page).getByRole('button', { name: 'Clear all (1)' })).toBeVisible()
+  await auditConsoleChrome(layer(page), 'console ledger with a selection')
+  await expect.poll(() => layer(page).locator('.console-workflow-hub, .workflow-surface').evaluateAll(nodes =>
+    nodes.every(node => Number(getComputedStyle(node).opacity) >= 0.999))).toBe(true)
+  const results = await new AxeBuilder({ page }).include('.console-route-layer:not([inert])')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))).toEqual([])
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await auditConsoleChrome(layer(page), 'console ledger with balances hidden')
 })

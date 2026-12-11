@@ -3,16 +3,18 @@ import '../console-ledger.css'
 import ReportStatus from '../../components/ReportStatus'
 import { Screen } from '../../components/Screen'
 import Tile from '../../components/Tile'
-import { Button } from '../../components/Controls'
 import { ALL_CATEGORIES, categoryDisplayName } from '../../data'
 import { useData } from '../../contexts/DataContext'
-import { MAX_BULK_SELECTION } from '../../lib/ledger'
+import { MAX_BULK_SELECTION, summarizeLedgerSelection } from '../../lib/ledger'
 import { KIND_LABELS, TRANSACTION_KINDS } from '../../lib/classification'
 import CategorizationReviewActions from '../../components/CategorizationReviewActions'
 import { ConsoleModule } from '../../components/console/ConsoleHub'
 import { WorkflowSkeleton, WorkflowStatus } from '../../components/console/WorkflowHub'
 import LedgerDialogs from './LedgerDialogs'
-import { ALL_UNCATEGORISED_LABEL, MORE_VIEWS, NEVER_CATEGORISED_LABEL, ledgerRow, moreViewsValue, scopeSummary, viewPills } from '../../lib/ledgerView'
+import {
+  ALL_UNCATEGORISED_LABEL, BULK_LIMIT_TEXT, MORE_VIEWS, NEVER_CATEGORISED_LABEL, ledgerPageCount, ledgerRow, matchingLabel, moreViewsValue,
+  pageLabel, scopeSummary, selectAllLabel, selectPageLabel, selectionSummary, viewPills,
+} from '../../lib/ledgerView'
 import { ConsoleButton, ConsoleMenu, ConsoleSelect } from '../../components/console/ConsoleControls'
 import { ConsolePills } from '../../components/console/ConsolePills'
 import { ConsoleEmpty, ConsoleRow } from '../../components/console/ConsoleParts'
@@ -25,9 +27,8 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
   const {
     query, setQuery, accountId, setAccountId, category, setCategory, kind, setKind, review, setReview,
     ledgerScope, setLedgerScope, savedFilters, setSavedFilters, actionError,
-    activity, page, matching, pages, visible, counts, attention,
-    selectedId, setSelectedId, editor, selectedIds, setSelectedIds, selection, visibleSelected,
-    pageIsFullySelected, clearPartialPageAtLimit, allSelectableMatchesSelected,
+    activity, page, counts, attention,
+    selectedId, setSelectedId, editor, selectedIds, setSelectedIds, selection, allSelectableMatchesSelected,
     toggleSelected, toggleVisible, selectAllMatching, showAttention,
     bulk, bulkOpen, setBulkOpen, bulkClassificationOpen, setBulkClassificationOpen,
     setRulesOpen, reviewSession, setReviewSession, openCategorizationReview,
@@ -39,10 +40,14 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
     className="min-h-11 rounded-lg px-3 py-2 text-[14px] font-semibold text-ink2 hover:bg-[var(--hair-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
     Manage category rules <span aria-hidden="true">↗</span>
   </button>
-  // The skeleton covers the first load only. A later filter change keeps the controls mounted, so focus stays put.
-  const [loaded, setLoaded] = useState(false)
-  if (activity.data && !loaded) setLoaded(true)
-  const pageLoading = !loaded && !activity.error
+  // The last page read stays on screen while the next loads, so the skeleton covers only the first load and focus stays put.
+  const [held, setHeld] = useState(activity.data)
+  if (activity.data && activity.data !== held) setHeld(activity.data)
+  const shown = activity.data ?? held
+  const rows = shown?.rows ?? []
+  const shownMatching = shown?.matching_count ?? 0
+  const onPage = summarizeLedgerSelection(selectedIds, rows)
+  const pageLoading = !shown && !activity.error
   return (
     <Screen>
       <WorkflowStatus label={NEVER_CATEGORISED_LABEL}>{counts.data?.unresolved ?? (counts.error ? 'Unavailable' : 'Loading')}</WorkflowStatus>
@@ -110,35 +115,30 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
           </ConsoleButton>
         </div>}
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hair)] pb-3 text-[12px] uppercase tracking-[0.1em] text-muted">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>{matching} {ledgerScope?.source === 'income-source' ? 'matching parent transaction' : 'transaction'}{matching === 1 ? '' : 's'}</span>
-            {selection.total > 0 && <span role="status" aria-live="polite" className="normal-case tracking-normal text-accent-ink">
-              {selection.total} selected · {selection.currentPage} on this page · {selection.elsewhere} elsewhere
-            </span>}
-            <span id="ledger-bulk-selection-limit" className="normal-case tracking-normal">Bulk limit: {MAX_BULK_SELECTION} rows per correction.</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 normal-case tracking-normal">
-            <button type="button" data-dialog-focus-fallback onClick={toggleVisible} disabled={visible.length === 0 || (selection.total >= MAX_BULK_SELECTION && visibleSelected === 0)} aria-describedby="ledger-bulk-selection-limit" className="min-h-11 rounded-lg border border-[var(--hair)] px-3 text-[12px] font-semibold text-ink2 disabled:cursor-not-allowed disabled:opacity-40">
-              {pageIsFullySelected ? `Clear page (${visible.length})` : clearPartialPageAtLimit ? `Clear selected on page (${visibleSelected})` : `Select page (${visible.length})`}
-            </button>
-            <button type="button" onClick={selectAllMatching} disabled={matching === 0 || allSelectableMatchesSelected} aria-describedby="ledger-bulk-selection-limit" className="min-h-11 rounded-lg border border-[var(--hair)] px-3 text-[12px] font-semibold text-ink2 disabled:cursor-not-allowed disabled:opacity-40">
-              {allSelectableMatchesSelected
-                ? matching > MAX_BULK_SELECTION
-                  ? `First ${MAX_BULK_SELECTION} of ${matching} matching selected`
-                  : `All matching selected (${matching})`
-                : matching > MAX_BULK_SELECTION
-                  ? `Select first ${MAX_BULK_SELECTION} of ${matching} matching`
-                  : `Select all matching (${matching})`}
-            </button>
-            {selection.total > 0 && <Button onClick={() => setBulkOpen(true)}>Correct categories ({selection.total})</Button>}
-            {selection.total > 0 && <Button variant="ghost" onClick={() => openCategorizationReview('selected')}>Review selected ({selection.total})</Button>}
-            {selection.total > 0 && <Button variant="ghost" onClick={() => setBulkClassificationOpen(true)}>Edit attributes ({selection.total})</Button>}
-            {selection.total > 0 && <button type="button" onClick={() => { setSelectedIds(new Set()) }} className="min-h-11 px-2 text-[12px] font-semibold text-muted">Clear all ({selection.total})</button>}
+        <div className="console-ledger-selection">
+          <p className="console-ledger-status">
+            <span>{matchingLabel(shownMatching, ledgerScope?.source === 'income-source')}</span>
+            {selection.total > 0 && <span role="status" aria-live="polite">{selectionSummary(onPage)}</span>}
+            <span id="ledger-bulk-selection-limit">{BULK_LIMIT_TEXT}</span>
+          </p>
+          <div className="console-ledger-actions">
+            <ConsoleButton data-dialog-focus-fallback onClick={toggleVisible} aria-describedby="ledger-bulk-selection-limit"
+              disabled={rows.length === 0 || (onPage.total >= MAX_BULK_SELECTION && onPage.currentPage === 0)}>
+              {selectPageLabel(rows.length, onPage)}
+            </ConsoleButton>
+            <ConsoleButton onClick={selectAllMatching} disabled={shownMatching === 0 || allSelectableMatchesSelected} aria-describedby="ledger-bulk-selection-limit">
+              {selectAllLabel(shownMatching, allSelectableMatchesSelected)}
+            </ConsoleButton>
+            {selection.total > 0 && <>
+              <ConsoleButton onClick={() => setBulkOpen(true)}>Correct categories ({selection.total})</ConsoleButton>
+              <ConsoleButton onClick={() => openCategorizationReview('selected')}>Review selected ({selection.total})</ConsoleButton>
+              <ConsoleButton onClick={() => setBulkClassificationOpen(true)}>Edit attributes ({selection.total})</ConsoleButton>
+              <ConsoleButton variant="link" onClick={() => setSelectedIds(new Set())}>Clear all ({selection.total})</ConsoleButton>
+            </>}
           </div>
         </div>
 
-        {!activity.data ? null : visible.length === 0 ? (
+        {!shown ? null : rows.length === 0 ? (
           <ConsoleEmpty as="p">No transactions match this ledger view.</ConsoleEmpty>
         ) : (
           <><div className="console-ledger-columns" aria-hidden="true">
@@ -156,7 +156,7 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
                 target.focus()
               }
             }}>
-            {visible.map((transaction) => {
+            {rows.map((transaction) => {
               const row = ledgerRow(transaction)
               const checked = selectedIds.has(row.id)
               return <ConsoleRow key={row.id} recordLabel lead={{ look: transactionLook(transaction) }}
@@ -177,13 +177,11 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
           </ul></>
         )}
 
-        {pages > 1 && (
-          <div className="mt-4 flex items-center justify-between border-t border-[var(--hair)] pt-4">
-            <button type="button" disabled={page === 1} onClick={() => activity.previous()} className="min-h-11 rounded-lg border border-[var(--hair)] px-4 text-[13px] font-semibold disabled:opacity-40">Previous</button>
-            <span className="text-[13px] tabular-nums text-muted">Page {page} of {pages}</span>
-            <button type="button" disabled={!activity.data?.has_more} onClick={() => activity.data?.before && activity.next(activity.data.before)} className="min-h-11 rounded-lg border border-[var(--hair)] px-4 text-[13px] font-semibold disabled:opacity-40">Next</button>
-          </div>
-        )}
+        {ledgerPageCount(shownMatching) > 1 && <footer className="console-list-pager">
+          <ConsoleButton disabled={page === 1} onClick={activity.previous}>Previous</ConsoleButton>
+          <span className="tabular-nums">{pageLabel(page, shownMatching)}</span>
+          <ConsoleButton disabled={!shown?.has_more} onClick={() => activity.data?.before && activity.next(activity.data.before)}>Next</ConsoleButton>
+        </footer>}
       </Tile>
       <aside className="console-workflow-companions" aria-label="Ledger context">
         <ConsoleModule title="Review counts">
@@ -197,7 +195,7 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
         <ConsoleModule title="What’s shown">
           <dl className="console-workflow-facts">
             <div><dt>Accounts</dt><dd>{accountId ? accounts.find(account => account.id === accountId)?.name ?? 'Selected account' : ledgerScope?.accountIds.length ? `${ledgerScope.accountIds.length} selected` : 'All accounts'}</dd></div>
-            <div><dt>Matching transactions</dt><dd>{activity.data ? matching : 'Unavailable'}</dd></div>
+            <div><dt>Matching transactions</dt><dd>{shown ? shownMatching : 'Unavailable'}</dd></div>
           </dl>
         </ConsoleModule>
         <ConsoleModule title="Category rules">

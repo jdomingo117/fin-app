@@ -194,7 +194,7 @@ The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
 
 - **Date.** 11 December 2026.
 - **Branch.** `codex/console-v2-goals-bills`, from `main` at `ff5b294` (PR #26, Phase 4). Not pushed. No PR yet.
-- **State.** Phase 5 items a to f are committed and green. The shared gate, the capture spec, the captures, `INDEX.md` and the `AGENTS.md` line are still to do.
+- **State.** Phase 5 is complete and waiting for owner review. Items a to f and the gate are committed. Not pushed, no PR.
 - **Phase 5 checklist.**
   - [x] a. `goalTotals` in `lib/consolePlan.ts` and tests (`7c6a9ad`). Goals often share accounts (a new goal starts with every cash and savings account), so Total saved counts each account once: a cash account always, any other account only when a net-worth goal includes it. Total target sums the measurable active goals. No pace estimate (D8): Strategic projections needs a per-goal movement read and scenario maths, which is a new model for every row.
   - [x] b. Goals page (`2851ac5`). The hero keeps the featured goal so Home's card still morphs into it. The strip is the stat row: Active goals, Total saved, Total target. Each goal is a `ConsoleRow` with a goal chip, saved of target, target date and a meter, and opens the goal's form. A note names goals the totals leave out.
@@ -202,11 +202,13 @@ The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
   - [x] d. Bills page (`0635f60`). The strip is Next due, Paid this month and Monthly commitment under the 14-day figure. Bills are `ConsoleRow`s with category chips. Paid history sits in the companion column, eight at a time with Show all. No autopay and no "covered" line (D9). `5d6bdcc` fixes `FocusRow`: in WebKit a click focused the module, whose scroll moved the button away and lost the click. It now scrolls on focus only for keyboard focus. The full Console suite passed 295 tests with it.
   - [x] e. Dialogs (`8b003d9`). `PlanningGoalDialog` and `RecurringSeriesDialog` render on the sheet surface with Console type, `ConsoleSelect` and Console buttons when the theme is Console, as the account dialogs do. Classic is unchanged. The 6C capture run includes both forms.
   - [x] f. Subtraction (`4c05ad4`). The old plan list styles, `console-plan-link` and `console-plan-action` are gone; the Undo buttons are Console link buttons. Neither hub had a Classic `consoleStyle` branch: both are Console-only.
-  - [ ] Gate. Move the 6C goals and bills fixture (`ids`, `goals`, `bills`, `replies`) into `app/e2e/fixtures/console-plan.ts` so `console-capture.spec.ts` can use it. Give the capture spec Goals and Bills regions and redaction checks (no `$` amounts, no `[data-meter]`, no orb stat). Capture into `docs/design/captures/console-v2-5/`. Run all six `tsc` configs, `npm test`, `npm run build` and the full Console suite. Then do a read-only look at real data once the owner signs in, check that Bills' Paid this month matches Spending's Recurring "Paid in this range" for This month, update `INDEX.md` and add one `AGENTS.md` line.
+  - [x] Gate. The 6C goals and bills fixture is `planReplies` in `app/e2e/fixtures/console-plan.ts`; `console-phase-six-c.spec.ts` and `console-capture.spec.ts` both use it. The capture spec has `modules` and `detail` regions for Goals and Bills, and with balances hidden it fails on any `$` amount, `[data-meter]` or orb stat. Captures are in `docs/design/captures/console-v2-5/` (five widths, regions, 1440 and 390 redacted, no sideways scroll). Evidence: the six `tsc` configs pass, `npm test` passes 863 tests, `npm run build` succeeds, and the full Console suite passes 295 tests on Desktop, Phone and WebKit (31 skipped: the capture spec without a capture folder). The real-data look on 5320 was read only. Bills' Paid this month equals Spending's Recurring "Paid in this range" for This month (both empty: the data has no charges after September), and the sum of Bills' Paid history over 15 Jun to 11 Dec equals Spending's figure for Last 180 days to the cent. Goals' Total saved counts the shared cash accounts once. `INDEX.md` and the `AGENTS.md` line are updated.
 - **Fixture figures.** The clock reads 22 Nov 2026. Goals: Total saved $184,320.00 (each account once; summing goals would give $272,200.00), Total target $420,000.00, three active goals. Bills: $19.99 due in 14 days, next due Streaming service on 28 Nov, paid this month $45.00, monthly commitment $64.99, 12 payments in the history.
 - **Owner decision (11 December 2026).** Total saved counts each account once rather than summing goal values, accepted by the owner. Rows still show each goal's full value, so two goals on one account can both read as reached while the total reads lower.
+- **For owner review.** Two small observations from the captures, not fixed: at 320 the Bills stat row's Next due (a bill name and date) wraps to two lines in the large figure type; and with balances hidden the stat rows hide Next due and Active goals, which are not amounts, while the rows below still show bill names. The page calls `record-user-session` and `sync-investment-prices` on load; both return 403 on the local stack, and Phase 5 does not touch them.
 - **Open questions for the owner.** None.
-- **Fixture setup.** Port 5320 serves this checkout (`halcyon-console-e2e`, started by another session, with `VITE_BUDGET_V1_ENABLED=true`); Playwright reuses it. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
+- **Next.** After the owner approves, push the branch and open the Phase 5 PR, then start Phase 6A from `main` once it merges.
+- **Fixture setup.** Port 5320 serves this checkout (`halcyon-console-e2e`, with `VITE_BUDGET_V1_ENABLED=true`); Playwright reuses it. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
 
 ## Fresh-session resume prompt
 
@@ -214,12 +216,10 @@ Paste this into a new session to continue:
 
 ```text
 /pstack:poteto-mode
-Continue Phase 5 (Goals and Bills) of the Console v2 rollout in /Users/joel/Developer/fin-app. Items a to f are committed on codex/console-v2-goals-bills; the gate is left.
+Phase 5 (Goals and Bills) of the Console v2 rollout in /Users/joel/Developer/fin-app is complete on codex/console-v2-goals-bills and waiting for my review.
 
 1. Read AGENTS.md, app/CLAUDE.md and SYSTEM_INTEGRITY.md.
-2. Read docs/design/console-v2-plan.md: "Ground rules", "Shared gate evidence", "Phase 5 · Goals and Bills" and "Latest handoff".
-3. git switch codex/console-v2-goals-bills and check git log --oneline -8 for 4c05ad4 and the handoff commit.
-4. Do the gate in "Latest handoff": move the 6C plan fixture into app/e2e/fixtures/console-plan.ts, add Goals and Bills regions and redaction checks to console-capture.spec.ts, capture into docs/design/captures/console-v2-5/, and run the six tsc configs, npm test, npm run build and the full Console suite on Desktop, Phone and WebKit with the fixture on 5320 (halcyon-console-e2e).
-5. Never write to the default local database. A read-only look at real data is allowed only once I have signed in; click nothing that writes. Check Bills' Paid this month against Spending's Recurring paid figure for This month.
-6. Update INDEX.md, add one AGENTS.md Recent changes line, update "Latest handoff", commit, then stop for owner review. Do not push or open a PR without asking. Keep real account names, balances and figures out of commits and PR text.
+2. Read docs/design/console-v2-plan.md: "Ground rules", "Phase 5 · Goals and Bills" and "Latest handoff", including "For owner review".
+3. git switch codex/console-v2-goals-bills and check git log --oneline -5 for the gate commit.
+4. Act on my review. Push and open the Phase 5 PR only when I say so. Keep real account names, balances and figures out of commits and PR text.
 ```

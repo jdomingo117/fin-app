@@ -612,13 +612,19 @@ implemented but the remaining M6 verification gates are still open.
   Control Centre, the Overview ring, the Plan previews and the Goals and Bills hubs; each is read once,
   when first asked for, and again only after reports are invalidated. `src/lib/consolePlan.ts` derives
   goal progress, active and inactive goals, bills due in the next 14 days and house-date bill timing,
-  leaving unmeasurable values undefined. [Phase 6C](docs/design/console-phase-6c-review.md).
+  leaving unmeasurable values undefined. Its `goalTotals` counts each account once in Total saved (a
+  cash account always, any other account only when a net-worth goal includes it), and `paidCharges` /
+  `billsPaid` give the Paid history and paid this month; Spending's Recurring "Paid in this range"
+  sums the same `paidCharges`. [Phase 6C](docs/design/console-phase-6c-review.md).
   Home has three rows, Money, Plan and Import (`sections.ts` `homeRows`), switched by the
   `HomeRowTabs.tsx` tablist; one row shows at a time as its own `SectionFocusRow` toolbar (hover only lights a tile; a click selects, a second click opens; Left/Right work before focus; the previous tile peeks past the edge), and
   `ConsoleViewport` remembers each row's last tile (`rowTiles` on the outlet).
   `src/views/GoalsHub.tsx` and `src/views/BillsHub.tsx` are the Console-only Plan hubs at `/goals` and
-  `/bills` (Classic redirects them to Strategic projections and the Recurring hub). They edit only
-  through `PlanningGoalDialog` (`manage-planning`) and `RecurringSeriesDialog` (`manage-recurring-series`).
+  `/bills` (Classic redirects them to Strategic projections and the Recurring hub). Goals has a stat row
+  (Active goals, Total saved, Total target) over one `ConsoleRow` per goal with a meter; Bills has Next
+  due, Paid this month and Monthly commitment over bill rows and a Paid history companion. They edit only
+  through `PlanningGoalDialog` (`manage-planning`) and `RecurringSeriesDialog` (`manage-recurring-series`),
+  which render as Console sheets under the Console theme. [Phase 5](docs/design/console-v2-plan.md#phase-5--goals-and-bills-size-m).
   `src/views/dashboard/ConsoleDashboardHome.tsx` owns Home previews and route entry.
   `HomeCards.tsx` renders the Budget category-limit cards, the Spending top-category card, the Goals,
   Bills and Import cards and the fine-pointer key-hint strip. `src/lib/consoleHome.ts` derives them, and the Overview goal ring, from
@@ -705,7 +711,8 @@ implemented but the remaining M6 verification gates are still open.
   the 300-weight, 20px module title. The shared focus behaviours remain in `FocusRing` and `FocusRow`.
   `e2e/console-capture.spec.ts` uses the fictional fixture to capture a route at five widths and
   with balances hidden. `e2e/fixtures/console-recurring.ts` adds fictional recurring charges to a
-  suite through the reply override. See [Phase 1 captures](docs/design/captures/console-v2-phase-1/README.md).
+  suite through the reply override, and `e2e/fixtures/console-plan.ts` (`planReplies`) adds fictional
+  goals and bills for the Goals and Bills specs and captures. See [Phase 1 captures](docs/design/captures/console-v2-phase-1/README.md).
   `WorkflowHub.tsx` provides the compact Home pill, route title, data-owned status and skeleton modules for Budget, Ledger, Ingestion and Transfers. Budget reuses cached current-period figures for the Home handoff and keeps the existing interrupted-save checkpoint. Ledger has a reading surface, companion modules and a Console detail sheet. Ingestion's stepper follows the existing bank and investment uploaders. Transfers keeps its queue and scan actions alongside decision guidance. The existing draft-exit, keyboard focus and grouped-confirmation guards remain in their workflow controllers.
   `AmbientBackground.tsx` owns the six-material scene, particle cutouts behind figures, effects tiers and suspension rules.
   `SoundEngine.ts` synthesizes cues and music from user gestures. `ConsoleSound.tsx`'s `ConsoleSoundProvider` sits at the App root and owns the one engine, so the sign-in click's AudioContext carries through the loader into Console Home. Sign-in, the loader and the signed-in Console each register while mounted. When none is left after a 150ms handover, the engine cuts its voices and music, so Classic stays silent. `ConsolePreferences.tsx`

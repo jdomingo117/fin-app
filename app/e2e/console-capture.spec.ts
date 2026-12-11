@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { planReplies } from './fixtures/console-plan'
 import { recurringReply } from './fixtures/console-recurring'
 import { dashboard, signInForConsole } from './fixtures/console-review'
 import { workflowReplies } from './fixtures/console-workflow-replies'
@@ -29,6 +30,8 @@ const routeRegions: Partial<Record<keyof typeof routes, Record<string, string>>>
   overview: { spending: '.console-overview-spending', 'activity-holdings': '.console-overview-secondary' },
   expenses: { analysis: '.console-spending-primary', detail: '.console-spending-secondary' },
   recurring: { detail: '.console-recurring .console-spending-secondary' },
+  goals: { modules: '.console-plan .console-module-grid', detail: '.console-plan .console-module-companions' },
+  bills: { modules: '.console-plan .console-module-grid', detail: '.console-plan .console-module-companions' },
 }
 const widths = [320, 390, 768, 1024, 1440] as const
 const height = 900
@@ -114,7 +117,7 @@ for (const name of selectedRoutes) {
     const workflow = workflowReplies()
     await signInForConsole(page, true, undefined, name === 'recurring'
       ? (resource, request, body) => recurringReply(resource, request, body) ?? workflow.reply(resource, request, body)
-      : workflow.reply, 'fresh')
+      : name === 'goals' || name === 'bills' ? planReplies({ goals: true, bills: true }).reply : workflow.reply, 'fresh')
     for (const width of widths) {
       await page.setViewportSize({ width, height })
       await open(page, route)
@@ -162,9 +165,15 @@ for (const name of selectedRoutes) {
       await expect(accounts).not.toContainText(/\$[\d,]+/)
       await expect(accounts.locator('.console-plot-scrubber, .console-chart-values, .console-meter, .console-flow-bars')).toHaveCount(0)
     }
+    if (name === 'goals' || name === 'bills') {
+      const plan = layer(page)
+      await expect(plan.locator('.console-figures')).toContainText('Hidden')
+      await expect(plan).not.toContainText(/\$[\d,]+/)
+      await expect(plan.locator('[data-meter], .console-orb-stat')).toHaveCount(0)
+    }
     const selector = requestedRegion ? regions[requestedRegion] : undefined
     await capture(page, directory, selector ? `1440-${requestedRegion}-redacted` : '1440-redacted', { selector })
-    if (['overview', 'accounts', 'income', 'expenses', 'recurring'].includes(name) && !requestedRegion) {
+    if (['overview', 'accounts', 'income', 'expenses', 'recurring', 'goals', 'bills'].includes(name) && !requestedRegion) {
       await page.setViewportSize({ width: 390, height })
       await capture(page, directory, '390-redacted')
     }

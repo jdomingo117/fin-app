@@ -85,6 +85,7 @@
 .console-main[data-home="false"]:has(.console-designed-scroll) .console-home [data-console-shared] { visibility: hidden; }
 .console-expanded-hero .console-orb-stat { font-size: 13px; }
 .console-expanded-hero .console-figures { gap: 12px 32px; }
+.console-expanded-hero .console-figures dd.console-figure-note { margin-top: 2px; font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--console-label); }
 .console-hub-body { padding: 2px var(--console-gutter) max(32px, env(safe-area-inset-bottom)); }
 .console-viewport .console-transaction-status {
   position: absolute;
@@ -137,7 +138,7 @@ html[data-theme="console"] .console-designed-scroll :is(.micro, .uppercase, .fie
   .console-expanded-hero .console-orb { width: 100px; justify-self: end; }
   .console-expanded-hero > .console-handoff { width: 100px; justify-self: end; }
   .console-expanded-hero .console-figures { gap: 9px 15px; }
-  .console-expanded-hero .console-figures dd { font-size: 28px; }
+  .console-expanded-hero .console-figures dd:not(.console-figure-note) { font-size: 28px; }
   .console-hub-title { margin-bottom: 5px; }
   .console-expanded-hero .console-hero-amount { margin-block: 4px 10px; }
   .console-dock-top { flex-wrap: wrap; gap: 5px 10px; }

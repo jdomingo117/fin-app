@@ -9,7 +9,10 @@ import BudgetItems from '../../components/BudgetItems'
 import BudgetLifecycle from '../../components/BudgetLifecycle'
 import BudgetValue from '../../components/BudgetValue'
 import BudgetPageHeader from '../../components/budget/BudgetPageHeader'
-import BudgetHero from '../../components/budget/BudgetHero'
+import { BudgetEvidence, BudgetIncomeDisclosure, BudgetLearningLink, EverydayCalculation, EverydayMeaning, FundingGapNotice, MissingActivityNotice, UnplannedPay } from '../../components/budget/BudgetHero'
+import BudgetAttention from '../../components/BudgetAttention'
+import BudgetForecast from '../../components/budget/BudgetForecast'
+import { useBehindAccounts } from '../../components/budget/useBehindAccounts'
 import BudgetSettings from '../../components/budget/BudgetSettings'
 import BudgetTaskPanel from '../../components/BudgetTaskPanel'
 import BudgetPlan from '../../components/budget/BudgetPlan'
@@ -17,10 +20,21 @@ import BudgetHistoryCoverage from '../../components/budget/BudgetHistoryCoverage
 import { WorkflowSkeleton } from '../../components/console/WorkflowHub'
 import ConsoleHub, { type ConsoleFigure } from '../../components/console/ConsoleHub'
 import type { ConsoleOutlet } from '../../components/console/ConsoleViewport'
-import { periodLine } from '../../lib/budgetConsole'
+import { heroFigures, periodLine, type DailyAllowance } from '../../lib/budgetConsole'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
 import { AccountScope, BudgetEntry, BudgetSetupFlow, hasSetupFlow } from './BudgetSetup'
 import { useBudgetWorkspace } from './useBudgetWorkspace'
+
+/** The daily allowance as a hero figure. Text states read as text, never as a zero. */
+function dailyFigure(daily: DailyAllowance): ConsoleFigure {
+  const label = 'Daily allowance'
+  switch (daily.kind) {
+    case 'per-day': return { label, cents: daily.cents, note: 'per day for the rest of the period' }
+    case 'last-day': return { label, placeholder: 'Last day of the period' }
+    case 'over': return { label, placeholder: 'Over plan' }
+    case 'none': return { label, placeholder: daily.text }
+  }
+}
 
 /** Console's Budget page. Classic renders `ClassicBudget` in `views/Budget.tsx`. */
 export default function ConsoleBudget() {
@@ -31,11 +45,17 @@ export default function ConsoleBudget() {
   const redacted = useRedactBalances()
   const unavailable = budget.errorKind!=='save' && (error || (!BUDGET_ENABLED && "Budget isn't available for this account yet."))
   const editorSaveFailed = !!budget.editing && budget.errorKind==='save' && !pending
-  const remaining = presentation.everyday.remaining
+  const behind = useBehindAccounts(presentation.phase === 'current', presentation.period?.asOf)
+  const hero = heroFigures(presentation, behind.length)
   const figure: ConsoleFigure = s?.plan
-    ? { label: 'Left for everyday spending', ...remaining.availability === 'known' ? { cents: remaining.cents } : { placeholder: 'Unavailable' } }
+    ? { label: hero.label, ...hero.remaining === undefined ? { placeholder: 'Unavailable' } : { cents: hero.remaining } }
     : { label: 'Spending plan', placeholder: loading ? 'Loading…' : s ? 'No active plan' : 'Unavailable' }
-  return <ConsoleHub id="budget" title="Budget" compactLabel={figure.label} period={periodLine(presentation)} figure={figure} strip={[]}
+  const strip: ConsoleFigure[] = s?.plan ? [
+    { label: behind.length ? 'Recorded so far' : 'Spent', ...hero.spent === undefined ? { placeholder: 'Unavailable' } : { cents: hero.spent } },
+    dailyFigure(hero.daily),
+  ] : []
+  const canEdit = canWrite && !outdated
+  return <ConsoleHub id="budget" title="Budget" compactLabel={figure.label} period={periodLine(presentation)} figure={figure} strip={strip}
     entry={route?.entry?.id === 'budget' ? route.entry : undefined} onBack={() => route?.back()} redacted={redacted}>
   {/* Content 6B-2 restyles keeps its workflow-hub look inside console-budget-workflows. */}
   <div className="console-budget-workflows"><div ref={root} className="budget-workspace">
@@ -70,7 +90,20 @@ export default function ConsoleBudget() {
     {role&&role!=='owner'&&<p className="outcome-panel mt-4">You can view this budget. Only its owner can change the plan or view setup drafts.</p>}
     {hasSetupFlow(w)?<BudgetSetupFlow workspace={w}/>:s?.plan?<>
       {s.details?.controls?.paused&&<p className="budget-state-strip">Budget paused · real bills and recorded activity can still change. <button type="button" className="budget-text-action" onClick={()=>setSettingsOpen(true)}>Review budget settings</button></p>}
-      <div hidden={view!=='overview'}><BudgetHero presentation={presentation} canEdit={canWrite&&!outdated} onEdit={editPlan} onFigures={()=>focusSection('budget-figures')} onGuide={()=>focusSection('budget-guide')} onUnplanned={()=>focusSection('budget-unplanned')}/><details className="budget-guidance"><summary>Recorded figures and budget guide</summary><Grid>
+      <div hidden={view!=='overview'}>
+        {behind.length>0&&<div data-budget-module className="console-budget-attention"><MissingActivityNotice behind={behind} titleClass="console-module-title"/></div>}
+        <section data-budget-module className="console-budget-basis" aria-label="About your everyday balance">
+          <FundingGapNotice presentation={presentation}/>
+          <EverydayMeaning presentation={presentation}/>
+          <UnplannedPay presentation={presentation} onUnplanned={()=>focusSection('budget-unplanned')}/>
+          <BudgetEvidence presentation={presentation} behindAccounts={behind.length} onFigures={()=>focusSection('budget-figures')}/>
+          <EverydayCalculation presentation={presentation}/>
+          <div className="budget-hero-forecast"><BudgetForecast/></div>
+        </section>
+        <BudgetAttention/>
+        <BudgetIncomeDisclosure presentation={presentation} canEdit={canEdit} onEdit={editPlan} consoleTitles/>
+        <BudgetLearningLink onGuide={()=>focusSection('budget-guide')}/>
+        <details className="budget-guidance"><summary>Recorded figures and budget guide</summary><Grid>
         <Tile title="What’s recorded so far"><div id="budget-figures" role="region" aria-label="Recorded Budget figures" tabIndex={-1}><p className="micro text-muted">{presentation.phase==='future'?'Future plan · recorded figures unavailable':presentation.coverage==='complete'?'Complete selected-account history':'Partial or no account history'}</p>
           <dl className="budget-totals mt-4"><dt>Income received</dt><dd><BudgetValue name="received" value={presentation.income.received}/></dd><dt>Spending before credits</dt><dd><BudgetValue name="gross-spending" value={presentation.actuals.gross}/></dd><dt>Refunds & reimbursements</dt><dd><BudgetValue name="credits" value={presentation.actuals.credits}/></dd><dt>Net spending</dt><dd><BudgetValue name="net-spending" value={presentation.actuals.net}/></dd><dt>Pending net movement</dt><dd><BudgetValue name="pending" value={presentation.actuals.pending}/></dd></dl>
           {presentation.phase==='future'?<p className="detail-copy mt-3 text-warn">Future plan · received income and recorded activity are unavailable for these dates.</p>:presentation.coverage==='none'?<p className="body-copy mt-3">You’re planning manually, without account activity.</p>:!s.scope_valid&&<p className="body-copy mt-3">A selected account is no longer available or supported. Recorded totals are unavailable.</p>}
@@ -78,7 +111,7 @@ export default function ConsoleBudget() {
           <p className="detail-copy mt-3 text-muted">Pending activity is separate. Transfers, investments and balance adjustments are not counted as spending.</p></div></Tile>
         <Tile title="Accounts included" span={2}><AccountScope/><p className="detail-copy mt-3 text-muted">Only activity from these accounts and saved dates is counted. Use Accounts & settings to review the dated scope.</p></Tile>
         <Tile title="How your budget works"><div id="budget-guide" role="region" aria-label="How your budget works" tabIndex={-1}><ol className="list-decimal space-y-2 pl-5 body-copy"><li>Estimate income for this period.</li><li>Give it jobs: everyday spending, bills or setting money aside.</li><li>Match activity below to keep bills, goals and everyday spending separate.</li></ol><p className="detail-copy mt-3 text-muted">Allowances do not move money. Recorded spending, planned reserves and confirmed funding are different parts of the picture.</p></div></Tile>
-      </Grid></details></div>{view==='plan'?<BudgetPlan presentation={presentation} canEdit={canWrite&&!outdated} onEdit={editPlan} onActivity={()=>setView('overview')}/>:null}
+      </Grid></details></div>{view==='plan'?<BudgetPlan presentation={presentation} canEdit={canEdit} onEdit={editPlan} onActivity={()=>setView('overview')}/>:null}
       {s.details?.lifecycle?.state!=='current'&&<p className="outcome-panel mt-4">Saved history is read-only here. Review and carry controls remain available; correct recorded activity in Ledger. Changing past plans and account settings is not available in this preview.</p>}
       <div hidden={view!=='overview'}><BudgetItems/></div>
       <div id="budget-controls" tabIndex={-1}><BudgetLifecycle active={view==='history'} onOpen={()=>setView('history')}/></div>

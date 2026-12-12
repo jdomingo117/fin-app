@@ -2,16 +2,14 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { auditConsoleChrome } from './fixtures/console-leftovers'
 import { dashboard, signInForConsole } from './fixtures/console-review'
-import { workflowReplies } from './fixtures/console-workflow-replies'
+import { budgetLimitFixtures, withBudgetLimits, workflowReplies } from './fixtures/console-workflow-replies'
 
 // The fictional fixture: a November plan on 22 November, with one account behind, with $950.00 for everyday spending,
 // $372.20 spent and $577.80 left, and $3,550.00 of $4,500.00 expected pay not planned yet.
-async function openBudget(page: Page, options?: Parameters<typeof workflowReplies>[0]) {
-  const data = workflowReplies(options)
-  await signInForConsole(page, true, undefined, data.reply, 'fresh')
+async function openBudget(page: Page, reply = workflowReplies().reply) {
+  await signInForConsole(page, true, undefined, reply, 'fresh')
   await page.goto(new URL('/budget', dashboard).href)
   await expect(hero(page).locator('.console-hero-amount')).toContainText('$578')
-  return data
 }
 
 const layer = (page: Page) => page.locator('.console-route-layer:not([inert])')
@@ -62,4 +60,32 @@ test('The used ring matches Overview and hides its progress with balances', asyn
   await page.evaluate(url => { history.pushState(null, '', url); dispatchEvent(new PopStateEvent('popstate')) },
     new URL('/dashboard?hub=overview', dashboard).href)
   await expect(layer(page).locator('dt', { hasText: 'Everyday budget used' }).locator('+ dd')).toHaveText('39%')
+})
+
+test('Category rows share Home’s percent and open the same Budget tasks', async ({ page }) => {
+  await openBudget(page, withBudgetLimits(workflowReplies().reply, budgetLimitFixtures))
+  const module = layer(page).getByRole('region', { name: 'Categories' })
+  const rows = module.getByRole('list', { name: 'Everyday spending by category' }).getByRole('listitem')
+  await expect(rows).toHaveCount(6)
+  await expect(rows.nth(0)).toHaveText('Groceries$555.50 of $800.00 · 69%$244.50left')
+  // Dining out is over: the meter is full and the figure says how far over.
+  await expect(rows.nth(1)).toHaveText('Dining out$312.40 of $300.00 · 100%$12.40over plan')
+  await expect(rows.nth(5)).toContainText('Other everyday spending')
+  expect(await rows.nth(0).locator('[data-meter="card"] > i').evaluate(node => node.style.inlineSize)).toBe('69%')
+
+  await module.getByRole('button', { name: 'Move an allowance' }).click()
+  const panel = page.getByRole('dialog', { name: /Move/ })
+  await expect(panel).toBeVisible()
+  await panel.getByRole('button', { name: /^Close/ }).first().click()
+  await expect(panel).toHaveCount(0)
+
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await expect(module).not.toContainText('$')
+  await expect(module.locator('[data-meter]')).toHaveCount(0)
+  await expect(rows.nth(0)).toHaveText('GroceriesHiddenleft')
+  await page.evaluate(() => document.documentElement.classList.remove('redacted'))
+
+  await layer(page).getByRole('button', { name: 'Back to Home' }).click()
+  const cards = page.locator('.console-home').getByRole('group', { name: 'Budget category cards' }).getByRole('button')
+  await expect(cards.nth(0)).toContainText('of $800.00 · 69%')
 })

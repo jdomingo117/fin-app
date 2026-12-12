@@ -1,5 +1,7 @@
 import { addDays, remainingDays } from './budget'
-import type { BudgetPresentation } from './budgetPresentation'
+import { categoryDisplayName } from '../data'
+import type { BudgetPresentation, BudgetValue } from './budgetPresentation'
+import { categoryProgress } from './consoleHome'
 
 /* Console Budget derivations. Every figure comes from `budgetPresentation`
  * and keeps its qualification. Nothing here reads, writes or keeps time. */
@@ -90,4 +92,22 @@ export function heroQualification(p: BudgetPresentation, behindAccounts = 0) {
 export function heroQualified(p: BudgetPresentation) {
   const remaining = p.everyday.remaining
   return remaining.freshness === 'stale' || remaining.availability === 'unavailable' || p.coverage === 'partial' || p.coverage === 'unknown'
+}
+
+export type BudgetCategoryRow = {
+  id: string; name: string; planned: BudgetValue; spent: BudgetValue; remaining: BudgetValue; carry: BudgetValue
+  progress?: number; over: boolean
+}
+
+/**
+ * The everyday allowance as category rows: each category limit, then the rest of
+ * everyday spending, or one row when the plan has no limits. None when the
+ * category details are unavailable.
+ */
+export function budgetCategoryRows(p: Pick<BudgetPresentation, 'categoryMode' | 'categories' | 'other' | 'everyday'>): BudgetCategoryRow[] {
+  const row = (id: string, name: string, { planned, spent, remaining, carry }: Pick<BudgetCategoryRow, 'planned' | 'spent' | 'remaining' | 'carry'>) =>
+    ({ id, name, planned, spent, remaining, carry, ...categoryProgress(planned, spent) })
+  if (p.categoryMode === 'unavailable') return []
+  if (p.categoryMode === 'pool') return [row(p.everyday.id ?? 'everyday', 'Everyday spending', p.everyday)]
+  return [...p.categories.map(category => row(category.id, categoryDisplayName(category.name), category)), row('other', 'Other everyday spending', p.other)]
 }

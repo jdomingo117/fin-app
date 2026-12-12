@@ -43,6 +43,15 @@ export type BudgetHomeCards =
   | { state: 'cards'; cards: BudgetHomeCard[]; total: number }
 
 /** Never starts a Budget read. A session that hasn't opened Budget stays `cold`. */
+/**
+ * Spent as a whole percent of planned, rounded down and held between 0 and 100,
+ * and whether spending passed the plan. Home's and Budget's category cards share it.
+ */
+export function categoryProgress(planned: BudgetValue, spent: BudgetValue): { progress?: number; over: boolean } {
+  if (planned.availability !== 'known' || spent.availability !== 'known' || planned.cents <= 0) return { over: false }
+  return { progress: Math.max(0, Math.min(100, Math.floor(spent.cents * 100 / planned.cents))), over: spent.cents > planned.cents }
+}
+
 export function budgetHomeCards(loaded: boolean, readState: BudgetReadState, preview: BudgetPresentation | undefined, limit = 4): BudgetHomeCards {
   if (!loaded) return { state: readState === 'failed' ? 'failed' : readState === 'idle' ? 'cold' : 'loading' }
   if (!preview || preview.state === 'empty') return { state: 'no-plan' }
@@ -55,10 +64,7 @@ export function budgetHomeCards(loaded: boolean, readState: BudgetReadState, pre
   // Budget's own order, matching its category table, so a card is easy to find on the hub.
   const cards = preview.categories.map((row): BudgetHomeCard => {
     const { planned, spent } = row
-    const measured = planned.availability === 'known' && spent.availability === 'known' && planned.cents > 0
-    const progress = measured ? Math.max(0, Math.min(100, Math.floor(spent.cents * 100 / planned.cents))) : undefined
-    return { id: row.id, categoryId: row.categoryId, name: categoryDisplayName(row.name), planned, spent, progress,
-      over: measured && spent.cents > planned.cents }
+    return { id: row.id, categoryId: row.categoryId, name: categoryDisplayName(row.name), planned, spent, ...categoryProgress(planned, spent) }
   })
   return { state: 'cards', cards: cards.slice(0, limit), total: cards.length }
 }

@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { auditConsoleChrome } from './fixtures/console-leftovers'
 import { dashboard, signInForConsole } from './fixtures/console-review'
-import { workflowReplies } from './fixtures/console-workflow-replies'
+import { withBudgetLimits, workflowReplies, type BudgetLimitFixture, budgetLimitFixtures } from './fixtures/console-workflow-replies'
 
 // Phase 6A: Home cards, the Overview goal ring and key hints. Every case starts from the Console default.
 const sectionRow = (page: Page) => page.getByRole('toolbar', { name: 'Money sections' })
@@ -16,31 +16,18 @@ const back = (page: Page) => page.locator('.console-route-layer:not([inert])').g
 const everyday = '64ddbad1-3d5b-4840-a2c7-30192dc77993'
 const savings = '2b36ecb2-2ade-4b81-b26a-cb73d95d829b'
 
-type Limit = { id: string; name: string; amount: number; used?: number }
-const limits: Limit[] = [
-  { id: 'groceries', name: 'Groceries', amount: 80_000, used: 55_550 },
-  { id: 'dining', name: 'Dining out', amount: 30_000, used: 31_240 },
-  { id: 'transport', name: 'Transport', amount: 25_000, used: 6_200 },
-  { id: 'household', name: 'Household supplies and repairs for the whole apartment', amount: 15_000, used: 12_000 },
-  { id: 'gifts', name: 'Gifts', amount: 10_000, used: 1_000 },
-]
+type Limit = BudgetLimitFixture
+const limits = budgetLimitFixtures
 const goal = { id: '4c5ad5f6-0b9f-4f5f-9a37-6c0bb3c9ad10', name: 'Emergency fund' }
 
 /** Workflow fixtures plus Budget category limits and one planning goal over Everyday and savings. */
 function replies(budgetLimits: Limit[] = limits) {
   const workflow = workflowReplies()
   const reads: string[] = []
+  const budget = withBudgetLimits(workflow.reply, budgetLimits)
   function reply(resource: string, request: Request, fallback: unknown) {
     reads.push(resource)
-    const base = workflow.reply(resource, request, fallback)
-    const body = request.method() === 'POST' ? request.postDataJSON() ?? {} : {}
-    if (resource === 'query-budget' && !body.action?.match(/^(draft|account_activity|sources|operation)$/) && base?.json) {
-      const snapshot = base.json as { details: Record<string, unknown> }
-      snapshot.details.taxonomy = budgetLimits.map(({ id, name }) => ({ id, name }))
-      snapshot.details.limits = budgetLimits.map(({ id, amount, used }) => ({ id: 'limit-' + id, category_id: id, subcategory_id: null,
-        custom_subcategory_id: null, amount_cents: amount, used_cents: used, remaining_cents: used === undefined ? null : amount - used, opening_carry_cents: 0 }))
-      return base
-    }
+    const base = budget(resource, request, fallback)
     if (resource === 'planning_goals') return { json: [{ id: goal.id, name: goal.name, metric: 'cash', target_cents: 15_000_000,
       target_date: null, status: 'active', updated_at: '2026-11-01T00:00:00Z' }] }
     if (resource === 'planning_goal_accounts') return { json: [everyday, savings].map(account_id => ({ goal_id: goal.id, account_id, planning_goals: { tenant_id: 'fixture' } })) }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { dailyAllowance, daysAfterToday, heroFigures, heroQualification, heroQualified, periodDates, periodLine } from './budgetConsole'
+import { budgetCategoryRows, dailyAllowance, daysAfterToday, heroFigures, heroQualification, heroQualified, periodDates, periodLine } from './budgetConsole'
 import type { BudgetPresentation, BudgetValue } from './budgetPresentation'
+import { categoryProgress } from './consoleHome'
 
 type Dated = Pick<BudgetPresentation, 'phase' | 'period'>
 const november = { id: 'p', start: '2026-11-01', endExclusive: '2026-12-01', timezone: 'Australia/Sydney', frequency: 'monthly', transition: false }
@@ -109,5 +110,33 @@ describe('heroFigures', () => {
   it('says the figures rest on recorded activity when an account is behind', () => {
     expect(heroQualification(budget('2026-11-22', 57780), 2)).toBe('Based on recorded activity so far.')
     expect(heroQualification(budget('2026-11-22', 57780))).toBe('Based on your selected-account history.')
+  })
+})
+
+describe('categoryProgress', () => {
+  it('rounds down, holds the meter between 0 and 100 and marks spending past the plan', () => {
+    expect(categoryProgress(value(80000), value(55550))).toEqual({ progress: 69, over: false })
+    expect(categoryProgress(value(30000), value(31240))).toEqual({ progress: 100, over: true })
+    expect(categoryProgress(value(30000), value(30000))).toEqual({ progress: 100, over: false })
+    expect(categoryProgress(value(30000), value(-500))).toEqual({ progress: 0, over: false })
+  })
+  it('measures nothing without both amounts or with no plan', () => {
+    expect(categoryProgress(value(80000), value(null))).toEqual({ over: false })
+    expect(categoryProgress(value(0), value(100))).toEqual({ over: false })
+  })
+})
+
+describe('budgetCategoryRows', () => {
+  const row = (planned: number, spent: number, remaining: number) => ({ planned: value(planned), spent: value(spent), remaining: value(remaining), carry: value(0) })
+  const base = { everyday: { id: 'line', ...row(95000, 37220, 57780) }, other: row(30000, 10000, 20000) }
+  it('lists each limit, then the rest of everyday spending', () => {
+    const rows = budgetCategoryRows({ ...base, categoryMode: 'limits',
+      categories: [{ id: 'limit-g', name: 'Groceries', ...row(80000, 55550, 24450) }] } as unknown as BudgetPresentation)
+    expect(rows.map(r => [r.id, r.name, r.progress, r.over])).toEqual([['limit-g', 'Groceries', 69, false], ['other', 'Other everyday spending', 33, false]])
+  })
+  it('has one row for a plan without limits, and none when details are unavailable', () => {
+    expect(budgetCategoryRows({ ...base, categoryMode: 'pool', categories: [] } as unknown as BudgetPresentation)
+      .map(r => [r.id, r.name, r.progress])).toEqual([['line', 'Everyday spending', 39]])
+    expect(budgetCategoryRows({ ...base, categoryMode: 'unavailable', categories: [] } as unknown as BudgetPresentation)).toEqual([])
   })
 })

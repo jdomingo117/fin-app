@@ -5,7 +5,9 @@ import { Button } from '../../components/Controls'
 import { OperationStatusPanel,OperationProgress } from '../../components/OperationStatus'
 import { BUDGET_ENABLED } from '../../lib/budgetWorkspace'
 import '../budget.css'
-import BudgetItems from '../../components/BudgetItems'
+import { BudgetItemsSection, useBudgetItems } from '../../components/BudgetItems'
+import BudgetCategories from './BudgetCategories'
+import './console-budget.css'
 import BudgetLifecycle from '../../components/BudgetLifecycle'
 import BudgetValue from '../../components/BudgetValue'
 import BudgetPageHeader from '../../components/budget/BudgetPageHeader'
@@ -47,6 +49,7 @@ export default function ConsoleBudget() {
   const redacted = useRedactBalances()
   const unavailable = budget.errorKind!=='save' && (error || (!BUDGET_ENABLED && "Budget isn't available for this account yet."))
   const editorSaveFailed = !!budget.editing && budget.errorKind==='save' && !pending
+  const items = useBudgetItems()
   const behind = useBehindAccounts(presentation.phase === 'current', presentation.period?.asOf)
   const hero = heroFigures(presentation, behind.length)
   const figure: ConsoleFigure = s?.plan
@@ -62,7 +65,7 @@ export default function ConsoleBudget() {
   const { planned, spent } = presentation.everyday
   const art: ConsoleArt | undefined = used === undefined || planned.availability !== 'known' || spent.availability !== 'known' ? undefined
     : { label: `Everyday plan used, ${fmtCents(spent.cents)} of ${fmtCents(planned.cents)}`, percent: used, caption: 'plan used' }
-  return <ConsoleHub id="budget" title="Budget" compactLabel={figure.label} period={periodLine(presentation)} figure={figure} strip={strip} art={art}
+  return <ConsoleHub id="budget" title="Budget" compactLabel={s?.plan ? (hero.remaining !== undefined && hero.remaining < 0 ? 'Over the everyday plan' : 'Left for everyday spending') : figure.label} period={periodLine(presentation)} figure={figure} strip={strip} art={art}
     entry={route?.entry?.id === 'budget' ? route.entry : undefined} onBack={() => route?.back()} redacted={redacted}>
   {/* Content 6B-2 restyles keeps its workflow-hub look inside console-budget-workflows. */}
   <div className="console-budget-workflows"><div ref={root} className="budget-workspace">
@@ -108,6 +111,7 @@ export default function ConsoleBudget() {
           <div className="budget-hero-forecast"><BudgetForecast/></div>
         </section>
         <BudgetAttention/>
+        {items&&<BudgetCategories model={items} redacted={redacted}/>}
         <BudgetIncomeDisclosure presentation={presentation} canEdit={canEdit} onEdit={editPlan} consoleTitles/>
         <BudgetLearningLink onGuide={()=>focusSection('budget-guide')}/>
         <details className="budget-guidance"><summary>Recorded figures and budget guide</summary><Grid>
@@ -120,7 +124,7 @@ export default function ConsoleBudget() {
         <Tile title="How your budget works"><div id="budget-guide" role="region" aria-label="How your budget works" tabIndex={-1}><ol className="list-decimal space-y-2 pl-5 body-copy"><li>Estimate income for this period.</li><li>Give it jobs: everyday spending, bills or setting money aside.</li><li>Match activity below to keep bills, goals and everyday spending separate.</li></ol><p className="detail-copy mt-3 text-muted">Allowances do not move money. Recorded spending, planned reserves and confirmed funding are different parts of the picture.</p></div></Tile>
       </Grid></details></div>{view==='plan'?<BudgetPlan presentation={presentation} canEdit={canEdit} onEdit={editPlan} onActivity={()=>setView('overview')}/>:null}
       {s.details?.lifecycle?.state!=='current'&&<p className="outcome-panel mt-4">Saved history is read-only here. Review and carry controls remain available; correct recorded activity in Ledger. Changing past plans and account settings is not available in this preview.</p>}
-      <div hidden={view!=='overview'}><BudgetItems/></div>
+      <div hidden={view!=='overview'}>{items&&<BudgetItemsSection model={items}/>}</div>
       <div id="budget-controls" tabIndex={-1}><BudgetLifecycle active={view==='history'} onOpen={()=>setView('history')}/></div>
     </>:s&&!loading?<BudgetEntry workspace={w}/>:null}
   </div></div>

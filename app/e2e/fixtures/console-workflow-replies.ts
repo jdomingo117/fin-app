@@ -161,3 +161,29 @@ export function workflowReplies({ loseBudgetReceipt = false, ledgerRows = 0 } = 
   }
   return { reply, writes, budgetChecks, expected: { everyday, lineId, parentId, transferId } }
 }
+
+export type BudgetLimitFixture = { id: string; name: string; amount: number; used?: number }
+type Reply = (resource: string, request: Request, fallback: unknown) => { json?: unknown } | undefined | null | unknown
+
+/** Adds category limits, with their names, to every saved Budget read a reply returns. */
+export function withBudgetLimits<R extends Reply>(reply: R, limits: BudgetLimitFixture[]) {
+  return ((resource: string, request: Request, fallback: unknown) => {
+    const base = reply(resource, request, fallback) as { json?: { details?: Record<string, unknown> } } | undefined
+    const body = request.method() === 'POST' ? request.postDataJSON() ?? {} : {}
+    if (resource === 'query-budget' && !body.action?.match(/^(draft|account_activity|sources|operation)$/) && base?.json?.details) {
+      base.json.details.taxonomy = limits.map(({ id, name }) => ({ id, name }))
+      base.json.details.limits = limits.map(({ id, amount, used }) => ({ id: 'limit-' + id, category_id: id, subcategory_id: null,
+        custom_subcategory_id: null, amount_cents: amount, used_cents: used, remaining_cents: used === undefined ? null : amount - used, opening_carry_cents: 0 }))
+    }
+    return base
+  }) as R
+}
+
+/** Five fictional limits: one under, one over, one low, one with a long name and one past Home's four cards. */
+export const budgetLimitFixtures: BudgetLimitFixture[] = [
+  { id: 'groceries', name: 'Groceries', amount: 80_000, used: 55_550 },
+  { id: 'dining', name: 'Dining out', amount: 30_000, used: 31_240 },
+  { id: 'transport', name: 'Transport', amount: 25_000, used: 6_200 },
+  { id: 'household', name: 'Household supplies and repairs for the whole apartment', amount: 15_000, used: 12_000 },
+  { id: 'gifts', name: 'Gifts', amount: 10_000, used: 1_000 },
+]

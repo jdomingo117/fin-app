@@ -1,0 +1,2 @@
+/* Console Budget. Classic Budget styles live in views/budget.css. */
+.console-budget-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 14px 4px; }

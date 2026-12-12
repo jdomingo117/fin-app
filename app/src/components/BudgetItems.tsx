@@ -29,7 +29,8 @@ function Label({text,children,hint}:{text:string;children:ReactNode;hint?:string
 }
 function Amount({label,value,set,hint,optional=false}:{label:string;value:string;set:(v:string)=>void;hint?:string;optional?:boolean}){return <Label text={label} hint={hint}><input className="budget-input" aria-label={label} inputMode="decimal" required={!optional} value={value} onChange={e=>{set(e.target.value);e.target.setCustomValidity(optional&&!e.target.value?'':parseBudgetMoney(e.target.value)===null?'Enter zero or a positive amount with up to two decimal places.':'')}}/></Label>}
 
-export default function BudgetItems(){
+/** Budget's items and the task panels they open. Classic and Console compose them differently. */
+export function useBudgetItems(){
   const formatDay = useConsoleDayLabel()
  const b=useBudget(),s=b.snapshot,d=s?.details
  const presentation=budgetPresentation(s,b.readState,{pendingWrite:!!b.pending})
@@ -64,6 +65,24 @@ export default function BudgetItems(){
  const promptShown=hasUnplanned(presentation)&&!unplannedOk
  // Opens the bill suggestions and brings them into view.
  const findBills=d.recurring_evidence?()=>{const el=document.getElementById('budget-find-bills') as HTMLDetailsElement|null;if(el){el.open=true;el.scrollIntoView({block:'start'});el.querySelector('summary')?.focus()}}:undefined
+ const taskPanel=task&&<ItemTask key={task.kind==='item'?`${task.kind}:${task.item?.line_id??'new'}`:task.kind} task={task} close={()=>setTask(null)} committed={()=>setTask(null)}/>
+ return {b,s,d,presentation,canWrite,items,renderItem,setTask,hasBills,unplannedOk,setUnplannedOk,promptShown,findBills,taskPanel}
+}
+export type BudgetItemsModel=NonNullable<ReturnType<typeof useBudgetItems>>
+
+export default function BudgetItems(){
+ const m=useBudgetItems()
+ if(!m)return null
+ const {d,presentation,canWrite,setTask}=m
+ return <BudgetItemsSection model={m} allowance={<details className="budget-allowance-tools"><summary>Category limits and moving money</summary>
+  <BudgetEveryday presentation={presentation} canWrite={canWrite} rollover={!!d.rollover?.enabled} policyManaged={!!d.rollover_policy?.timeline.length} credits={fmtCents(d.unassigned_credit_cents)} excluded={fmtCents(d.excluded_cents)}
+   onMove={()=>setTask({kind:'move'})} onLimits={()=>setTask({kind:'limits'})} onActivity={()=>setTask({kind:'match',lineId:presentation.everyday.id??''})} onReserve={()=>setTask({kind:'item',type:'reserve'})} onTransfer={()=>setTask({kind:'item',type:'contribution'})}/>
+  </details>}/>
+}
+
+/** Bills, set-asides and goals. Classic passes its allowance tools; Console shows them in its Categories module. */
+export function BudgetItemsSection({model,allowance}:{model:BudgetItemsModel;allowance?:ReactNode}){
+ const {b,s,d,presentation,canWrite,items,renderItem,setTask,hasBills,unplannedOk,setUnplannedOk,promptShown,findBills,taskPanel}=model
  return <section className="mt-6 space-y-4" aria-label="Bills and savings goals">
   <BudgetUnplanned presentation={presentation} ok={unplannedOk} setOk={setUnplannedOk} hasBills={hasBills} canWrite={canWrite} onAddBill={()=>setTask({kind:'item',type:'bill'})} onSave={()=>setTask({kind:'item',type:'goal'})} onFindBills={findBills}/>
   <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-display text-2xl font-bold">Your budget in action</h3><p className="body-copy text-muted mt-1">Plan for the important things. Match real activity when it happens.</p></div>
@@ -71,17 +90,14 @@ export default function BudgetItems(){
   {d.undo_operation_id&&<Button variant="ghost" disabled={!canWrite} onClick={async()=>{if(window.confirm('Undo the latest compatible budget change? No bank or ledger transaction will be changed.'))await b.run({action:'undo',operation_id:d.undo_operation_id})}}>Undo last budget change</Button>}
   <div className="budget-overview-columns"><div className="budget-overview-primary">
   <BudgetCommitments items={items} presentation={presentation} renderItem={renderItem} onAddBill={canWrite&&!promptShown?()=>setTask({kind:'item',type:'bill'}):undefined} onFindBills={promptShown?undefined:findBills}/>
-  <details className="budget-allowance-tools"><summary>Category limits and moving money</summary>
-  <BudgetEveryday presentation={presentation} canWrite={canWrite} rollover={!!d.rollover?.enabled} policyManaged={!!d.rollover_policy?.timeline.length} credits={fmtCents(d.unassigned_credit_cents)} excluded={fmtCents(d.excluded_cents)}
-   onMove={()=>setTask({kind:'move'})} onLimits={()=>setTask({kind:'limits'})} onActivity={()=>setTask({kind:'match',lineId:presentation.everyday.id??''})} onReserve={()=>setTask({kind:'item',type:'reserve'})} onTransfer={()=>setTask({kind:'item',type:'contribution'})}/>
-  </details>
+  {allowance}
   {d.recurring_unavailable&&<p className="outcome-panel text-warn">Bill suggestions couldn’t be checked in time. Your saved plan is still available, and you can add bills yourself or refresh later.</p>}
   {d.recurring_evidence&&<BudgetBillFinder evidence={d.recurring_evidence} items={items} recurring={d.recurring} accountName={id=>s.accounts.find(a=>a.id===id)?.name??'Selected account'} canWrite={canWrite}
    onReview={(item,proposal)=>setTask({kind:'item',type:'bill',item,proposal})}/>}
   </div><div className="budget-overview-secondary">
   <BudgetGoals items={items} presentation={presentation} snapshot={s} canWrite={canWrite} onAdjust={item=>setTask({kind:'item',type:'goal',item})} onMatch={item=>setTask({kind:'match',lineId:item.line_id})} onAdd={()=>setTask({kind:'item',type:'goal'})}/>
   </div></div>
-  {task&&<ItemTask key={task.kind==='item'?`${task.kind}:${task.item?.line_id??'new'}`:task.kind} task={task} close={()=>setTask(null)} committed={()=>setTask(null)}/>}
+  {taskPanel}
  </section>
 }
 

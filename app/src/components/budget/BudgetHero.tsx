@@ -1,7 +1,7 @@
 import BudgetAttention from '../BudgetAttention'
 import BudgetForecast from './BudgetForecast'
 import BudgetValue from '../BudgetValue'
-import { remainingDays } from '../../lib/budget'
+import { daysAfterToday } from '../../lib/budgetConsole'
 import { fmtCents } from '../../data'
 import type { BudgetPresentation } from '../../lib/budgetPresentation'
 import { Link } from 'react-router-dom'
@@ -53,10 +53,7 @@ export default function BudgetHero({presentation:p,onEdit,canEdit,onFigures,onGu
   const gap=p.income.unallocated.availability==='known'&&p.income.unallocated.cents<0
   const meter=planned.availability==='known'&&planned.cents>0&&spent.availability==='known'
     ? Math.min(100,Math.max(0,spent.cents/planned.cents*100)):null
-  let days:number|null=null
-  if(p.phase==='current'&&p.period?.asOf&&(p.period.frequency==='monthly'||p.period.frequency==='fortnightly')){
-    try{days=remainingDays({start:p.period.start,end:p.period.endExclusive,timezone:p.period.timezone,frequency:p.period.frequency,transition:p.period.transition},p.period.asOf)}catch{}
-  }
+  const days=daysAfterToday(p)
   const qualification=behind.length?'Based on recorded activity so far.':remaining.freshness==='stale'?'Previously loaded figures · finish the data check or check the saved result.':
     remaining.availability==='unavailable'?'The information needed for this balance is unavailable. Review the figures or refresh saved data.':
     p.phase==='future'?'Future plan · this allowance is provisional, with no completed activity yet.':

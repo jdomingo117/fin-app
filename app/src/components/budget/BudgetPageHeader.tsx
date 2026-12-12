@@ -3,12 +3,9 @@ import { useBudget } from '../../contexts/BudgetContext'
 import { Select } from '../Controls'
 import { addDays } from '../../lib/budget'
 import type { BudgetPresentation } from '../../lib/budgetPresentation'
+import { budgetDate } from '../../lib/budgetConsole'
 
 export type BudgetView='overview'|'plan'|'history'
-export function budgetDate(date:string,monthOnly=false){
-  try{return new Intl.DateTimeFormat('en-AU',{...(monthOnly?{}:{day:'numeric' as const}),month:monthOnly?'long':'short',year:'numeric',timeZone:'UTC'}).format(new Date(`${date}T00:00:00Z`))}
-  catch{return date}
-}
 
 export default function BudgetPageHeader({presentation:p,view,onView,onSettings}:{
   presentation:BudgetPresentation;view:BudgetView;onView:(view:BudgetView)=>void;onSettings:()=>void

@@ -207,7 +207,7 @@ export function ConsoleHomeButton({ onBack }: { onBack: () => void }) {
 }
 
 export default function ConsoleHub({ id, title, compactLabel = title, period, figure, strip, art, heroArt, filters, tabs, entry, onBack, children, redacted }: {
-  id: 'income' | 'dashboard' | 'accounts' | 'expenses' | 'goals' | 'bills'
+  id: 'income' | 'dashboard' | 'accounts' | 'expenses' | 'goals' | 'bills' | 'budget'
   title: string
   /** Names the figure in the compact dock when the title alone wouldn't. */
   compactLabel?: string

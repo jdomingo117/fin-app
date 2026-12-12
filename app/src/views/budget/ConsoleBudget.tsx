@@ -1,4 +1,5 @@
-import { Screen, Grid } from '../../components/Screen'
+import { useOutletContext } from 'react-router-dom'
+import { Grid } from '../../components/Screen'
 import Tile from '../../components/Tile'
 import { Button } from '../../components/Controls'
 import { OperationStatusPanel,OperationProgress } from '../../components/OperationStatus'
@@ -13,23 +14,31 @@ import BudgetSettings from '../../components/budget/BudgetSettings'
 import BudgetTaskPanel from '../../components/BudgetTaskPanel'
 import BudgetPlan from '../../components/budget/BudgetPlan'
 import BudgetHistoryCoverage from '../../components/budget/BudgetHistoryCoverage'
-import { WorkflowSkeleton, WorkflowStatus } from '../../components/console/WorkflowHub'
+import { WorkflowSkeleton } from '../../components/console/WorkflowHub'
+import ConsoleHub, { type ConsoleFigure } from '../../components/console/ConsoleHub'
+import type { ConsoleOutlet } from '../../components/console/ConsoleViewport'
+import { periodLine } from '../../lib/budgetConsole'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
 import { AccountScope, BudgetEntry, BudgetSetupFlow, hasSetupFlow } from './BudgetSetup'
 import { useBudgetWorkspace } from './useBudgetWorkspace'
 
 /** Console's Budget page. Classic renders `ClassicBudget` in `views/Budget.tsx`. */
 export default function ConsoleBudget() {
+  const route = useOutletContext<ConsoleOutlet | null>()
   const w=useBudgetWorkspace('.console-budget-save-result')
   const {budget,role,tenantId,refreshMembership,presentation,view,setView,setSettingsOpen,settingsOpen,coverageOpen,setCoverageOpen,root,outdated,editPlan,focusSection}=w
   const {snapshot:s,loading,busy,error,notice,pending,canWrite}=budget
   const redacted = useRedactBalances()
   const unavailable = budget.errorKind!=='save' && (error || (!BUDGET_ENABLED && "Budget isn't available for this account yet."))
   const editorSaveFailed = !!budget.editing && budget.errorKind==='save' && !pending
-  return <Screen><div ref={root} className="budget-workspace">
-    {<WorkflowStatus label={s?.plan ? 'Left for everyday spending' : 'Spending plan'}>
-      {redacted ? 'Hidden' : s?.plan ? <BudgetValue value={presentation.everyday.remaining}/> : loading ? 'Loading' : s ? 'No active plan' : 'Unavailable'}
-    </WorkflowStatus>}
+  const remaining = presentation.everyday.remaining
+  const figure: ConsoleFigure = s?.plan
+    ? { label: 'Left for everyday spending', ...remaining.availability === 'known' ? { cents: remaining.cents } : { placeholder: 'Unavailable' } }
+    : { label: 'Spending plan', placeholder: loading ? 'Loading…' : s ? 'No active plan' : 'Unavailable' }
+  return <ConsoleHub id="budget" title="Budget" compactLabel={figure.label} period={periodLine(presentation)} figure={figure} strip={[]}
+    entry={route?.entry?.id === 'budget' ? route.entry : undefined} onBack={() => route?.back()} redacted={redacted}>
+  {/* Content 6B-2 restyles keeps its workflow-hub look inside console-budget-workflows. */}
+  <div className="console-budget-workflows"><div ref={root} className="budget-workspace">
     {s&&<BudgetPageHeader presentation={presentation} view={view} onView={setView} onSettings={()=>setSettingsOpen(true)}/>}
     {settingsOpen&&s?.plan&&<BudgetSettings onClose={()=>setSettingsOpen(false)}/>}
     {coverageOpen&&s&&!s.plan&&role==='owner'&&<BudgetTaskPanel title="Account history coverage" onClose={()=>setCoverageOpen(false)} resetKey={s.source_revision} completion="recovery"><BudgetHistoryCoverage/></BudgetTaskPanel>}
@@ -74,5 +83,6 @@ export default function ConsoleBudget() {
       <div hidden={view!=='overview'}><BudgetItems/></div>
       <div id="budget-controls" tabIndex={-1}><BudgetLifecycle active={view==='history'} onOpen={()=>setView('history')}/></div>
     </>:s&&!loading?<BudgetEntry workspace={w}/>:null}
-  </div></Screen>
+  </div></div>
+  </ConsoleHub>
 }

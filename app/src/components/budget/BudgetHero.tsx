@@ -12,14 +12,14 @@ const dayFmt=new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',timeZo
 const at=(date:string)=>{try{return dayFmt.format(new Date(`${date}T00:00:00Z`))}catch{return date}}
 
 /** Names the accounts that are behind and where to fix them. Shown above the balance it affects. */
-export function MissingActivityNotice({behind,titleClass}:{behind:BehindAccount[];titleClass?:string}){
+function MissingActivityNotice({behind}:{behind:BehindAccount[]}){
   const hasImports=behind.some(account=>account.source==='import')
   const hasSyncs=behind.some(account=>account.source==='sync')
   return <section className="budget-missing-activity" aria-label="Account activity warning">
     <div className="budget-missing-activity-heading">
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 8v4m0 4h.01M10.3 4.8l-8 13.2A1.9 1.9 0 0 0 4 21h16a1.9 1.9 0 0 0 1.7-3l-8-13.2a2 2 0 0 0-3.4 0Z"/></svg>
       <div role="status">
-        <h3 data-module-title className={titleClass}>Recent spending may be missing</h3>
+        <h3 data-module-title>Recent spending may be missing</h3>
         <p>Your remaining budget may be overstated.</p>
       </div>
     </div>
@@ -44,12 +44,12 @@ export function MissingActivityNotice({behind,titleClass}:{behind:BehindAccount[
 const fundingGap=(p:BudgetPresentation)=>p.income.unallocated.availability==='known'&&p.income.unallocated.cents<0
 
 /** The plan's funding gap, shown on narrow screens where the income disclosure sits further down. */
-export function FundingGapNotice({presentation:p}:{presentation:BudgetPresentation}){
+function FundingGapNotice({presentation:p}:{presentation:BudgetPresentation}){
   return fundingGap(p)?<p className="budget-phone-funding-notice">{p.income.unallocated.freshness==='stale'?'Previously loaded funding gap':p.phase==='future'?'Future plan funding gap':'Plan funding gap'}: <BudgetValue name="phone-funding-gap" value={p.income.unallocated}/></p>:null
 }
 
 /** Points to pay that has no job yet. */
-export function UnplannedPay({presentation:p,onUnplanned}:{presentation:BudgetPresentation;onUnplanned?:()=>void}){
+function UnplannedPay({presentation:p,onUnplanned}:{presentation:BudgetPresentation;onUnplanned?:()=>void}){
   return onUnplanned&&p.phase!=='past'&&p.income.unallocated.availability==='known'&&p.income.unallocated.cents>0?<p className="budget-hero-unplanned"><button type="button" className="budget-text-action" onClick={onUnplanned}>{fmtCents(p.income.unallocated.cents)} of your pay isn’t planned yet <span aria-hidden="true">↓</span></button></p>:null
 }
 

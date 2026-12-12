@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { auditConsoleChrome } from './fixtures/console-leftovers'
 import { dashboard, signInForConsole } from './fixtures/console-review'
-import { budgetLimitFixtures, withBudgetLimits, workflowReplies } from './fixtures/console-workflow-replies'
+import { budgetLimitFixtures, withBudgetAttention, withBudgetLimits, workflowReplies } from './fixtures/console-workflow-replies'
 
 // The fictional fixture: a November plan on 22 November, with one account behind, with $950.00 for everyday spending,
 // $372.20 spent and $577.80 left, and $3,550.00 of $4,500.00 expected pay not planned yet.
@@ -88,4 +88,52 @@ test('Category rows share Home’s percent and open the same Budget tasks', asyn
   await layer(page).getByRole('button', { name: 'Back to Home' }).click()
   const cards = page.locator('.console-home').getByRole('group', { name: 'Budget category cards' }).getByRole('button')
   await expect(cards.nth(0)).toContainText('of $800.00 · 69%')
+})
+
+test('Needs attention lists each check as a row with its actions, reminders and review', async ({ page }) => {
+  const workflow = workflowReplies()
+  await openBudget(page, withBudgetAttention(withBudgetLimits(workflow.reply, budgetLimitFixtures), [
+    { key: 'category:limit-dining', kind: 'overspend', label: 'Dining out', gap_cents: -1_240 },
+    { key: 'bill:rent', kind: 'bill_unmatched', label: 'Rent', gap_cents: -180_000, due_date: '2026-11-28' },
+  ]))
+  page.on('dialog', dialog => void dialog.accept())
+  const module = layer(page).getByRole('region', { name: 'Needs attention' })
+  const rows = module.getByRole('list', { name: 'Things to check' }).getByRole('listitem')
+  await expect(module).toContainText('2 to check.')
+  // Missing activity, unplanned pay, then the priority check.
+  await expect(rows).toHaveCount(3)
+  await expect(rows.nth(0)).toContainText('Recent spending may be missing')
+  await expect(rows.nth(1)).toContainText('Some of your pay isn’t planned yet')
+  await expect(rows.nth(1)).toContainText('$3,550.00')
+  const dining = rows.nth(2)
+  await expect(dining).toContainText('Dining outNeeds a look · Plan shortfall')
+  await expect(dining).toContainText('$12.40')
+
+  // Review takes focus to the category's row.
+  await dining.getByRole('button', { name: 'Review Dining out' }).click()
+  await expect(layer(page).locator('[data-budget-category="limit-dining"]')).toBeFocused()
+
+  await module.getByRole('button', { name: 'See all 2 budget checks' }).click()
+  await expect(rows).toHaveCount(4)
+  await expect(rows.nth(3)).toContainText('RentNeeds a look · Payment date 28 Nov · Still to match')
+
+  // The review form opens on its heading, and leaving it returns focus to the row's button.
+  await rows.nth(3).getByRole('button', { name: 'Review this check' }).click()
+  const form = module.getByRole('form', { name: 'Review budget check' })
+  await expect(form.getByRole('heading', { name: /Rent/ })).toBeFocused()
+  await form.getByRole('button', { name: 'Leave review choice' }).click()
+  await expect(form).toHaveCount(0)
+  await expect(rows.nth(3).getByRole('button', { name: 'Review this check' })).toBeFocused()
+
+  // A reminder goes through manage-budget, and the read that follows shows it snoozed.
+  await rows.nth(2).getByRole('button', { name: 'Remind me on 29 Nov' }).click()
+  await expect(module).toContainText('1 to check · 1 done or snoozed.')
+  expect(workflow.writes.find(write => write.body.action === 'set_attention')?.body).toMatchObject(
+    { issue_key: 'category:limit-dining', state: 'snoozed', until: '2026-11-29' })
+  await expect(module.getByRole('list', { name: 'Gaps that remain' })).toContainText('Dining outShow again 29 Nov$12.40')
+
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await expect(module).not.toContainText('$')
+  await page.evaluate(() => document.documentElement.classList.remove('redacted'))
+  await checkAxe(page)
 })

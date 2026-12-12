@@ -11,8 +11,8 @@ import './console-budget.css'
 import BudgetLifecycle from '../../components/BudgetLifecycle'
 import BudgetValue from '../../components/BudgetValue'
 import BudgetPageHeader from '../../components/budget/BudgetPageHeader'
-import { BudgetEvidence, BudgetIncomeDisclosure, BudgetLearningLink, EverydayCalculation, EverydayMeaning, FundingGapNotice, MissingActivityNotice, UnplannedPay } from '../../components/budget/BudgetHero'
-import BudgetAttention from '../../components/BudgetAttention'
+import { BudgetEvidence, BudgetIncomeDisclosure, BudgetLearningLink, EverydayCalculation, EverydayMeaning } from '../../components/budget/BudgetHero'
+import BudgetNeedsAttention from './BudgetNeedsAttention'
 import BudgetForecast from '../../components/budget/BudgetForecast'
 import { useBehindAccounts } from '../../components/budget/useBehindAccounts'
 import BudgetSettings from '../../components/budget/BudgetSettings'
@@ -101,17 +101,14 @@ export default function ConsoleBudget() {
     {hasSetupFlow(w)?<BudgetSetupFlow workspace={w}/>:s?.plan?<>
       {s.details?.controls?.paused&&<p className="budget-state-strip">Budget paused · real bills and recorded activity can still change. <button type="button" className="budget-text-action" onClick={()=>setSettingsOpen(true)}>Review budget settings</button></p>}
       <div hidden={view!=='overview'}>
-        {behind.length>0&&<div data-budget-module className="console-budget-attention"><MissingActivityNotice behind={behind} titleClass="console-module-title"/></div>}
+        <BudgetNeedsAttention presentation={presentation} behind={behind} redacted={redacted} onUnplanned={()=>focusSection('budget-unplanned')}/>
+        {items&&<BudgetCategories model={items} redacted={redacted}/>}
         <section data-budget-module className="console-budget-basis" aria-label="About your everyday balance">
-          <FundingGapNotice presentation={presentation}/>
           <EverydayMeaning presentation={presentation}/>
-          <UnplannedPay presentation={presentation} onUnplanned={()=>focusSection('budget-unplanned')}/>
           <BudgetEvidence presentation={presentation} behindAccounts={behind.length} onFigures={()=>focusSection('budget-figures')}/>
           <EverydayCalculation presentation={presentation}/>
           <div className="budget-hero-forecast"><BudgetForecast/></div>
         </section>
-        <BudgetAttention/>
-        {items&&<BudgetCategories model={items} redacted={redacted}/>}
         <BudgetIncomeDisclosure presentation={presentation} canEdit={canEdit} onEdit={editPlan} consoleTitles/>
         <BudgetLearningLink onGuide={()=>focusSection('budget-guide')}/>
         <details className="budget-guidance"><summary>Recorded figures and budget guide</summary><Grid>

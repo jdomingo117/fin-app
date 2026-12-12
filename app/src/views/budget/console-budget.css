@@ -1,2 +1,7 @@
 /* Console Budget. Classic Budget styles live in views/budget.css. */
 .console-budget-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 14px 4px; }
+.console-budget-attention-rows .console-row { align-items: flex-start; }
+.console-budget-attention-rows .console-row-text > span:first-child { white-space: normal; }
+.console-budget-attention-rows .console-row-text .console-warning { margin: 4px 0 0; }
+.console-budget-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
+.console-budget-row-actions:empty { display: none; }

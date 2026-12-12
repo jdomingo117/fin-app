@@ -187,3 +187,29 @@ export const budgetLimitFixtures: BudgetLimitFixture[] = [
   { id: 'household', name: 'Household supplies and repairs for the whole apartment', amount: 15_000, used: 12_000 },
   { id: 'gifts', name: 'Gifts', amount: 10_000, used: 1_000 },
 ]
+
+export type AttentionFixture = { key: string; kind: string; label: string; gap_cents: number | null; due_date?: string | null; line_id?: string }
+
+/**
+ * Adds budget checks to every saved Budget read. A `set_attention` write moves
+ * a check to its new state, as the server does, so the next read shows it.
+ */
+export function withBudgetAttention<R extends Reply>(reply: R, issues: AttentionFixture[]) {
+  let version = 1
+  const states = new Map(issues.map(issue => [issue.key, { state: 'active', until: null as string | null }]))
+  return ((resource: string, request: Request, fallback: unknown) => {
+    const body = request.method() === 'POST' ? request.postDataJSON() ?? {} : {}
+    if (resource === 'manage-budget' && body.action === 'set_attention') {
+      states.set(body.issue_key, { state: body.state, until: body.until })
+      version++
+    }
+    const base = reply(resource, request, fallback) as { json?: { details?: Record<string, unknown> } } | undefined
+    if (resource === 'query-budget' && !body.action?.match(/^(draft|account_activity|sources|operation)$/) && base?.json?.details) {
+      const items = issues.map((issue, priority) => ({ due_date: null, available_cents: null, threshold_cents: 2_500, priority,
+        issue_hash: 'hash-' + issue.key, reopened: false, reopen_reason: null, ...issue, ...states.get(issue.key) }))
+      base.json.details.attention = { items, total: items.length, active_count: items.filter(item => item.state === 'active').length,
+        version: String(version), as_of: '2026-11-22', editable: true, undo_operation_id: null, forecast_available: true }
+    }
+    return base
+  }) as R
+}

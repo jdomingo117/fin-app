@@ -60,16 +60,16 @@ export function EverydayMeaning({presentation:p}:{presentation:BudgetPresentatio
 }
 
 /** How the everyday balance is worked out, line by line. */
-export function EverydayCalculation({presentation:p}:{presentation:BudgetPresentation}){
+function EverydayCalculation({presentation:p}:{presentation:BudgetPresentation}){
   const {planned,spent,remaining,carry,rightsMoved}=p.everyday
   return <details className="budget-calculation"><summary aria-label="How it works: your everyday balance">How it works</summary><div className="budget-calculation-body"><p>Your everyday amount, plus anything carried over or moved in, minus what you’ve spent on everyday things. Bills and savings goals are counted separately, and refunds reduce spending.</p><dl className="budget-totals"><dt>Planned for everyday</dt><dd><BudgetValue value={planned}/></dd>{(carry.availability!=='known'||carry.cents!==0)&&<><dt>Carried over from last budget</dt><dd><BudgetValue value={carry}/></dd></>}{(rightsMoved.availability!=='known'||rightsMoved.cents!==0)&&<><dt>Moved in from a set-aside</dt><dd><BudgetValue name="everyday-rights" value={rightsMoved}/></dd></>}<dt>Spent so far</dt><dd><BudgetValue value={spent}/></dd><dt>Left</dt><dd><BudgetValue value={remaining}/></dd></dl></div></details>
 }
 
 /** Expected income, what has arrived and what still needs a job. */
-export function BudgetIncomeDisclosure({presentation:p,canEdit,onEdit,consoleTitles}:{presentation:BudgetPresentation;canEdit:boolean;onEdit:()=>void;consoleTitles?:boolean}){
+function BudgetIncomeDisclosure({presentation:p,canEdit,onEdit}:{presentation:BudgetPresentation;canEdit:boolean;onEdit:()=>void}){
   const gap=fundingGap(p)
-  return <details data-budget-module={consoleTitles ? '' : undefined} className="budget-income-disclosure"><summary data-module-title className={consoleTitles ? 'console-module-title' : undefined}>Income & allocations{gap&&<> · <span className="text-warn">Funding gap <BudgetValue name="overview-funding-gap" value={p.income.unallocated}/></span></>}{p.income.futureUnallocated.availability==='known'&&p.income.futureUnallocated.cents<0&&<> · Continuing plan needs funding</>}</summary>
-      <div className="budget-income"><h3 data-module-title className={consoleTitles ? 'console-module-title' : 'budget-eyebrow'}>Your income plan</h3><dl className="budget-income-totals"><div><dt>Expected this budget</dt><dd><BudgetValue name="hero-expected" value={p.income.expected}/></dd></div><div><dt>Received so far</dt><dd><BudgetValue name="hero-received" value={p.income.received}/></dd></div>{p.income.cashOnce.availability==='known'&&p.income.cashOnce.cents!==0&&<div><dt>Existing cash planned once</dt><dd><BudgetValue name="hero-cash" value={p.income.cashOnce}/></dd></div>}</dl>
+  return <details className="budget-income-disclosure"><summary data-module-title>Income & allocations{gap&&<> · <span className="text-warn">Funding gap <BudgetValue name="overview-funding-gap" value={p.income.unallocated}/></span></>}{p.income.futureUnallocated.availability==='known'&&p.income.futureUnallocated.cents<0&&<> · Continuing plan needs funding</>}</summary>
+      <div className="budget-income"><h3 data-module-title className="budget-eyebrow">Your income plan</h3><dl className="budget-income-totals"><div><dt>Expected this budget</dt><dd><BudgetValue name="hero-expected" value={p.income.expected}/></dd></div><div><dt>Received so far</dt><dd><BudgetValue name="hero-received" value={p.income.received}/></dd></div>{p.income.cashOnce.availability==='known'&&p.income.cashOnce.cents!==0&&<div><dt>Existing cash planned once</dt><dd><BudgetValue name="hero-cash" value={p.income.cashOnce}/></dd></div>}</dl>
         <div className={`budget-unallocated ${gap?'budget-funding-gap':''}`}><span>{gap?'Funding gap':'Still to plan'}</span><strong><BudgetValue name="hero-unallocated" value={p.income.unallocated}/></strong></div>
         <p className="budget-income-meaning">{gap?'Your allocations exceed expected resources by this amount. Review your plan to address the gap.':'Expected resources without an allocation yet. This is separate from everyday remaining; some income may not have arrived.'}</p>
         {p.income.futureUnallocated.availability==='known'&&p.income.futureUnallocated.cents<0&&<p className="budget-future-gap">Continuing plan gap: <strong><BudgetValue name="hero-future-gap" value={p.income.futureUnallocated}/></strong>. This is separate from this period’s plan.</p>}
@@ -79,15 +79,15 @@ export function BudgetIncomeDisclosure({presentation:p,canEdit,onEdit,consoleTit
 }
 
 /** How far to rely on the figures, with the way to the recorded totals. */
-export function BudgetEvidence({presentation:p,behindAccounts,onFigures}:{presentation:BudgetPresentation;behindAccounts:number;onFigures:()=>void}){
+function BudgetEvidence({presentation:p,behindAccounts,onFigures}:{presentation:BudgetPresentation;behindAccounts:number;onFigures:()=>void}){
   return <div className={`budget-hero-evidence ${heroQualified(p)?'budget-qualified':''}`}><p>{heroQualification(p,behindAccounts)}</p><button type="button" className="budget-text-action" onClick={onFigures}>About these figures <span aria-hidden="true">↗</span></button></div>
 }
 
-export function BudgetLearningLink({onGuide}:{onGuide:()=>void}){
+function BudgetLearningLink({onGuide}:{onGuide:()=>void}){
   return <div className="budget-learning-link"><span>New to budgeting, or need a refresher?</span><button type="button" className="budget-text-action" onClick={onGuide}>How your budget works <span aria-hidden="true">→</span></button></div>
 }
 
-/** Classic Budget's hero. Console composes the same parts in `views/budget/ConsoleBudget.tsx`. */
+/** Classic Budget's hero. Console's hero is the hub's figure, strip and ring in `views/budget/ConsoleBudget.tsx`. */
 export default function BudgetHero({presentation:p,onEdit,canEdit,onFigures,onGuide,onUnplanned}:{
   presentation:BudgetPresentation;onEdit:()=>void;canEdit:boolean;onFigures:()=>void;onGuide:()=>void;onUnplanned?:()=>void
 }){

@@ -183,10 +183,6 @@ html[data-theme="console"] .console-designed-scroll :is(.micro, .uppercase, .fie
 .console-workflow-hub .console-hub-scroll { padding: 12px var(--console-gutter) max(24px, env(safe-area-inset-bottom)); }
 .console-budget-workflows .budget-workspace { max-width: none; padding: 0; }
 .console-budget-workflows [data-budget-module] { padding: var(--console-workflow-padding); margin-block-end: var(--console-workflow-gap); }
-.console-budget-workflows .budget-hero-amount { font-weight: 250; }
-.console-budget-workflows .budget-view-switch { gap: 6px; }
-.console-budget-workflows .budget-view-switch .budget-tab { padding-inline: 13px; }
-.console-budget-workflows .budget-view-switch .budget-tab[aria-pressed="true"] { font-weight: 600; }
 html[data-theme="console"] :is(.console-workflow-hub, .console-budget-workflows, [aria-modal="true"]) :is(.uppercase, .micro, .field-label, .budget-eyebrow) { text-transform: none; letter-spacing: normal; }
 html[data-theme="console"] :is(.console-workflow-hub, .console-budget-workflows, .console-dialog) [data-shared-button] {
   border-radius: var(--console-button-radius);

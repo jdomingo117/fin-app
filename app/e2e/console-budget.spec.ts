@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { auditConsoleChrome } from './fixtures/console-leftovers'
 import { dashboard, signInForConsole } from './fixtures/console-review'
-import { budgetLimitFixtures, withBudgetAttention, withBudgetLimits, workflowReplies } from './fixtures/console-workflow-replies'
+import { budgetLimitFixtures, withBudgetAttention, withBudgetForecast, withBudgetLimits, workflowReplies } from './fixtures/console-workflow-replies'
 
 // The fictional fixture: a November plan on 22 November, with one account behind, with $950.00 for everyday spending,
 // $372.20 spent and $577.80 left, and $3,550.00 of $4,500.00 expected pay not planned yet.
@@ -136,4 +136,33 @@ test('Needs attention lists each check as a row with its actions, reminders and 
   await expect(module).not.toContainText('$')
   await page.evaluate(() => document.documentElement.classList.remove('redacted'))
   await checkAxe(page)
+})
+
+test('The spending estimate reads as one sentence and keeps how it works', async ({ page }) => {
+  await openBudget(page, withBudgetForecast(workflowReplies().reply))
+  const module = layer(page).getByRole('region', { name: 'Spending estimate' })
+  await expect(module.locator('.console-budget-estimate')).toHaveText(
+    'At this pace, everyday spending reaches about $656.07 by 30 Nov, $293.93 under your $950.00 plan.')
+  await expect(module.locator('.budget-forecast-comparison')).toHaveCount(0)
+  await module.getByText('How this estimate works').click()
+  await expect(module).toContainText('October 2026: $1,100.00 over 31 days · the middle month')
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await expect(module.locator('.console-budget-estimate')).toHaveText('At this pace, everyday spending finishes under your plan by 30 Nov.')
+  // The method's fixed "at least $25" rule is policy, not the owner's money.
+  await expect(module).not.toHaveText(/\$(?!25\b)\d/)
+  await page.evaluate(() => document.documentElement.classList.remove('redacted'))
+})
+
+test('A spending estimate that is likely to go over reads as a warning', async ({ page }) => {
+  await openBudget(page, withBudgetForecast(workflowReplies().reply, { status: 'likely_to_exceed', projected_cents: 120_000 }))
+  const module = layer(page).getByRole('region', { name: 'Spending estimate' })
+  await expect(module.locator('.console-warning')).toHaveText(
+    'At this pace, everyday spending reaches about $1,200.00 by 30 Nov, $250.00 over your $950.00 plan.')
+})
+
+test('A Budget without an estimate says so and offers a refresh', async ({ page }) => {
+  await openBudget(page)
+  const module = layer(page).getByRole('region', { name: 'Spending estimate' })
+  await expect(module).toContainText('The saved budget didn’t include an estimate. Refresh to check again.')
+  await expect(module.getByRole('button', { name: 'Refresh budget' })).toBeVisible()
 })

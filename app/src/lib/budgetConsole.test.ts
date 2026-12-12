@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { budgetCategoryRows, dailyAllowance, daysAfterToday, heroFigures, heroQualification, heroQualified, periodDates, periodLine } from './budgetConsole'
+import { budgetCategoryRows, dailyAllowance, forecastSentence, daysAfterToday, heroFigures, heroQualification, heroQualified, periodDates, periodLine } from './budgetConsole'
 import type { BudgetPresentation, BudgetValue } from './budgetPresentation'
 import { categoryProgress } from './consoleHome'
+import type { SpendingForecast } from './budgetForecast'
+import { fmtCents } from '../data'
 
 type Dated = Pick<BudgetPresentation, 'phase' | 'period'>
 const november = { id: 'p', start: '2026-11-01', endExclusive: '2026-12-01', timezone: 'Australia/Sydney', frequency: 'monthly', transition: false }
@@ -138,5 +140,48 @@ describe('budgetCategoryRows', () => {
     expect(budgetCategoryRows({ ...base, categoryMode: 'pool', categories: [] } as unknown as BudgetPresentation)
       .map(r => [r.id, r.name, r.progress])).toEqual([['line', 'Everyday spending', 39]])
     expect(budgetCategoryRows({ ...base, categoryMode: 'unavailable', categories: [] } as unknown as BudgetPresentation)).toEqual([])
+  })
+})
+
+describe('forecastSentence', () => {
+  const forecast = (flexible: Partial<SpendingForecast['flexible']>, phase: SpendingForecast['phase'] = 'current') =>
+    ({ phase, flexible: { available: true, reason: null, status: 'within_plan', allocation_cents: 95000, projected_cents: 80000, ...flexible } }) as SpendingForecast
+  const say = (f: SpendingForecast | undefined, problem: string | null = null, hidden = false) =>
+    forecastSentence(f, problem, { endExclusive: '2026-12-01', ready: true, money: hidden ? undefined : fmtCents })
+  it('says where everyday spending finishes against the plan', () => {
+    expect(say(forecast({}))).toEqual({ kind: 'estimate', tone: 'plain',
+      text: 'At this pace, everyday spending reaches about $800.00 by 30 Nov, $150.00 under your $950.00 plan.' })
+    expect(say(forecast({ projected_cents: 95000 }))).toMatchObject({
+      text: 'At this pace, everyday spending reaches about $950.00 by 30 Nov, right on your $950.00 plan.' })
+  })
+  it('warns when it is likely to go over, and keeps a small overage plain as Classic does', () => {
+    expect(say(forecast({ projected_cents: 120000, status: 'likely_to_exceed' }))).toEqual({ kind: 'estimate', tone: 'warn',
+      text: 'At this pace, everyday spending reaches about $1,200.00 by 30 Nov, $250.00 over your $950.00 plan.' })
+    expect(say(forecast({ projected_cents: 96000 }))).toMatchObject({ tone: 'plain', text: expect.stringContaining('$10.00 over your $950.00 plan') })
+  })
+  it('says the plan is already over', () => {
+    expect(say(forecast({ projected_cents: 130000, status: 'exceeded' }))).toEqual({ kind: 'estimate', tone: 'warn',
+      text: 'You’ve already spent more than your $950.00 plan. At this pace, everyday spending reaches about $1,300.00 by 30 Nov.' })
+  })
+  it('calls a future plan provisional', () => {
+    expect(say(forecast({}, 'future'))).toMatchObject({
+      text: 'This provisional plan expects about $800.00 of everyday spending by 30 Nov, $150.00 under your $950.00 plan.' })
+  })
+  it('leaves the amounts out when balances are hidden', () => {
+    expect(say(forecast({}), null, true)).toMatchObject({ text: 'At this pace, everyday spending finishes under your plan by 30 Nov.' })
+    expect(say(forecast({ status: 'exceeded', projected_cents: 130000 }), null, true)).toMatchObject({
+      text: 'You’ve already spent more than your everyday plan. At this pace, everyday spending finishes over your plan by 30 Nov.' })
+    expect(say(forecast({}, 'future'), null, true)).toMatchObject({
+      text: 'This provisional plan expects everyday spending to finish under your plan by 30 Nov.' })
+  })
+  it('explains an unavailable estimate with the existing reasons', () => {
+    expect(say(undefined, 'Spending forecast unavailable. Refresh saved data to check the estimate.')).toEqual({ kind: 'unavailable', refresh: true,
+      text: 'The saved budget didn’t include an estimate. Refresh to check again.' })
+    expect(forecastSentence(undefined, 'Refresh saved data before relying on a spending estimate. Previously loaded facts may be out of date.',
+      { endExclusive: '2026-12-01', ready: false })).toMatchObject({ kind: 'unavailable', refresh: true, text: expect.stringMatching(/^Refresh saved data/) })
+    expect(say(forecast({ available: false, reason: 'not_enough_history', projected_cents: null, status: 'unavailable' }))).toEqual({
+      kind: 'unavailable', refresh: false, text: expect.stringMatching(/^We need three complete months/) })
+    expect(say(forecast({ available: false, reason: 'incomplete_coverage', projected_cents: null, status: 'check_data' }))).toMatchObject({
+      text: expect.stringMatching(/until this budget’s spending is up to date/) })
   })
 })

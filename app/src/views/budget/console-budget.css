@@ -5,3 +5,4 @@
 .console-budget-attention-rows .console-row-text .console-warning { margin: 4px 0 0; }
 .console-budget-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
 .console-budget-row-actions:empty { display: none; }
+.console-budget-estimate { margin-block: 4px 8px; font-size: 17px; line-height: 1.45; text-wrap: pretty; }

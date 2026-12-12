@@ -213,3 +213,29 @@ export function withBudgetAttention<R extends Reply>(reply: R, issues: Attention
     return base
   }) as R
 }
+
+type ForecastFlexible = Record<string, unknown>
+/**
+ * Adds a complete everyday spending estimate to every saved Budget read: three
+ * full months of history and $656.07 by the end of November, $293.93 under the plan.
+ */
+export function withBudgetForecast<R extends Reply>(reply: R, flexible: ForecastFlexible = {}, phase = 'current') {
+  return ((resource: string, request: Request, fallback: unknown) => {
+    const body = request.method() === 'POST' ? request.postDataJSON() ?? {} : {}
+    const base = reply(resource, request, fallback) as { json?: { plan?: { version: string }; details?: Record<string, unknown> } } | undefined
+    if (resource === 'query-budget' && !body.action?.match(/^(draft|account_activity|sources|operation)$/) && base?.json?.details) {
+      const history = [
+        { start_date: '2026-08-01', end_date: '2026-09-01', days: 31, gross_cents: 120_000 },
+        { start_date: '2026-09-01', end_date: '2026-10-01', days: 30, gross_cents: 105_000 },
+        { start_date: '2026-10-01', end_date: '2026-11-01', days: 31, gross_cents: 110_000 },
+      ]
+      base.json.details.forecast = { method: 'budget-forecast-v1', source_revision: 'fixture-revision', plan_version: base.json.plan?.version,
+        period_id: 'fixture-period', as_of: '2026-11-22', checked_at: '2026-11-22T07:00:00Z', through_date: '2026-11-22', phase,
+        flexible: { line_id: lineId, available: true, reason: null, status: 'within_plan', allocation_cents: 95_000, settled_net_cents: 37_220,
+          remaining_allocation_cents: 57_780, pending_expense_cents: 0, pending_overage: false, projected_cents: 65_607, remaining_days: 8,
+          threshold_cents: 4_750, history, median: history[2], policy_names: [], scope_valid: true, coverage_complete: true, integrity_ok: true, ...flexible },
+        fixed: [] }
+    }
+    return base
+  }) as R
+}

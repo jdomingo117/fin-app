@@ -13,7 +13,7 @@ import BudgetValue from '../../components/BudgetValue'
 import BudgetPageHeader from '../../components/budget/BudgetPageHeader'
 import { BudgetEvidence, BudgetIncomeDisclosure, BudgetLearningLink, EverydayCalculation, EverydayMeaning } from '../../components/budget/BudgetHero'
 import BudgetNeedsAttention from './BudgetNeedsAttention'
-import BudgetForecast from '../../components/budget/BudgetForecast'
+import BudgetEstimate from './BudgetEstimate'
 import { useBehindAccounts } from '../../components/budget/useBehindAccounts'
 import BudgetSettings from '../../components/budget/BudgetSettings'
 import BudgetTaskPanel from '../../components/BudgetTaskPanel'
@@ -102,12 +102,12 @@ export default function ConsoleBudget() {
       {s.details?.controls?.paused&&<p className="budget-state-strip">Budget paused · real bills and recorded activity can still change. <button type="button" className="budget-text-action" onClick={()=>setSettingsOpen(true)}>Review budget settings</button></p>}
       <div hidden={view!=='overview'}>
         <BudgetNeedsAttention presentation={presentation} behind={behind} redacted={redacted} onUnplanned={()=>focusSection('budget-unplanned')}/>
+        <BudgetEstimate redacted={redacted}/>
         {items&&<BudgetCategories model={items} redacted={redacted}/>}
         <section data-budget-module className="console-budget-basis" aria-label="About your everyday balance">
           <EverydayMeaning presentation={presentation}/>
           <BudgetEvidence presentation={presentation} behindAccounts={behind.length} onFigures={()=>focusSection('budget-figures')}/>
           <EverydayCalculation presentation={presentation}/>
-          <div className="budget-hero-forecast"><BudgetForecast/></div>
         </section>
         <BudgetIncomeDisclosure presentation={presentation} canEdit={canEdit} onEdit={editPlan} consoleTitles/>
         <BudgetLearningLink onGuide={()=>focusSection('budget-guide')}/>

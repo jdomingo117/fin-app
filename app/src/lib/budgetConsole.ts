@@ -2,6 +2,7 @@ import { addDays, remainingDays } from './budget'
 import { categoryDisplayName } from '../data'
 import type { BudgetPresentation, BudgetValue } from './budgetPresentation'
 import { categoryProgress } from './consoleHome'
+import { forecastReason, type SpendingForecast } from './budgetForecast'
 
 /* Console Budget derivations. Every figure comes from `budgetPresentation`
  * and keeps its qualification. Nothing here reads, writes or keeps time. */
@@ -110,4 +111,33 @@ export function budgetCategoryRows(p: Pick<BudgetPresentation, 'categoryMode' | 
   if (p.categoryMode === 'unavailable') return []
   if (p.categoryMode === 'pool') return [row(p.everyday.id ?? 'everyday', 'Everyday spending', p.everyday)]
   return [...p.categories.map(category => row(category.id, categoryDisplayName(category.name), category)), row('other', 'Other everyday spending', p.other)]
+}
+
+export type ForecastLine =
+  | { kind: 'estimate'; text: string; tone: 'plain' | 'warn' }
+  | { kind: 'unavailable'; text: string; refresh: boolean }
+
+/**
+ * The everyday spending estimate as one sentence. `problem` is `forecastReadProblem`'s
+ * answer for this read. Without `money`, as when balances are hidden, the sentence
+ * names the direction and leaves the amounts out.
+ */
+export function forecastSentence(f: SpendingForecast | undefined, problem: string | null,
+  { endExclusive, ready, money }: { endExclusive: string; ready: boolean; money?: (cents: number) => string }): ForecastLine {
+  if (problem) return { kind: 'unavailable', refresh: true,
+    text: !f && ready ? 'The saved budget didn’t include an estimate. Refresh to check again.' : problem }
+  const flex = f!.flexible, projected = flex.projected_cents, plan = flex.allocation_cents
+  if (!flex.available || projected === null || plan === null) return { kind: 'unavailable', refresh: false, text: forecastReason(flex.reason) }
+  const by = budgetDate(addDays(endExclusive, -1)).replace(/ \d{4}$/, '')
+  const difference = Math.abs(projected - plan)
+  const direction = projected === plan ? 'right on' : projected > plan ? 'over' : 'under'
+  const tone = flex.status === 'exceeded' || flex.status === 'likely_to_exceed' ? 'warn' : 'plain'
+  if (!money) {
+    const finish = `${f!.phase === 'future' ? 'This provisional plan expects everyday spending to finish' : 'At this pace, everyday spending finishes'} ${direction} your plan by ${by}.`
+    return { kind: 'estimate', tone, text: flex.status === 'exceeded' ? `You’ve already spent more than your everyday plan. ${finish}` : finish }
+  }
+  const against = direction === 'right on' ? `right on your ${money(plan)} plan` : `${money(difference)} ${direction} your ${money(plan)} plan`
+  if (f!.phase === 'future') return { kind: 'estimate', tone, text: `This provisional plan expects about ${money(projected)} of everyday spending by ${by}, ${against}.` }
+  if (flex.status === 'exceeded') return { kind: 'estimate', tone, text: `You’ve already spent more than your ${money(plan)} plan. At this pace, everyday spending reaches about ${money(projected)} by ${by}.` }
+  return { kind: 'estimate', tone, text: `At this pace, everyday spending reaches about ${money(projected)} by ${by}, ${against}.` }
 }

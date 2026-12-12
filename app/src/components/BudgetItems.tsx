@@ -16,7 +16,7 @@ import {budgetPresentation} from '../lib/budgetPresentation'
 import { fmtCents } from '../data'
 import { addDays,addMonths } from '../lib/budget'
 import { dateLedAmount,itemAllocation,type BudgetItem,type BudgetItemConfig,type BudgetSourcesPage } from '../lib/budgetItems'
-import { moneyEntry,parseBudgetMoney } from '../lib/budgetWorkspace'
+import { moneyEntry,parseBudgetMoney,type Snapshot } from '../lib/budgetWorkspace'
 
 type Task={kind:'item';type:BudgetItemConfig['type'];item?:BudgetItem;proposal?:Partial<BudgetItemConfig>}|{kind:'match';lineId:string}|{kind:'move'}|{kind:'limits'}
 const typeLabel={bill:'Regular bill',reserve:'Set-aside fund',goal:'Savings goal',contribution:'Planned transfer'}
@@ -28,6 +28,17 @@ function Label({text,children,hint}:{text:string;children:ReactNode;hint?:string
  return <div className="grid min-w-0 gap-2"><label className="grid min-w-0 gap-2"><span className="field-label">{text}</span>{control}</label>{hint&&<p className="detail-copy text-muted">{hint}</p>}</div>
 }
 function Amount({label,value,set,hint,optional=false}:{label:string;value:string;set:(v:string)=>void;hint?:string;optional?:boolean}){return <Label text={label} hint={hint}><input className="budget-input" aria-label={label} inputMode="decimal" required={!optional} value={value} onChange={e=>{set(e.target.value);e.target.setCustomValidity(optional&&!e.target.value?'':parseBudgetMoney(e.target.value)===null?'Enter zero or a positive amount with up to two decimal places.':'')}}/></Label>}
+
+/** A saved bill whose managed recurring source has moved on, and the change to review. Null when it still matches. */
+export function billUpdate(item:BudgetItem,recurring:NonNullable<Snapshot['details']>['recurring'],money:(cents:number)=>string=fmtCents):{message:string;proposal:Partial<BudgetItemConfig>}|null{
+ const c=item.config
+ if(item.archived||!c?.recurring_id)return null
+ const r=recurring.find(r=>r.id===c.recurring_id)
+ const changed=!r||r.state!=='active'||(r.amount_cents!==null&&r.amount_cents!==c.amount_cents)||(r.cadence&&cadenceMap[r.cadence]!==c.cadence)
+ if(!changed)return null
+ return {message:`Update proposed. Saved rate: ${money(c.amount_cents)}. ${r?.state==='active'&&r.amount_cents!==null?`Managed recurring rate: ${money(r.amount_cents)}.`:'This managed source is stopped or unavailable.'} Your saved allocation is unchanged.`,
+  proposal:r?.state==='active'?{amount_cents:r.amount_cents??c.amount_cents,cadence:r.cadence?cadenceMap[r.cadence]??c.cadence:c.cadence}:{state:'paused',recurring_id:r?.id??null}}
+}
 
 /** Budget's items and the task panels they open. Classic and Console compose them differently. */
 export function useBudgetItems(){
@@ -55,7 +66,7 @@ export function useBudgetItems(){
     {!s.coverage_complete&&<p className="detail-copy text-warn">Known activity only. Missing history may change the reserve and progress shown here.</p>}
     {c.planning_goal_id&&<a className="inline-flex min-h-11 items-center text-accent-ink underline" href="/income">View linked Planning goal in Income · no scenario was changed</a>}
     <div className="flex flex-wrap gap-2"><Button variant="ghost" disabled={!canWrite||item.archived} onClick={()=>setTask({kind:'item',type:c.type,item})}>Adjust {item.name}</Button><Button variant="ghost" disabled={!canWrite} onClick={()=>setTask({kind:'match',lineId:item.line_id})}>Match activity</Button></div>
-    {!item.archived&&c.recurring_id&&(()=>{const r=d.recurring.find(r=>r.id===c.recurring_id);const changed=!r||r.state!=='active'||(r.amount_cents!==null&&r.amount_cents!==c.amount_cents)||(r.cadence&&cadenceMap[r.cadence]!==c.cadence);return changed?<div className="outcome-panel space-y-3"><p className="text-warn">Update proposed. Saved rate: {fmtCents(c.amount_cents)}. {r?.state==='active'&&r.amount_cents!==null?`Managed recurring rate: ${fmtCents(r.amount_cents)}.`:'This managed source is stopped or unavailable.'} Your saved allocation is unchanged.</p><Button disabled={!canWrite} variant="ghost" onClick={()=>setTask({kind:'item',type:'bill',item,proposal:r?.state==='active'?{amount_cents:r.amount_cents??c.amount_cents,cadence:r.cadence?cadenceMap[r.cadence]??c.cadence:c.cadence}:{state:'paused',recurring_id:r?.id??null}})}>Review bill update</Button></div>:null})()}
+    {(()=>{const update=billUpdate(item,d.recurring);return update?<div className="outcome-panel space-y-3"><p className="text-warn">{update.message}</p><Button disabled={!canWrite} variant="ghost" onClick={()=>setTask({kind:'item',type:'bill',item,proposal:update.proposal})}>Review bill update</Button></div>:null})()}
    </article>
  }
  const hasBills=items.some(i=>i.kind==='fixed'&&!i.archived)
@@ -64,7 +75,7 @@ export function useBudgetItems(){
  // While the unplanned prompt shows, it carries the add-bill and save actions; don't repeat them.
  const promptShown=hasUnplanned(presentation)&&!unplannedOk
  // Opens the bill suggestions and brings them into view.
- const findBills=d.recurring_evidence?()=>{const el=document.getElementById('budget-find-bills') as HTMLDetailsElement|null;if(el){el.open=true;el.scrollIntoView({block:'start'});el.querySelector('summary')?.focus()}}:undefined
+ const findBills=d.recurring_evidence?()=>{const el=document.getElementById('budget-find-bills');if(el instanceof HTMLDetailsElement){el.open=true;el.scrollIntoView({block:'start'});el.querySelector('summary')?.focus()}else if(el){el.scrollIntoView({block:'start'});el.focus({preventScroll:true})}}:undefined
  const taskPanel=task&&<ItemTask key={task.kind==='item'?`${task.kind}:${task.item?.line_id??'new'}`:task.kind} task={task} close={()=>setTask(null)} committed={()=>setTask(null)}/>
  return {b,s,d,presentation,canWrite,items,renderItem,setTask,hasBills,unplannedOk,setUnplannedOk,promptShown,findBills,taskPanel}
 }
@@ -80,8 +91,8 @@ export default function BudgetItems(){
   </details>}/>
 }
 
-/** Bills, set-asides and goals. Classic passes its allowance tools; Console shows them in its Categories module. */
-export function BudgetItemsSection({model,allowance}:{model:BudgetItemsModel;allowance?:ReactNode}){
+/** Classic Budget's bills, set-asides and goals. Console shows them as rows in `views/budget/BudgetItemsConsole.tsx`. */
+function BudgetItemsSection({model,allowance}:{model:BudgetItemsModel;allowance?:ReactNode}){
  const {b,s,d,presentation,canWrite,items,renderItem,setTask,hasBills,unplannedOk,setUnplannedOk,promptShown,findBills,taskPanel}=model
  return <section className="mt-6 space-y-4" aria-label="Bills and savings goals">
   <BudgetUnplanned presentation={presentation} ok={unplannedOk} setOk={setUnplannedOk} hasBills={hasBills} canWrite={canWrite} onAddBill={()=>setTask({kind:'item',type:'bill'})} onSave={()=>setTask({kind:'item',type:'goal'})} onFindBills={findBills}/>

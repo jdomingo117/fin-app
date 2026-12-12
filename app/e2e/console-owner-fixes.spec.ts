@@ -328,7 +328,6 @@ test('Budget distinguishes disabled, unreachable and failed save states', async 
   await expect.soft(unavailable.getByRole('button', { name: 'Refresh', exact: true })).toHaveAttribute('data-shared-button', 'primary', { timeout: 1500 })
   await page.unroute('**/functions/v1/query-budget', unreachable)
   await page.getByRole('button', { name: /refresh/i }).first().click()
-  await page.locator('summary').filter({ hasText: 'Income & allocations' }).click()
   await page.getByRole('button', { name: /Change my plan/ }).click()
   const form = page.getByRole('form', { name: 'Adjust allocation plan' })
   const amount = form.getByRole('textbox', { name: /Everyday spending/ })

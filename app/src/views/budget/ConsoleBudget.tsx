@@ -1,17 +1,15 @@
 import { useOutletContext } from 'react-router-dom'
-import { Grid } from '../../components/Screen'
-import Tile from '../../components/Tile'
 import { Button } from '../../components/Controls'
 import { OperationStatusPanel,OperationProgress } from '../../components/OperationStatus'
 import { BUDGET_ENABLED } from '../../lib/budgetWorkspace'
 import '../budget.css'
-import { BudgetItemsSection, useBudgetItems } from '../../components/BudgetItems'
+import { useBudgetItems } from '../../components/BudgetItems'
+import BudgetItemsConsole from './BudgetItemsConsole'
 import BudgetCategories from './BudgetCategories'
 import './console-budget.css'
 import BudgetLifecycle from '../../components/BudgetLifecycle'
-import BudgetValue from '../../components/BudgetValue'
-import BudgetPageHeader from '../../components/budget/BudgetPageHeader'
-import { BudgetEvidence, BudgetIncomeDisclosure, BudgetLearningLink, EverydayCalculation, EverydayMeaning } from '../../components/budget/BudgetHero'
+import { BudgetPeriodControls, BudgetViewPills } from './BudgetPeriodControls'
+import { BudgetBasis, BudgetGuide, BudgetIncome, BudgetRecorded } from './BudgetOverviewModules'
 import BudgetNeedsAttention from './BudgetNeedsAttention'
 import BudgetEstimate from './BudgetEstimate'
 import { useBehindAccounts } from '../../components/budget/useBehindAccounts'
@@ -26,7 +24,7 @@ import { heroFigures, periodLine, type DailyAllowance } from '../../lib/budgetCo
 import { everydayBudgetUsed } from '../../lib/consoleHome'
 import { fmtCents } from '../../data'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
-import { AccountScope, BudgetEntry, BudgetSetupFlow, hasSetupFlow } from './BudgetSetup'
+import { BudgetEntry, BudgetSetupFlow, hasSetupFlow } from './BudgetSetup'
 import { useBudgetWorkspace } from './useBudgetWorkspace'
 
 /** The daily allowance as a hero figure. Text states read as text, never as a zero. */
@@ -66,10 +64,11 @@ export default function ConsoleBudget() {
   const art: ConsoleArt | undefined = used === undefined || planned.availability !== 'known' || spent.availability !== 'known' ? undefined
     : { label: `Everyday plan used, ${fmtCents(spent.cents)} of ${fmtCents(planned.cents)}`, percent: used, caption: 'plan used' }
   return <ConsoleHub id="budget" title="Budget" compactLabel={s?.plan ? (hero.remaining !== undefined && hero.remaining < 0 ? 'Over the everyday plan' : 'Left for everyday spending') : figure.label} period={periodLine(presentation)} figure={figure} strip={strip} art={art}
+    tabs={s?.plan ? <BudgetViewPills view={view} onView={setView}/> : undefined}
+    filters={s ? <BudgetPeriodControls presentation={presentation} onSettings={() => setSettingsOpen(true)}/> : undefined}
     entry={route?.entry?.id === 'budget' ? route.entry : undefined} onBack={() => route?.back()} redacted={redacted}>
-  {/* Content 6B-2 restyles keeps its workflow-hub look inside console-budget-workflows. */}
+  {/* Setup, My plan, Look back and the save banners keep their workflow-hub look in console-budget-workflows until 6B-2. */}
   <div className="console-budget-workflows"><div ref={root} className="budget-workspace">
-    {s&&<BudgetPageHeader presentation={presentation} view={view} onView={setView} onSettings={()=>setSettingsOpen(true)}/>}
     {settingsOpen&&s?.plan&&<BudgetSettings onClose={()=>setSettingsOpen(false)}/>}
     {coverageOpen&&s&&!s.plan&&role==='owner'&&<BudgetTaskPanel title="Account history coverage" onClose={()=>setCoverageOpen(false)} resetKey={s.source_revision} completion="recovery"><BudgetHistoryCoverage/></BudgetTaskPanel>}
     {!tenantId&&<OperationStatusPanel state="failed" title="Your workspace isn’t available yet" description="We haven’t loaded a workspace membership, so no Budget information has been read or changed." action={<Button variant="ghost" onClick={()=>void refreshMembership()}>Retry workspace connection</Button>} className="mt-4"/>}
@@ -104,24 +103,13 @@ export default function ConsoleBudget() {
         <BudgetNeedsAttention presentation={presentation} behind={behind} redacted={redacted} onUnplanned={()=>focusSection('budget-unplanned')}/>
         <BudgetEstimate redacted={redacted}/>
         {items&&<BudgetCategories model={items} redacted={redacted}/>}
-        <section data-budget-module className="console-budget-basis" aria-label="About your everyday balance">
-          <EverydayMeaning presentation={presentation}/>
-          <BudgetEvidence presentation={presentation} behindAccounts={behind.length} onFigures={()=>focusSection('budget-figures')}/>
-          <EverydayCalculation presentation={presentation}/>
-        </section>
-        <BudgetIncomeDisclosure presentation={presentation} canEdit={canEdit} onEdit={editPlan} consoleTitles/>
-        <BudgetLearningLink onGuide={()=>focusSection('budget-guide')}/>
-        <details className="budget-guidance"><summary>Recorded figures and budget guide</summary><Grid>
-        <Tile title="What’s recorded so far"><div id="budget-figures" role="region" aria-label="Recorded Budget figures" tabIndex={-1}><p className="micro text-muted">{presentation.phase==='future'?'Future plan · recorded figures unavailable':presentation.coverage==='complete'?'Complete selected-account history':'Partial or no account history'}</p>
-          <dl className="budget-totals mt-4"><dt>Income received</dt><dd><BudgetValue name="received" value={presentation.income.received}/></dd><dt>Spending before credits</dt><dd><BudgetValue name="gross-spending" value={presentation.actuals.gross}/></dd><dt>Refunds & reimbursements</dt><dd><BudgetValue name="credits" value={presentation.actuals.credits}/></dd><dt>Net spending</dt><dd><BudgetValue name="net-spending" value={presentation.actuals.net}/></dd><dt>Pending net movement</dt><dd><BudgetValue name="pending" value={presentation.actuals.pending}/></dd></dl>
-          {presentation.phase==='future'?<p className="detail-copy mt-3 text-warn">Future plan · received income and recorded activity are unavailable for these dates.</p>:presentation.coverage==='none'?<p className="body-copy mt-3">You’re planning manually, without account activity.</p>:!s.scope_valid&&<p className="body-copy mt-3">A selected account is no longer available or supported. Recorded totals are unavailable.</p>}
-          {!s.coverage_complete&&<p className="detail-copy mt-3 text-warn">This may not include all activity. A zero here does not prove there was no spending.</p>}
-          <p className="detail-copy mt-3 text-muted">Pending activity is separate. Transfers, investments and balance adjustments are not counted as spending.</p></div></Tile>
-        <Tile title="Accounts included" span={2}><AccountScope/><p className="detail-copy mt-3 text-muted">Only activity from these accounts and saved dates is counted. Use Accounts & settings to review the dated scope.</p></Tile>
-        <Tile title="How your budget works"><div id="budget-guide" role="region" aria-label="How your budget works" tabIndex={-1}><ol className="list-decimal space-y-2 pl-5 body-copy"><li>Estimate income for this period.</li><li>Give it jobs: everyday spending, bills or setting money aside.</li><li>Match activity below to keep bills, goals and everyday spending separate.</li></ol><p className="detail-copy mt-3 text-muted">Allowances do not move money. Recorded spending, planned reserves and confirmed funding are different parts of the picture.</p></div></Tile>
-      </Grid></details></div>{view==='plan'?<BudgetPlan presentation={presentation} canEdit={canEdit} onEdit={editPlan} onActivity={()=>setView('overview')}/>:null}
+        <BudgetBasis presentation={presentation} transition={!!s.period?.transition} behindAccounts={behind.length} onFigures={()=>focusSection('budget-figures')}/>
+        <BudgetIncome presentation={presentation} canEdit={canEdit} onEdit={editPlan}/>
+        <BudgetRecorded presentation={presentation} snapshot={s}/>
+        <BudgetGuide/>
+      </div>{view==='plan'?<BudgetPlan presentation={presentation} canEdit={canEdit} onEdit={editPlan} onActivity={()=>setView('overview')}/>:null}
       {s.details?.lifecycle?.state!=='current'&&<p className="outcome-panel mt-4">Saved history is read-only here. Review and carry controls remain available; correct recorded activity in Ledger. Changing past plans and account settings is not available in this preview.</p>}
-      <div hidden={view!=='overview'}>{items&&<BudgetItemsSection model={items}/>}</div>
+      <div hidden={view!=='overview'}>{items&&<BudgetItemsConsole model={items} redacted={redacted}/>}</div>
       <div id="budget-controls" tabIndex={-1}><BudgetLifecycle active={view==='history'} onOpen={()=>setView('history')}/></div>
     </>:s&&!loading?<BudgetEntry workspace={w}/>:null}
   </div></div>

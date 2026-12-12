@@ -6,3 +6,23 @@
 .console-budget-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
 .console-budget-row-actions:empty { display: none; }
 .console-budget-estimate { margin-block: 4px 8px; font-size: 17px; line-height: 1.45; text-wrap: pretty; }
+.console-budget-period { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.console-budget-period fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-inline-size: 0; border: 0; margin: 0; padding: 0; }
+.console-budget-period-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
+/* Totals match the Accounts facts grid. */
+.console-budget-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 16px 24px; margin: 8px 0 12px; }
+.console-budget-totals dt { color: var(--console-label); font-size: 13px; }
+.console-budget-totals dd { margin: 4px 0 0; font-size: 20px; font-weight: 300; font-variant-numeric: tabular-nums; }
+.console-budget-subtitle { margin: 20px 0 8px; font-size: 15px; font-weight: 500; }
+.console-budget-steps { display: grid; gap: 8px; margin: 4px 0 8px; padding-inline-start: 20px; list-style: decimal; font-size: 15px; }
+.console-budget-totals + .console-warning, .console-budget-subtitle + ul { margin-block-end: 8px; }
+/* Bills, set-asides and goals open in place. */
+.console-budget-item > summary { list-style: none; cursor: pointer; }
+.console-budget-item > summary::-webkit-details-marker { display: none; }
+.console-budget-item > summary:hover, .console-budget-item[open] > summary { background: rgb(255 255 255 / .07); }
+.console-budget-item-body { display: grid; gap: 10px; padding: 4px 12px 16px 60px; font-size: 14px; }
+.console-budget-item-body > p { margin: 0; }
+.console-budget-item-body .console-budget-totals { margin-block: 0; }
+.console-budget-occurrences { display: grid; gap: 4px; color: var(--console-label); font-size: 13px; }
+.console-budget-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 600px) { .console-budget-item-body { padding-inline-start: 12px; } }

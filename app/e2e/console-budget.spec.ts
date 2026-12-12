@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { auditConsoleChrome } from './fixtures/console-leftovers'
 import { dashboard, signInForConsole } from './fixtures/console-review'
-import { budgetLimitFixtures, withBudgetAttention, withBudgetForecast, withBudgetLimits, workflowReplies } from './fixtures/console-workflow-replies'
+import { budgetLimitFixtures, withBudgetAttention, withBudgetForecast, withBudgetItems, withBudgetLimits, workflowReplies } from './fixtures/console-workflow-replies'
 
 // The fictional fixture: a November plan on 22 November, with one account behind, with $950.00 for everyday spending,
 // $372.20 spent and $577.80 left, and $3,550.00 of $4,500.00 expected pay not planned yet.
@@ -165,4 +165,88 @@ test('A Budget without an estimate says so and offers a refresh', async ({ page 
   const module = layer(page).getByRole('region', { name: 'Spending estimate' })
   await expect(module).toContainText('The saved budget didn’t include an estimate. Refresh to check again.')
   await expect(module.getByRole('button', { name: 'Refresh budget' })).toBeVisible()
+})
+
+test('The period controls and views sit in the hub, and the views keep their place', async ({ page }) => {
+  await openBudget(page)
+  const controls = layer(page).getByRole('toolbar', { name: 'Budget period' })
+  await expect(controls.getByRole('combobox', { name: 'Saved budget period' })).toHaveValue(/.+/)
+  // The fixture has one saved period, so there is nothing either side of it.
+  await expect(controls.getByRole('button', { name: 'Previous saved budget' })).toBeDisabled()
+  await expect(controls.getByRole('button', { name: 'Next saved budget' })).toBeDisabled()
+  const views = layer(page).getByRole('group', { name: 'Budget views' })
+  await expect(views.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-pressed', 'true')
+  await views.getByRole('button', { name: 'My plan' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(views.getByRole('button', { name: 'My plan' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(views.getByRole('button', { name: 'My plan' })).toBeFocused()
+  await expect(layer(page).getByRole('region', { name: 'Categories' })).toBeHidden()
+  await views.getByRole('button', { name: 'Overview' }).click()
+  await expect(layer(page).getByRole('region', { name: 'Categories' })).toBeVisible()
+
+  await controls.getByRole('button', { name: 'Accounts & settings' }).click()
+  const settings = page.getByRole('dialog')
+  await expect(settings).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(settings).toHaveCount(0)
+  await expect(controls.getByRole('button', { name: 'Accounts & settings' })).toBeFocused()
+})
+
+test('Income, the basis and the recorded figures are Console modules that hide amounts with balances', async ({ page }) => {
+  await openBudget(page)
+  const income = layer(page).getByRole('region', { name: 'Income & allocations' })
+  await expect(income.locator('[data-budget-value="hero-expected"]')).toHaveText('$4,500.00')
+  await expect(income.locator('[data-budget-value="hero-unallocated"]')).toHaveText('$3,550.00')
+  const basis = layer(page).getByRole('region', { name: 'About this balance' })
+  await expect(basis).toContainText('Monthly · 1 Nov 2026 – 30 Nov 2026 · Australia/Sydney · In progress')
+  // Planned less spent is the hero's balance.
+  await expect(basis.getByRole('definition')).toHaveText(['$950.00', '$372.20', '$577.80'])
+  await basis.getByRole('button', { name: 'About these figures' }).click()
+  await expect(layer(page).getByRole('region', { name: 'Recorded Budget figures' })).toBeFocused()
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  for (const name of ['Income & allocations', 'About this balance', 'What’s recorded so far'])
+    await expect(layer(page).getByRole('region', { name })).not.toContainText('$')
+  await expect(income.locator('[data-budget-value="hero-expected"]')).toHaveText('Hidden')
+})
+
+test('Bills, set-asides and goals are rows that open in place and keep focus with their tasks', async ({ page }) => {
+  await openBudget(page, withBudgetItems(workflowReplies().reply))
+  const bills = layer(page).getByRole('region', { name: 'Bills & commitments' })
+  const rent = bills.locator('[data-budget-item="item-rent"]')
+  await expect(rent.locator('summary')).toHaveText('Rent17 Nov · Still expected$1,200.00')
+  await expect(bills.locator('[data-budget-item="item-car"] summary')).toContainText('Car service')
+  await rent.locator('summary').click()
+  await expect(rent.getByRole('listitem')).toHaveText(['3 Nov · $600.00 matched of $600.00 · $0.00 still expected', '17 Nov · $0.00 matched of $600.00 · $600.00 still expected'])
+  const adjust = rent.getByRole('button', { name: 'Adjust Rent' })
+  await adjust.click()
+  const task = page.getByRole('dialog', { name: 'Adjust your plan' })
+  await expect(task).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(task).toHaveCount(0)
+  await expect(adjust).toBeFocused()
+
+  const goals = layer(page).getByRole('region', { name: 'Savings goals' })
+  const trip = goals.locator('[data-budget-item="item-trip"]')
+  await expect(trip.locator('summary')).toHaveText('Trip to JapanNeeded by 1 June 2027$450.00 of $1,200.00')
+  // $450.00 of $1,200.00 is 37.5%, rounded down like Home's cards.
+  expect(await trip.locator('[data-meter="card"] > i').evaluate(node => node.style.inlineSize)).toBe('37%')
+  await expect.poll(() => layer(page).locator('.console-designed-scroll').evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  await checkAxe(page)
+
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  for (const module of [bills, goals]) await expect(module).not.toContainText('$')
+  await expect(goals.locator('[data-meter]')).toHaveCount(0)
+  await expect(trip.locator('summary')).toHaveText('Trip to JapanNeeded by 1 June 2027Hidden of Hidden')
+})
+
+test('Pay without a plan offers its next steps as rows, and Needs attention leads to it', async ({ page }) => {
+  await openBudget(page)
+  await layer(page).getByRole('region', { name: 'Needs attention' }).getByRole('button', { name: /Some of your pay isn’t planned yet/ }).click()
+  await expect(page.locator('#budget-unplanned')).toBeFocused()
+  const unplanned = layer(page).getByRole('region', { name: 'Pay without a plan' })
+  await expect(unplanned).toContainText('$3,550.00 of your pay isn’t planned yet. That’s 79% of the $4,500.00 you expect this budget.')
+  await unplanned.getByRole('button', { name: 'That’s fine for now' }).click()
+  await expect(unplanned).toContainText('$3,550.00 kept unplanned as a buffer.')
+  await unplanned.getByRole('button', { name: 'Plan it' }).click()
+  await expect(unplanned.getByRole('button', { name: 'Save for something' })).toBeVisible()
 })

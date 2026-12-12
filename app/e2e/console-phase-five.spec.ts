@@ -20,7 +20,7 @@ const routes = [
   ['accounts', 'Accounts', 'Balance history'],
   ['income', 'Income', 'Income over time'],
   ['expenses', 'Spending', 'Spending over time'],
-  ['budget', 'Budget', 'Spending estimate unavailable'],
+  ['budget', 'Budget', 'Spending estimate'],
   ['goals', 'Goals', 'Active goals'],
   ['bills', 'Bills', 'Due in the next 14 days'],
   ['ledger', 'Ledger review', 'Ledger transactions'],

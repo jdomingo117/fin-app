@@ -68,7 +68,7 @@ async function loadBudget(page: Page) {
   await select(page, 'Budget')
   await page.keyboard.press('Enter')
   await page.waitForURL('**/budget')
-  await expect(page.locator('.console-route-layer:not([inert])').getByText('Spending estimate unavailable').first()).toBeVisible()
+  await expect(page.locator('.console-route-layer:not([inert])').getByRole('region', { name: 'Spending estimate' })).toBeVisible()
   await back(page).click()
   await page.waitForURL(dashboard)
   await expect(tile(page, 'Budget')).toHaveAttribute('aria-pressed', 'true')

@@ -239,3 +239,35 @@ export function withBudgetForecast<R extends Reply>(reply: R, flexible: Forecast
     return base
   }) as R
 }
+
+const itemBase = { item_revision: 'r1', opening_cents: 0, opening_date: '2026-11-01', reallocated_cents: 0, opening_carry_cents: 0,
+  remaining_cents: null, used_cents: 0, net_purchases_cents: 0, bank_confirmed_cents: 0, user_confirmed_cents: 0, changed_claims: 0 }
+const itemConfig = { target_cents: null, estimated: false, due_date: null, anchor: '2026-11-03', state: 'saving', recurring_id: null, planning_goal_id: null }
+
+/**
+ * A fictional bill, set-aside fund and savings goal. The rent bill is due twice, paid once.
+ * The trip goal has $450.00 of $1,200.00 set aside, which is 37%.
+ */
+export const budgetItemFixtures = [
+  { ...itemBase, line_id: 'item-rent', name: 'Rent', kind: 'fixed', planned_cents: 120_000, reserve_cents: null,
+    config: { ...itemConfig, type: 'bill', name: 'Rent', cadence: 'fortnightly', amount_cents: 60_000 },
+    occurrences: [{ date: '2026-11-03', expected_cents: 60_000, matched_cents: 60_000 }, { date: '2026-11-17', expected_cents: 60_000, matched_cents: 0 }] },
+  { ...itemBase, line_id: 'item-car', name: 'Car service', kind: 'reserve', planned_cents: 15_000, reserve_cents: 30_000,
+    config: { ...itemConfig, type: 'reserve', name: 'Car service', cadence: 'once', amount_cents: 15_000, target_cents: 60_000, due_date: '2027-03-01' }, occurrences: [] },
+  { ...itemBase, line_id: 'item-trip', name: 'Trip to Japan', kind: 'reserve', planned_cents: 15_000, reserve_cents: 45_000,
+    config: { ...itemConfig, type: 'goal', name: 'Trip to Japan', cadence: 'monthly', amount_cents: 15_000, target_cents: 120_000, due_date: '2027-06-01' }, occurrences: [] },
+]
+
+/** The workflow replies with the fictional items added to the saved budget. */
+export function withBudgetItems<R extends Reply>(reply: R, items: unknown[] = budgetItemFixtures) {
+  return ((resource: string, request: Request, fallback: unknown) => {
+    const base = reply(resource, request, fallback) as { json?: { details?: { items?: unknown[] }; unallocated_cents?: number; future_template?: unknown; revision?: { income_cents: number } } } | undefined
+    const body = request.method() === 'POST' ? request.postDataJSON() ?? {} : {}
+    if (resource === 'query-budget' && !body.action?.match(/^(draft|account_activity|sources|operation)$/) && base?.json?.details?.items) {
+      base.json.details.items = [...base.json.details.items, ...items]
+      // The item forms check the continuing plan, so the next period repeats this one.
+      base.json.future_template ??= { income_cents: base.json.revision?.income_cents ?? 0, unallocated_cents: base.json.unallocated_cents ?? 0, allocations: [] }
+    }
+    return base
+  }) as R
+}

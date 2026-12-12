@@ -159,7 +159,6 @@ test('Ledger corrects a category and restores keyboard focus', async ({ page }) 
 
 test('Budget reviews, saves and reopens a changed allocation', async ({ page }) => {
   const fixture = await enter(page, 'budget')
-  await page.locator('summary').filter({ hasText: 'Income & allocations' }).click()
   await page.getByRole('button', { name: /Change my plan/ }).click()
   const form = page.getByRole('form', { name: 'Adjust allocation plan' })
   const amount = form.getByRole('textbox', { name: /Everyday spending/ })
@@ -188,9 +187,6 @@ test('Budget reviews, saves and reopens a changed allocation', async ({ page }) 
       scope: 'period', lines: [{ line_id: fixture.expected.lineId, amount_cents: 103000 }] }),
   })
   await capture(page, 'budget-saved')
-  if (!(await page.getByRole('button', { name: /Change my plan/ }).isVisible())) {
-    await page.locator('summary').filter({ hasText: 'Income & allocations' }).click()
-  }
   await page.getByRole('button', { name: /Change my plan/ }).click()
   await expect(amount).toHaveValue('$1,030.00')
   await amount.focus()
@@ -201,14 +197,12 @@ test('Budget reviews, saves and reopens a changed allocation', async ({ page }) 
   await page.getByRole('toolbar', { name: 'Money sections' }).getByRole('button', { name: 'Budget', exact: true }).press('Enter')
   await expect(page).toHaveURL(/\/budget$/)
   await expect(form).toHaveCount(0)
-  await page.locator('summary').filter({ hasText: 'Income & allocations' }).click()
   await page.getByRole('button', { name: /Change my plan/ }).click()
   await expect(amount).toHaveValue('$1,030.00')
 })
 
 test('Budget recovers a committed allocation after a reload without a second write', async ({ page }) => {
   const fixture = await enter(page, 'budget', { loseBudgetReceipt: true })
-  await page.locator('summary').filter({ hasText: 'Income & allocations' }).click()
   await page.getByRole('button', { name: /Change my plan/ }).click()
   const form = page.getByRole('form', { name: 'Adjust allocation plan' })
   const amount = form.getByRole('textbox', { name: /Everyday spending/ })

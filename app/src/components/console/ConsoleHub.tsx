@@ -154,7 +154,7 @@ export function ConsoleHeroArt({ id, art, reduced, origin, home, redacted }: {
           <polyline className="console-orb-line" points={points} />
         </>}
       </svg>
-      {redacted ? <figcaption className="sr-only">Trend hidden</figcaption> :
+      {redacted ? <figcaption className="sr-only">{art?.percent === undefined ? 'Trend hidden' : 'Progress hidden'}</figcaption> :
         comparison ? <figcaption className="console-orb-legend">
           <span aria-hidden="true"><span>Value</span><span>Contributions</span></span>
           <span className="sr-only">{art?.label}. Value {fmtCents(values.at(-1)!)}. Contributions {fmtCents(comparison.at(-1)!)}.</span>

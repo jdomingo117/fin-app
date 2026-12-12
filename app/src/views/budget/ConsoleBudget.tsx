@@ -18,9 +18,11 @@ import BudgetTaskPanel from '../../components/BudgetTaskPanel'
 import BudgetPlan from '../../components/budget/BudgetPlan'
 import BudgetHistoryCoverage from '../../components/budget/BudgetHistoryCoverage'
 import { WorkflowSkeleton } from '../../components/console/WorkflowHub'
-import ConsoleHub, { type ConsoleFigure } from '../../components/console/ConsoleHub'
+import ConsoleHub, { type ConsoleArt, type ConsoleFigure } from '../../components/console/ConsoleHub'
 import type { ConsoleOutlet } from '../../components/console/ConsoleViewport'
 import { heroFigures, periodLine, type DailyAllowance } from '../../lib/budgetConsole'
+import { everydayBudgetUsed } from '../../lib/consoleHome'
+import { fmtCents } from '../../data'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
 import { AccountScope, BudgetEntry, BudgetSetupFlow, hasSetupFlow } from './BudgetSetup'
 import { useBudgetWorkspace } from './useBudgetWorkspace'
@@ -55,7 +57,12 @@ export default function ConsoleBudget() {
     dailyFigure(hero.daily),
   ] : []
   const canEdit = canWrite && !outdated
-  return <ConsoleHub id="budget" title="Budget" compactLabel={figure.label} period={periodLine(presentation)} figure={figure} strip={strip}
+  // The same percent as Overview's Everyday budget used.
+  const used = s?.plan ? everydayBudgetUsed(presentation) : undefined
+  const { planned, spent } = presentation.everyday
+  const art: ConsoleArt | undefined = used === undefined || planned.availability !== 'known' || spent.availability !== 'known' ? undefined
+    : { label: `Everyday plan used, ${fmtCents(spent.cents)} of ${fmtCents(planned.cents)}`, percent: used, caption: 'plan used' }
+  return <ConsoleHub id="budget" title="Budget" compactLabel={figure.label} period={periodLine(presentation)} figure={figure} strip={strip} art={art}
     entry={route?.entry?.id === 'budget' ? route.entry : undefined} onBack={() => route?.back()} redacted={redacted}>
   {/* Content 6B-2 restyles keeps its workflow-hub look inside console-budget-workflows. */}
   <div className="console-budget-workflows"><div ref={root} className="budget-workspace">

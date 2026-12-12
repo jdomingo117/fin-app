@@ -41,3 +41,25 @@ test('Budget opens as a Console hub with the hero, the period and Back to Home',
   await expect(page.getByRole('toolbar', { name: 'Money sections' }).getByRole('button', { name: 'Budget', exact: true }))
     .toHaveAttribute('aria-pressed', 'true')
 })
+
+test('The used ring matches Overview and hides its progress with balances', async ({ page }) => {
+  await openBudget(page)
+  // $372.20 of $950.00 is 39.2%, rounded the way Overview rounds Everyday budget used.
+  const ring = hero(page).locator('.console-orb')
+  await expect(ring.locator('.console-orb-stat')).toHaveText('39%plan used')
+  await expect(ring.locator('figcaption')).toHaveText('Everyday plan used, $372.20 of $950.00: 39%')
+  await expect(ring.locator('.console-orb-progress')).toHaveAttribute('stroke-dasharray', '39 100')
+
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await expect(ring.locator('figcaption')).toHaveText('Progress hidden')
+  await expect(ring.locator('.console-orb-progress, .console-orb-stat')).toHaveCount(0)
+  await expect(hero(page).locator('.console-hero-amount')).toHaveText('Hidden')
+  await expect(hero(page).locator('.console-figures dd:not(.console-figure-note)')).toHaveText(['Hidden', 'Hidden'])
+  await expect(hero(page)).not.toContainText('$')
+  await page.evaluate(() => document.documentElement.classList.remove('redacted'))
+
+  // Overview reads the Budget already loaded in this tab.
+  await page.evaluate(url => { history.pushState(null, '', url); dispatchEvent(new PopStateEvent('popstate')) },
+    new URL('/dashboard?hub=overview', dashboard).href)
+  await expect(layer(page).locator('dt', { hasText: 'Everyday budget used' }).locator('+ dd')).toHaveText('39%')
+})

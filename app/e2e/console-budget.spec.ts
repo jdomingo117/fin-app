@@ -184,7 +184,9 @@ test('The period controls and views sit in the hub, and the views keep their pla
   await views.getByRole('button', { name: 'Overview' }).click()
   await expect(layer(page).getByRole('region', { name: 'Categories' })).toBeVisible()
 
-  await controls.getByRole('button', { name: 'Accounts & settings' }).click()
+  // Keyboard opens it, as WebKit doesn't focus a clicked button, and focus return is for keyboard users.
+  await controls.getByRole('button', { name: 'Accounts & settings' }).focus()
+  await page.keyboard.press('Enter')
   const settings = page.getByRole('dialog')
   await expect(settings).toBeVisible()
   await page.keyboard.press('Escape')
@@ -218,7 +220,8 @@ test('Bills, set-asides and goals are rows that open in place and keep focus wit
   await rent.locator('summary').click()
   await expect(rent.getByRole('listitem')).toHaveText(['3 Nov · $600.00 matched of $600.00 · $0.00 still expected', '17 Nov · $0.00 matched of $600.00 · $600.00 still expected'])
   const adjust = rent.getByRole('button', { name: 'Adjust Rent' })
-  await adjust.click()
+  await adjust.focus()
+  await page.keyboard.press('Enter')
   const task = page.getByRole('dialog', { name: 'Adjust your plan' })
   await expect(task).toBeVisible()
   await page.keyboard.press('Escape')
@@ -227,7 +230,8 @@ test('Bills, set-asides and goals are rows that open in place and keep focus wit
 
   const goals = layer(page).getByRole('region', { name: 'Savings goals' })
   const trip = goals.locator('[data-budget-item="item-trip"]')
-  await expect(trip.locator('summary')).toHaveText('Trip to JapanNeeded by 1 June 2027$450.00 of $1,200.00')
+  // WebKit's en-AU short month is "Jun" and Chromium's is "June".
+  await expect(trip.locator('summary')).toHaveText(/^Trip to JapanNeeded by 1 June? 2027\$450\.00 of \$1,200\.00$/)
   // $450.00 of $1,200.00 is 37.5%, rounded down like Home's cards.
   expect(await trip.locator('[data-meter="card"] > i').evaluate(node => node.style.inlineSize)).toBe('37%')
   await expect.poll(() => layer(page).locator('.console-designed-scroll').evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
@@ -236,7 +240,7 @@ test('Bills, set-asides and goals are rows that open in place and keep focus wit
   await page.evaluate(() => document.documentElement.classList.add('redacted'))
   for (const module of [bills, goals]) await expect(module).not.toContainText('$')
   await expect(goals.locator('[data-meter]')).toHaveCount(0)
-  await expect(trip.locator('summary')).toHaveText('Trip to JapanNeeded by 1 June 2027Hidden of Hidden')
+  await expect(trip.locator('summary')).toHaveText(/^Trip to JapanNeeded by 1 June? 2027Hidden of Hidden$/)
 })
 
 test('Pay without a plan offers its next steps as rows, and Needs attention leads to it', async ({ page }) => {

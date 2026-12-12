@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { planReplies } from './fixtures/console-plan'
 import { recurringReply } from './fixtures/console-recurring'
 import { dashboard, signInForConsole } from './fixtures/console-review'
-import { workflowReplies } from './fixtures/console-workflow-replies'
+import { budgetLimitFixtures, withBudgetForecast, withBudgetItems, withBudgetLimits, workflowReplies } from './fixtures/console-workflow-replies'
 
 const captureDir = process.env.CONSOLE_CAPTURE_DIR
 test.skip(!captureDir, 'Set CONSOLE_CAPTURE_DIR to capture Console routes.')
@@ -16,7 +16,7 @@ const routes = {
   income: { path: '/income', ready: '.console-module' },
   expenses: { path: '/expenses', ready: '.console-spending .console-module' },
   recurring: { path: '/expenses', ready: '.console-recurring .console-module', tab: 'Recurring' },
-  budget: { path: '/budget', ready: '.budget-workspace' },
+  budget: { path: '/budget', ready: '.console-budget-workflows .console-module' },
   goals: { path: '/goals', ready: '.console-plan .console-module' },
   bills: { path: '/bills', ready: '.console-plan .console-module' },
   ledger: { path: '/ledger', ready: '.console-ledger-table' },
@@ -33,6 +33,8 @@ const routeRegions: Partial<Record<keyof typeof routes, Record<string, string>>>
   goals: { modules: '.console-plan .console-module-grid', detail: '.console-plan .console-module-companions' },
   bills: { modules: '.console-plan .console-module-grid', detail: '.console-plan .console-module-companions' },
   ledger: { rows: '.console-ledger-selection' },
+  budget: { attention: '[aria-label="Needs attention"]', categories: '[aria-label="Categories"]', income: '[aria-label="Income & allocations"]',
+    bills: '[aria-label="Bills & commitments"]', goals: '[aria-label="Savings goals"]' },
 }
 // Regions that open a sheet over the route instead of scrolling to a module.
 const sheetRegions: Partial<Record<keyof typeof routes, string[]>> = { ledger: ['detail', 'dialogs'] }
@@ -175,7 +177,8 @@ for (const name of selectedRoutes) {
     await signInForConsole(page, true, undefined, name === 'recurring'
       ? (resource, request, body) => recurringReply(resource, request, body) ?? workflow.reply(resource, request, body)
       : name === 'goals' || name === 'bills' ? planReplies({ goals: true, bills: true }).reply
-      : name === 'ledger' ? workflowReplies({ ledgerRows: 60 }).reply : workflow.reply, 'fresh')
+      : name === 'ledger' ? workflowReplies({ ledgerRows: 60 }).reply
+      : name === 'budget' ? withBudgetItems(withBudgetLimits(withBudgetForecast(workflow.reply), budgetLimitFixtures)) : workflow.reply, 'fresh')
     for (const width of widths) {
       await page.setViewportSize({ width, height })
       await open(page, route)
@@ -221,6 +224,15 @@ for (const name of selectedRoutes) {
       await expect(income.getByText('Category amounts are hidden.')).toBeVisible()
       await expect(income).not.toContainText(/\$[\d,]+/)
       await expect(income.locator('.console-plot-scrubber, .console-chart-values, .console-meter')).toHaveCount(0)
+    }
+    if (name === 'budget') {
+      const budget = layer(page)
+      await expect(budget.locator('figcaption', { hasText: 'Progress hidden' })).toHaveCount(1)
+      // Rendered text only: Look back stays in the page, hidden, and 6B-2 rebuilds it. The estimate's
+      // "at least $25" is the fixed rule threshold, not an amount of the owner's.
+      const shown = await budget.evaluate(node => (node as HTMLElement).innerText.replace('at least $25', ''))
+      expect(shown).not.toMatch(/\$[\d,]+/)
+      await expect(budget.locator('.console-orb-progress, .console-meter, [data-meter]')).toHaveCount(0)
     }
     if (name === 'recurring') {
       const recurring = layer(page)

@@ -24,6 +24,10 @@ export async function runBudgetWorkspaceChecks({repo,api,browserPort=57300,viteC
  try {
   for(let n=0;n<100;n++){try{if((await fetch(url)).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
   browser=await chromium.launch()
+  // These checks were written for Classic Budget, and Console became the default appearance afterwards.
+  // Every context opts into Classic. Console Budget has its own fixture suite in e2e/console-budget.spec.ts.
+  const newContext=browser.newContext.bind(browser)
+  browser.newContext=async options=>{const context=await newContext(options);await context.addInitScript(()=>localStorage.setItem('halcyon-appearance','classic'));return context}
   async function signedPage(user,width=1440,hasPlan=false,prepareContext) {
    const context=await browser.newContext({viewport:{width,height:1050},reducedMotion:'reduce'})
    await prepareContext?.(context)

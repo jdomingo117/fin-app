@@ -74,11 +74,13 @@ async function upstashSlidingWindow(key: string, rule: RateLimitRule): Promise<R
     ['ZADD', key, String(now), member],
     ['ZCOUNT', key, String(cutoff), '+inf'],
     ['PEXPIRE', key, String(windowMs)],
-    ['ZRANGE', key, '0', '0', 'WITHSCORES'],
+    // Refused requests are recorded too. The next request fits once only
+    // limit - 1 remain, so it waits for the limit-th newest to expire.
+    ['ZRANGE', key, String(-rule.limit), String(-rule.limit), 'WITHSCORES'],
   ])
 
   const count = Number(results[2] ?? 0)
-  const oldest = Array.isArray(results[4]) && results[4].length > 1
+  const freesRoom = Array.isArray(results[4]) && results[4].length > 1
     ? Number((results[4] as string[])[1])
     : now
 
@@ -86,7 +88,7 @@ async function upstashSlidingWindow(key: string, rule: RateLimitRule): Promise<R
     return {
       allowed: false,
       remaining: 0,
-      retryAfter: Math.max(1, Math.ceil((oldest + windowMs - now) / 1000)),
+      retryAfter: Math.max(1, Math.ceil((freesRoom + windowMs - now) / 1000)),
     }
   }
   return { allowed: true, remaining: Math.max(0, rule.limit - count), retryAfter: 0 }
@@ -114,7 +116,7 @@ function memorySlidingWindow(key: string, rule: RateLimitRule): RateLimitResult 
     return {
       allowed: false,
       remaining: 0,
-      retryAfter: Math.max(1, Math.ceil((hits[0] + windowMs - now) / 1000)),
+      retryAfter: Math.max(1, Math.ceil((hits[hits.length - rule.limit] + windowMs - now) / 1000)),
     }
   }
   return { allowed: true, remaining: rule.limit - hits.length, retryAfter: 0 }

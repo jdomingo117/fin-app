@@ -21,6 +21,7 @@ const glyphs = {
   spark: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18',
   other: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12h8',
   alert: 'M12 8v4m0 4h.01M10.3 4.8l-8 13.2A1.9 1.9 0 0 0 4 21h16a1.9 1.9 0 0 0 1.7-3l-8-13.2a2 2 0 0 0-3.4 0Z',
+  doc: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',
 } as const
 
 export type ChipLook = { glyph: keyof typeof glyphs; hue: number; muted?: boolean }
@@ -48,6 +49,8 @@ const categoryLooks: Record<string, ChipLook> = {
 export const goalLook: ChipLook = { glyph: 'goal', hue: 340 }
 export const billLook: ChipLook = { glyph: 'bill', hue: 60 }
 export const alertLook: ChipLook = { glyph: 'alert', hue: 45 }
+export const uploadLook: ChipLook = { glyph: 'doc', hue: 215 }
+export const transferLook: ChipLook = { glyph: 'transfer', hue: 220 }
 
 const accountLooks: Record<Account['type'], ChipLook> = {
   Liquid: { glyph: 'card', hue: 255 },

@@ -1,25 +1,22 @@
-import { useLocation } from 'react-router-dom'
 import { Select } from '../components/Controls'
 import './console-ingestion.css'
 import { useBudget } from '../contexts/BudgetContext'
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Screen, ViewHeader, Grid } from '../components/Screen'
 import Tile from '../components/Tile'
 import { WorkflowSkeleton, WorkflowStatus } from '../components/console/WorkflowHub'
-import type { ImportProgress } from '../components/ingest/ImportProgress'
 import CSVUploader from '../components/CSVUploader'
 import InvestmentCSVUploader from '../components/InvestmentCSVUploader'
-import { useAccountIdentifiers } from '../hooks/useAccountIdentifiers'
 import ReportStatus from '../components/ReportStatus'
 import { useView, navNumber } from '../router'
 import {
-  INITIAL_TARGET_ACCOUNT_ID,
   accountIdentityLabel,
   accountImportStatus,
   accountOptionLabel,
-  selectTargetAccount,
 } from '../lib/ingestion/accountSelection'
+import { INGESTION_STEPS, ingestionStepState } from '../lib/ingestionView'
+import { useIngestionWorkspace } from './ingestion/useIngestionWorkspace'
 
 /**
  * Full-page ingestion portal (SRD §6.E).
@@ -35,15 +32,19 @@ import {
  * lib/csv/.
  */
 export default function Ingestion() {
-  const identifiers = useAccountIdentifiers()
-  const { accounts } = identifiers
+  const {
+    identifiers,
+    accounts,
+    accountId,
+    account,
+    selectAccount,
+    importActive,
+    setImportActive,
+    progress,
+    setProgress,
+  } = useIngestionWorkspace()
   const { go, theme } = useView()
   const { guardTaskNavigation } = useBudget()
-  // Accounts' Import statement arrives with its account chosen.
-  const requested = (useLocation().state as { accountId?: string } | null)?.accountId
-  const [accountId, setAccountId] = useState<string>(requested ?? INITIAL_TARGET_ACCOUNT_ID)
-  const [importActive, setImportActive] = useState(false)
-  const [progress, setProgress] = useState<ImportProgress>({ phase: 'upload', rows: 0 })
 
   useUnsavedChanges(theme === 'console' && importActive, true)
   useEffect(() => {
@@ -53,13 +54,9 @@ export default function Ingestion() {
     })
   }, [theme, importActive, guardTaskNavigation])
 
-  const account = accounts.find((a) => a.id === accountId)
   const consoleStyle = theme === 'console'
-  const steps = ['Target account', 'Upload', 'Review rows', 'Import']
-  const activeStep = !account ? 0 : progress.phase === 'upload' ? 1 : progress.phase === 'review' ? 2 : 3
-  const status = progress.phase === 'done' ? 'Complete' : activeStep >= 2 ? progress.rows : account ? 'Ready' : 'Choose account'
-  const uploadTitle = activeStep < 2 ? 'Statement upload' : activeStep === 2
-    ? account?.type === 'Invest' ? 'Review investment rows' : undefined : 'Import statement'
+  const steps = INGESTION_STEPS
+  const { activeStep, dockLabel, dockValue: status, uploadTitle } = ingestionStepState(account?.type, progress)
 
   return (
     <Screen>
@@ -68,7 +65,7 @@ export default function Ingestion() {
         title="Ingestion"
         sub="Import statements, categorise, reconcile balances"
       />
-      {consoleStyle&&<WorkflowStatus label={activeStep >= 2 && progress.phase !== 'done' ? 'Rows staged' : 'Import status'}>{status}</WorkflowStatus>}
+      {consoleStyle&&<WorkflowStatus label={dockLabel}>{status}</WorkflowStatus>}
       {consoleStyle&&<ol className="console-ingestion-steps" aria-label="Statement import progress">
         {steps.map((label, index) => <li key={label} aria-current={index === activeStep ? 'step' : undefined}
           data-done={index < activeStep || progress.phase === 'done'}>
@@ -89,11 +86,7 @@ export default function Ingestion() {
                 <span className="micro text-muted">Import into</span>
                 <Select
                   value={accountId}
-                  onChange={(value) => {
-                    const next = selectTargetAccount(accountId, value, importActive)
-                    if (next !== accountId) setProgress({ phase: 'upload', rows: 0 })
-                    setAccountId(next)
-                  }}
+                  onChange={selectAccount}
                   disabled={importActive}
                   describedBy="target-account-help"
                   inputClassName="min-h-11"

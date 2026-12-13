@@ -83,6 +83,8 @@ hand to find the transfer-linker gap.
 
 ## Recent changes
 
+- 2026-12-13 — Budget readers share one in-flight account activity read, and the rate limiter's retry time now leaves room for the next request.
+
 - 2026-12-11 — Console Ledger has its own page with Console rows, view pills, search, selects and pager, and the transaction drawer and review dialogs render as Console sheets.
 
 - 2026-12-11 — Console Goals and Bills show stat rows over goal and bill rows, Total saved with each account counted once, a Paid history that matches Spending's Recurring paid figure, and Console goal and bill sheets.
@@ -100,6 +102,4 @@ hand to find the transfer-linker gap.
 - 2026-12-08 — Console hubs share the v2 glass and title token, and Overview uses shared rows, charts, controls and meters.
 
 - 2026-12-07 — The Console Overview keeps its hero header over the prototype v2 modules, with spending compared with the same days last month.
-
-- 2026-11-29 — Sign-in, the loader and the start screen play Console sound through one shared engine, with a speaker toggle on sign-in.
 

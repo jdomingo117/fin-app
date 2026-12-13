@@ -178,8 +178,8 @@ function BudgetEditor({setup,active,onAssistance}:{setup:Setup;active:boolean;on
       <p className="body-copy">{period?`${formatDay(period.start)} – ${formatDay(addDays(period.end,-1))} · ${period.timezone}`:'Choose valid dates and timezone.'} · {setup.account_ids.length} activity accounts · {active?(scope==='period'?'This period only':'This period and future periods'):'This period and future plan'}</p>
       {gap&&<label className="flex items-start gap-3 py-3"><BudgetWorkflowInput type="checkbox" className="mt-1" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/><span>I understand I have planned more than the expected resources shown above. I’ll need to adjust the plan or find extra money. This is not an affordability check.</span></label>}
       <p className="body-copy">{active?'Saving changes your allocation plan, not your bank accounts.':'Next you’ll review the saved draft and choose whether to start your budget.'}</p>
-      {saveFailed ? <div role="alert" className="outcome-panel console-budget-save-result flex flex-wrap items-center gap-3">
-        <p className="grow">Budget changes couldn't be saved. Your edits are still here.</p>
+      {saveFailed ? <div role="alert" className="console-budget-save-result console-budget-actions">
+        <ConsoleWarning>Budget changes couldn't be saved. Your edits are still here.</ConsoleWarning>
         <Button disabled={saveDisabled} onClick={()=>void save()}>Try again</Button>
       </div> : <Button disabled={saveDisabled} onClick={()=>void save()}>{active?'Save plan changes':'Save setup draft'}</Button>}
     </div>}

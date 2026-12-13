@@ -1,3 +1,4 @@
+import { ConsoleRow, ConsoleWarning } from './console/ConsoleParts'
 import { BudgetWorkflowInput, useBudgetWorkflowUI } from './budget/BudgetWorkflowUI'
 import { useConsoleDayLabel } from '../hooks/useConsoleDayLabel'
 import {useEffect,useRef,useState} from 'react'
@@ -8,7 +9,7 @@ import {moneyEntry,parseBudgetMoney} from '../lib/budgetWorkspace'
 import {useBudgetInlineFocus} from '../hooks/useBudgetInlineFocus'
 
 export default function BudgetFrequency({open,setOpen}:{open:boolean;setOpen:(value:boolean)=>void}){
- const {Button,money,review:reviewClass}=useBudgetWorkflowUI()
+ const {Button,consoleStyle,money,review:reviewClass}=useBudgetWorkflowUI()
  const formatDay=useConsoleDayLabel()
  const b=useBudget(),s=b.snapshot!,l=s.details?.lifecycle,c=s.details?.frequency_change
  const region=useBudgetInlineFocus(open)
@@ -18,8 +19,15 @@ export default function BudgetFrequency({open,setOpen}:{open:boolean;setOpen:(va
   <h3 className="font-semibold">How often you budget</h3>
   <p className="body-copy">This saved budget: {s.period.frequency==='monthly'?'Monthly':'Every two weeks (14 days)'}. Changing frequency keeps its dates and amounts unchanged.</p>
   {c?.state==='pending'?<div className={`${reviewClass} space-y-3`}>
+   {consoleStyle ? <>
+    <ul className="console-rows"><ConsoleRow name={`Saved change to ${c.frequency==='monthly'?'monthly':'every two weeks'}`}
+      meta={`Starts ${formatDay(c.effective_date)}. First budget ends ${formatDay(addDays(c.initial_end,-1))}. Next full budget: ${formatDay(c.initial_end)} – ${formatDay(addDays(c.continuing_end,-1))}.`} /></ul>
+    {c.needs_review ? <ConsoleWarning>Your plan or activity changed since this preview. Cancel it and review a fresh change before applying.</ConsoleWarning>
+      : <p className="console-dialog-note">Your current budget is unchanged. When this start date arrives, apply the saved change to open its first budget.</p>}
+   </> : <>
    <p className="body-copy">Saved change to {c.frequency==='monthly'?'monthly':'every two weeks'} · starts {formatDay(c.effective_date)}. First budget ends {formatDay(addDays(c.initial_end,-1))}; the next full budget is {formatDay(c.initial_end)} – {formatDay(addDays(c.continuing_end,-1))}.</p>
    <p className="body-copy">{c.needs_review?'Your plan or activity changed since this preview. Cancel it and review a fresh change before applying.':'Your current budget has not changed. When this start date arrives, apply the saved change to open its first budget.'}</p>
+   </>}
    <details><summary className="min-h-11 py-3 cursor-pointer">Inspect saved amounts</summary>{(['initial','continuing'] as const).map(key=><div key={key} className="space-y-2 py-3"><h4 className="font-semibold">{key==='initial'?'First budget':'Continuing full budgets'}</h4><dl className="budget-totals"><dt>Expected income</dt><dd>{money(c.payload[key].income_cents)}</dd>{c.payload[key].lines.map(line=><div key={line.line_id} className="contents"><dt>{s.details?.items.find(i=>i.line_id===line.line_id)?.name??s.lines?.find(i=>i.id===line.line_id)?.name??'Saved allowance'}</dt><dd>{money(line.amount_cents)}</dd></div>)}</dl></div>)}</details>
    <div className="flex flex-wrap gap-3"><Button disabled={!b.canWrite||s.details?.controls?.paused||c.needs_review||l.as_of<c.effective_date} onClick={async()=>{if(!window.confirm('Apply this saved change and open its first budget? Earlier periods stay intact. The opened period cannot be deleted with Undo.'))return;const result=await write('apply_frequency');if(result)b.selectPeriod(result.result.period_id as string)}}>Apply saved frequency change</Button><Button variant="ghost" disabled={!b.canWrite} onClick={()=>{if(window.confirm('Cancel this saved frequency change? Your current budget and continuing plan will stay unchanged.'))void write('cancel_frequency')}}>Cancel saved frequency change</Button></div>
   </div>:<>{!open&&<Button variant="ghost" disabled={!b.canWrite||s.details?.controls?.paused||!l.is_latest||l.state==='past'||!l.chain_valid} onClick={()=>setOpen(true)}>Change budget frequency</Button>}

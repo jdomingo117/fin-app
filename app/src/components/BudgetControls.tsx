@@ -1,3 +1,4 @@
+import { ConsoleRow, ConsoleWarning } from './console/ConsoleParts'
 import { BudgetWorkflowInput, useBudgetWorkflowUI } from './budget/BudgetWorkflowUI'
 import { useConsoleDayLabel } from '../hooks/useConsoleDayLabel'
 import {useEffect,useRef,useState} from 'react'
@@ -7,17 +8,19 @@ import {addDays} from '../lib/budget'
 import {controlMatches,controlNeedsQualification,type ControlIntent,type ControlPreview} from '../lib/budgetControls'
 
 export default function BudgetControls({open,setOpen}:{open:boolean;setOpen:(v:boolean)=>void}){
- const {Button}=useBudgetWorkflowUI()
+ const {Button,consoleStyle}=useBudgetWorkflowUI()
  const b=useBudget(),s=b.snapshot!,l=s.details?.lifecycle,paused=s.details?.controls?.paused??false,trigger=useRef<HTMLElement>(null)
  if(!s.plan||!s.period||!l)return null
  const close=()=>{setOpen(false);requestAnimationFrame(()=>trigger.current?.querySelector('button')?.focus())}
  const event=s.details?.control_event
  return <section ref={trigger} aria-label="Budget and line lifecycle" className="space-y-3 border-t border-[var(--hair)] pt-4">
   <h3 className="font-semibold">Keep your budget working for you</h3>
-  <p className="body-copy">{paused?'Budget paused · new budget periods cannot be opened.':'Budget active · your saved plan is available.'} Pausing does not stop bills, bank payments or recorded spending. Your history and saved allowances stay available.</p>
+  {consoleStyle ? <ul className="console-rows"><ConsoleRow name={paused?'Budget paused':'Budget active'}
+    meta={paused?'New budget periods cannot be opened. Bills, bank payments and recorded spending continue.':'Your saved plan and history are available.'} /></ul>
+    : <p className="body-copy">{paused?'Budget paused · new budget periods cannot be opened.':'Budget active · your saved plan is available.'} Pausing does not stop bills, bank payments or recorded spending. Your history and saved allowances stay available.</p>}
   {!open?<Button variant="ghost" disabled={!b.canWrite||!l.is_latest||s.details?.frequency_change?.state==='pending'} onClick={()=>setOpen(true)}>Manage budget and allowances</Button>:<ControlForm key={s.period.id} close={close}/>}
   {!l.is_latest&&<p className="detail-copy">Return to the latest saved budget to manage these controls.</p>}
-  {s.details?.frequency_change?.state==='pending'&&<p className="detail-copy text-warn">Cancel the pending frequency change before pausing, resuming or archiving an allowance.</p>}
+  {s.details?.frequency_change?.state==='pending'&&(consoleStyle ? <ConsoleWarning>Cancel the pending frequency change before pausing, resuming or archiving an allowance.</ConsoleWarning> : <p className="detail-copy text-warn">Cancel the pending frequency change before pausing, resuming or archiving an allowance.</p>)}
   {event?.version===s.plan.version&&event.action!=='undo'&&s.details?.undo_operation_id&&<Button variant="ghost" disabled={!b.canWrite||open} onClick={()=>{if(window.confirm('Undo the latest lifecycle change? Its signed budget movement and future allowances will be restored through a new history entry. Bank transactions stay unchanged.'))void b.run({action:'undo',operation_id:s.details!.undo_operation_id})}}>Undo last lifecycle change</Button>}
  </section>
 }

@@ -66,6 +66,52 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('Budget refresh after a refused read', () => {
+  const refused = (status: number, body: object) => ({ data: null, error: Object.assign(new Error('refused'), { context: new Response(JSON.stringify(body), { status }) }) })
+  const throttled = () => refused(429, { error: 'Too many requests', code: 'rate_limited', retry_after: 1 })
+
+  async function startRefresh() {
+    await act(async () => { root.render(<BudgetProvider><Probe /></BudgetProvider>) })
+    await act(async () => { void budget.refresh() })
+    expect(budget.loading).toBe(true)
+  }
+  async function answer(workspace: Reply, draft: Reply) {
+    const [w, d] = pending.slice(-2)
+    await act(async () => { w.resolve(workspace); d.resolve(draft) })
+  }
+  const ok = (data: unknown): Reply => ({ data, error: null })
+  const snapshot = ok({ tenant_id: 'tenant-a', source_revision: '7', plan: null, write_enabled: true, accounts: [] })
+  const draft = ok({ draft: null, draft_version: '0' })
+
+  it('waits out one rate limit, reads again and shows the saved budget', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    await startRefresh()
+    await answer(throttled() as Reply, throttled() as Reply)
+    expect(budget.loading).toBe(true)
+    await act(async () => { await vi.advanceTimersByTimeAsync(1250) })
+    expect(pending).toHaveLength(4)
+    await answer(snapshot, draft)
+    expect([budget.loading, budget.readState, budget.error, budget.snapshot?.source_revision]).toEqual([false, 'ready', '', '7'])
+    vi.useRealTimers()
+  })
+
+  it('leaves loading with the rate-limit message when the second read is refused too', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    await startRefresh()
+    await answer(throttled() as Reply, throttled() as Reply)
+    await act(async () => { await vi.advanceTimersByTimeAsync(1250) })
+    await answer(throttled() as Reply, throttled() as Reply)
+    expect([budget.loading, budget.readState, budget.errorKind, budget.error]).toEqual([false, 'failed', 'read', 'Budget had too many requests in the last minute. Wait a minute, then refresh.'])
+    vi.useRealTimers()
+  })
+
+  it('leaves loading with the read error when the server fails', async () => {
+    await startRefresh()
+    await answer(refused(500, { message: 'Budget could not load. Please refresh.' }) as Reply, draft)
+    expect([budget.loading, budget.readState, budget.errorKind, budget.error]).toEqual([false, 'failed', 'read', 'Budget could not load. Please refresh.'])
+  })
+})
+
 describe('Budget account activity reads', () => {
   it('sends one request when two readers ask at the same time, and both get its result', async () => {
     await act(async () => { root.render(<BudgetProvider><Probe /><ActivityReader index={0} /><ActivityReader index={1} /></BudgetProvider>) })

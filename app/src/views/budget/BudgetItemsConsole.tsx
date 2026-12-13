@@ -13,14 +13,7 @@ import { useConsoleDayLabel } from '../../hooks/useConsoleDayLabel'
 import { IMPORT_GAP_NOTE } from '../../lib/budgetBillSuggestions'
 import type { BudgetItem, BudgetItemConfig } from '../../lib/budgetItems'
 import type { BudgetPresentation } from '../../lib/budgetPresentation'
-import { fmtCents } from '../../data'
-import { useRedactBalances } from '../../hooks/useRedactBalances'
-
-/** Amounts in sentences, hidden with balances like every other Budget figure. */
-function useMoney() {
-  const redacted = useRedactBalances()
-  return (cents: number) => redacted ? 'Hidden' : fmtCents(cents)
-}
+import { useMoney } from './useMoney'
 
 const typeLabel = { bill: 'Regular bill', reserve: 'Set-aside fund', goal: 'Savings goal', contribution: 'Planned transfer' }
 

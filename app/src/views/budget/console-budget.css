@@ -26,3 +26,21 @@
 .console-budget-occurrences { display: grid; gap: 4px; color: var(--console-label); font-size: 13px; }
 .console-budget-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 600px) { .console-budget-item-body { padding-inline-start: 12px; } }
+
+.console-budget-explanation { margin-block: 12px; padding-block: 8px; border-block: 1px solid var(--console-line); }
+.console-budget-explanation .console-budget-subtitle { margin-block-start: 0; }
+.console-budget-plan-columns { display: none; margin-block-end: 12px; }
+.console-budget-sheet-rows { margin-block: 12px; }
+.console-budget-sheet-heading { margin: 4px 10px; }
+.console-budget-sheet-rows .console-row-text > span:first-child { white-space: normal; overflow-wrap: anywhere; }
+.console-budget-sheet-rows .console-meter { margin-block-start: 4px; max-inline-size: 20rem; }
+.console-budget-sheet-rows [data-plan-child] { padding-inline-start: 22px; }
+.console-budget-sheet-values { display: grid; grid-template-columns: repeat(3, minmax(85px, 1fr)); gap: 12px; text-align: end; }
+.console-budget-sheet-values > span { display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+@media (max-width: 650px) {
+  .console-budget-plan-columns { display: block; }
+  .console-budget-sheet-values { grid-template-columns: auto; }
+  .console-budget-sheet-rows[data-column="planned"] [data-sheet-column]:not([data-sheet-column="planned"]),
+  .console-budget-sheet-rows[data-column="spent"] [data-sheet-column]:not([data-sheet-column="spent"]),
+  .console-budget-sheet-rows[data-column="third"] [data-sheet-column]:not([data-sheet-column="third"]) { display: none; }
+}

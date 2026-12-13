@@ -15,7 +15,7 @@ import BudgetEstimate from './BudgetEstimate'
 import { useBehindAccounts } from '../../components/budget/useBehindAccounts'
 import BudgetSettings from '../../components/budget/BudgetSettings'
 import BudgetTaskPanel from '../../components/BudgetTaskPanel'
-import BudgetPlan from '../../components/budget/BudgetPlan'
+import ConsoleBudgetPlan from './ConsoleBudgetPlan'
 import BudgetHistoryCoverage from '../../components/budget/BudgetHistoryCoverage'
 import { WorkflowSkeleton } from '../../components/console/WorkflowHub'
 import ConsoleHub, { type ConsoleArt, type ConsoleFigure } from '../../components/console/ConsoleHub'
@@ -107,7 +107,7 @@ export default function ConsoleBudget() {
         <BudgetIncome presentation={presentation} canEdit={canEdit} onEdit={editPlan}/>
         <BudgetRecorded presentation={presentation} snapshot={s}/>
         <BudgetGuide/>
-      </div>{view==='plan'?<BudgetPlan presentation={presentation} canEdit={canEdit} onEdit={editPlan} onActivity={()=>setView('overview')}/>:null}
+      </div>{view==='plan'?<ConsoleBudgetPlan presentation={presentation} canEdit={canEdit} onEdit={editPlan} onActivity={()=>setView('overview')}/>:null}
       {s.details?.lifecycle?.state!=='current'&&<p className="outcome-panel mt-4">Saved history is read-only here. Review and carry controls remain available; correct recorded activity in Ledger. Changing past plans and account settings is not available in this preview.</p>}
       <div hidden={view!=='overview'}>{items&&<BudgetItemsConsole model={items} redacted={redacted}/>}</div>
       <div id="budget-controls" tabIndex={-1}><BudgetLifecycle active={view==='history'} onOpen={()=>setView('history')}/></div>

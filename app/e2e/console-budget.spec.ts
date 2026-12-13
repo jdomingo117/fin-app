@@ -261,3 +261,37 @@ test('Pay without a plan offers its next steps as rows, and Needs attention lead
   await unplanned.getByRole('button', { name: 'Plan it' }).click()
   await expect(unplanned.getByRole('button', { name: 'Save for something' })).toBeVisible()
 })
+
+test('My plan reconciles with Overview and hides formulas, future allowances and progress', async ({ page }) => {
+  await openBudget(page)
+  const views = layer(page).getByRole('group', { name: 'Budget views' })
+  const basis = layer(page).getByRole('region', { name: 'About this balance' })
+  const everyday = await basis.getByRole('definition').allTextContents()
+  await views.getByRole('button', { name: 'My plan' }).click()
+  const plan = layer(page).getByRole('region', { name: 'Your allowances' })
+  const row = plan.getByRole('list', { name: 'Everyday spending', exact: true }).getByRole('button', { name: /Everyday spending/ })
+  const amounts = row.locator('[data-budget-amount]')
+  await expect(amounts).toHaveText(everyday)
+  await row.press('Enter')
+  await expect(plan.getByRole('status')).toContainText('Left $577.80 = planned $950.00 − spent $372.20.')
+  const future = layer(page).getByRole('region', { name: 'Future allowances' })
+  const disclosure = future.getByText('See saved future allowances')
+  await disclosure.click()
+  await expect(future.locator('details')).toHaveJSProperty('open', true)
+
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await expect(amounts).toHaveText(['Hidden', 'Hidden', 'Hidden'])
+  await expect(plan.locator('[data-meter]')).toHaveCount(0)
+  for (const open of [true, false]) {
+    if (!open) await disclosure.click()
+    await expect(future.locator('details')).toHaveJSProperty('open', open)
+    for (const region of [plan, future]) {
+      await expect(region).not.toContainText(/\$\d/)
+      expect(await region.ariaSnapshot()).not.toMatch(/\$\d/)
+    }
+  }
+  await auditConsoleChrome(layer(page), 'my plan')
+  await checkAxe(page)
+  await plan.getByRole('button', { name: 'View allowance activity' }).click()
+  await expect(views.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-pressed', 'true')
+})

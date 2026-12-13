@@ -53,6 +53,61 @@
   font-size: 13px;
   line-height: 1.5;
 }
+.console-ingestion-note-box {
+  padding: 10px 14px;
+  border: 1px solid var(--console-line);
+  border-radius: var(--console-button-radius);
+  background: var(--console-fill);
+  color: var(--console-label);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.console-ingestion-note-box strong {
+  color: var(--console-ink);
+  font-weight: 500;
+}
+.console-ingestion-check {
+  display: flex;
+  min-block-size: 44px;
+  align-items: center;
+  gap: 10px;
+  color: var(--console-ink);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.console-ingestion-check input[type="checkbox"] {
+  inline-size: 17px;
+  block-size: 17px;
+  flex-shrink: 0;
+  accent-color: #fff;
+}
+
+.console-dropzone {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  min-block-size: 152px;
+  padding: 28px 20px;
+  border: 1.5px dashed var(--console-line);
+  border-radius: var(--console-card-radius);
+  background: var(--console-fill);
+  color: var(--console-ink);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--dur-micro) var(--console-ease), background-color var(--dur-micro) var(--console-ease);
+}
+.console-dropzone:hover:not([data-disabled="true"]),
+.console-dropzone[data-dragging="true"] {
+  border-color: var(--console-ink);
+  background: rgb(255 255 255 / .11);
+}
+.console-dropzone[data-disabled="true"] {
+  cursor: not-allowed;
+  opacity: .55;
+}
+.console-dropzone-copy { display: grid; gap: 4px; }
+.console-dropzone-title { font-size: 15px; font-weight: 500; color: var(--console-ink); }
+.console-dropzone-sub { font-size: 13px; color: var(--console-label); }
 
 .console-ingestion-review-table { background: var(--console-sheet-fill); }
 .console-ingestion-review-table thead { background: var(--console-sheet-fill); }

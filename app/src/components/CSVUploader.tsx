@@ -7,6 +7,8 @@ import Papa from 'papaparse'
 import { supabase } from '../lib/supabaseClient'
 import { useData } from '../contexts/DataContext'
 import { Button } from './Controls'
+import { ConsoleDialogButton } from './console/ConsoleControls'
+import { ConsoleWarning } from './console/ConsoleParts'
 import { OperationProgress, OperationStatusPanel } from './OperationStatus'
 import UploadHistory from './UploadHistory'
 import DropZone from './ingest/DropZone'
@@ -70,6 +72,8 @@ export default function CSVUploader({
 }: Props) {
   const { refreshData } = useData()
   const { theme } = useView()
+  const consoleStyle = theme === 'console'
+  const Action = consoleStyle ? ConsoleDialogButton : Button
   const formatDay = useConsoleDayLabel()
   const [step, setStep] = useState<Step>('upload')
   const taxonomy = useTaxonomy(step === 'staging')
@@ -384,16 +388,20 @@ export default function CSVUploader({
   return (
     <div className="grid gap-4">
       {step === 'staging' && <ReportStatus report={taxonomy} label="Custom categories" />}
-      {error && (
+      {error && (consoleStyle ? (
+        <ConsoleWarning role="alert">{error}</ConsoleWarning>
+      ) : (
         <div role="alert" className="rounded-[10px] border border-[var(--color-neg)] bg-[var(--color-neg)]/5 px-3 py-2 text-[13px] text-[var(--color-neg)]">
           {error}
         </div>
-      )}
-      {profileSaveWarning && (
+      ))}
+      {profileSaveWarning && (consoleStyle ? (
+        <ConsoleWarning role="status">{profileSaveWarning}</ConsoleWarning>
+      ) : (
         <div role="status" className="rounded-[10px] border border-[var(--color-warn)] bg-[var(--color-warn)]/5 px-3 py-2 text-[13px] text-ink2">
           {profileSaveWarning}
         </div>
-      )}
+      ))}
 
       <AnimatePresence mode="wait">
         {step === 'upload' && (
@@ -405,7 +413,7 @@ export default function CSVUploader({
 
         {step === 'mapping' && (
           <motion.div key="mapping" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid gap-4">
-            {busy && <OperationStatusPanel state="working" title="Preparing your statement" description={status || 'Checking the saved layout and preparing a safe mapping. No transaction data has been written.'} />}
+            {busy && <OperationStatusPanel className={consoleStyle ? 'console-operation-panel' : ''} state="working" title="Preparing your statement" description={status || 'Checking the saved layout and preparing a safe mapping. No transaction data has been written.'} />}
             {mapping && (
               <>
                 <MappingEditor
@@ -415,11 +423,11 @@ export default function CSVUploader({
                   profileExisted={profileExisted}
                   profileName={profileLabel}
                 />
-                <div className="flex gap-2">
-                  <Button onClick={goToStaging} disabled={busy || !mapping.dateCol || !mapping.descCol}>
+                <div className={consoleStyle ? 'flex flex-wrap gap-2' : 'flex gap-2'}>
+                  <Action onClick={goToStaging} disabled={busy || !mapping.dateCol || !mapping.descCol}>
                     Stage {rawRows.length} rows
-                  </Button>
-                  <Button variant="ghost" onClick={reset}>Cancel</Button>
+                  </Action>
+                  <Action variant="ghost" onClick={reset}>Cancel</Action>
                 </div>
               </>
             )}
@@ -536,7 +544,7 @@ export default function CSVUploader({
 
         {step === 'processing' && (
           <motion.div key="processing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-2">
-            <OperationStatusPanel state="working" title="Committing your statement" description="Writing the reviewed rows and reconciliation together. The server does not expose a row checkpoint for this atomic commit." />
+            <OperationStatusPanel className={consoleStyle ? 'console-operation-panel' : ''} state="working" title="Committing your statement" description="Writing the reviewed rows and reconciliation together. The server does not expose a row checkpoint for this atomic commit." />
           </motion.div>
         )}
 

@@ -9,6 +9,8 @@ import { canonicalDecimal, decimalEquals, subtractDecimals } from '../lib/invest
 import { isVanguardPersonalInvestorCsv, parseVanguardInvestmentRows } from '../lib/investments/vanguard'
 import type { InvestmentImport } from '../lib/investments/types'
 import { Button } from './Controls'
+import { ConsoleDialogButton } from './console/ConsoleControls'
+import { ConsoleWarning } from './console/ConsoleParts'
 import { OperationStatusPanel, OperationSteps } from './OperationStatus'
 import DropZone from './ingest/DropZone'
 import type { ImportProgress } from './ingest/ImportProgress'
@@ -28,6 +30,7 @@ export default function InvestmentCSVUploader({ accountId, accountName, onImport
   const { refreshData } = useData()
   const formatDay = useConsoleDayLabel()
   const consoleStyle = useView().theme === 'console'
+  const Action = consoleStyle ? ConsoleDialogButton : Button
   const [step, setStep] = useState<Step>('upload')
   const [staged, setStaged] = useState<InvestmentImport | null>(null)
   const [confirmedUnits, setConfirmedUnits] = useState('')
@@ -143,11 +146,11 @@ export default function InvestmentCSVUploader({ accountId, accountName, onImport
 
   return (
     <div className="grid gap-4">
-      {error && <div role="alert" className="rounded-[10px] border border-[var(--color-neg)] bg-[var(--color-neg)]/5 px-3 py-2 text-[13px] text-[var(--color-neg)]">{error}</div>}
+      {error && (consoleStyle ? <ConsoleWarning role="alert">{error}</ConsoleWarning> : <div role="alert" className="rounded-[10px] border border-[var(--color-neg)] bg-[var(--color-neg)]/5 px-3 py-2 text-[13px] text-[var(--color-neg)]">{error}</div>)}
       <AnimatePresence mode="wait">
         {step === 'upload' && <motion.div key="upload" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid gap-3">
           <DropZone onFile={handleFile} />
-          <p className="text-[13px] text-ink2">Supported now: Vanguard Personal Investor managed-fund transaction exports. Your full account number stays in the browser and is not stored.</p>
+          <p className={consoleStyle ? 'console-ingestion-help' : 'text-[13px] text-ink2'}>Supported now: Vanguard Personal Investor managed-fund transaction exports. Your full account number stays in the browser and is not stored.</p>
         </motion.div>}
 
         {step === 'review' && staged && <motion.div key="review" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid gap-4">
@@ -174,17 +177,17 @@ export default function InvestmentCSVUploader({ accountId, accountName, onImport
             </table>
           </div>
           {blocked > 0 && <p role="alert" className="text-[13px] font-medium text-neg">{blocked} blocked row{blocked === 1 ? '' : 's'} must be corrected in the source export before import.</p>}
-          <div className="flex gap-2"><Button onClick={() => setStep('reconcile')} disabled={importable === 0 || blocked > 0}>Continue with {importable} activities</Button><Button variant="ghost" onClick={reset}>Cancel</Button></div>
+          <div className={consoleStyle ? 'flex flex-wrap gap-2' : 'flex gap-2'}><Action onClick={() => setStep('reconcile')} disabled={importable === 0 || blocked > 0}>Continue with {importable} activities</Action><Action variant="ghost" onClick={reset}>Cancel</Action></div>
         </motion.div>}
 
         {step === 'reconcile' && staged && <motion.div key="reconcile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid gap-4">
           <div><p className="text-[14px] font-semibold">Confirm the unit balance</p><p className="mt-1 text-[13px] text-ink2">Halcyon calculated {staged.summary.calculatedUnits} units from the complete export. Compare this once with the units Vanguard currently shows.</p></div>
           <label className="grid max-w-[340px] gap-1.5"><span className="micro text-muted">Current units in {accountName}</span><input value={confirmedUnits} onChange={(event) => setConfirmedUnits(event.target.value)} inputMode="decimal" className="min-h-[46px] rounded-[10px] border border-[var(--hair)] bg-[var(--input-bg)] px-3.5 font-mono text-[14px] outline-none focus:border-accent" /></label>
           {canonicalDecimal(confirmedUnits) && !decimalEquals(canonicalDecimal(confirmedUnits)!, staged.summary.calculatedUnits) && <div className="rounded-[10px] border border-[var(--color-warn)] bg-[var(--color-warn)]/5 px-3 py-2 text-[12.5px]">The confirmed balance differs from the activity by <strong>{subtractDecimals(canonicalDecimal(confirmedUnits)!, staged.summary.calculatedUnits)} units</strong>. Halcyon will record a visible unit reconciliation adjustment rather than rewriting a transaction.</div>}
-          <div className="flex gap-2"><Button onClick={commit}>Confirm and import</Button><Button variant="ghost" onClick={() => setStep('review')}>Back</Button></div>
+          <div className={consoleStyle ? 'flex flex-wrap gap-2' : 'flex gap-2'}><Action onClick={commit}>Confirm and import</Action><Action variant="ghost" onClick={() => setStep('review')}>Back</Action></div>
         </motion.div>}
 
-        {step === 'processing' && <motion.div key="processing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-2"><OperationStatusPanel state="working" title="Importing your investment activity" description="The import is writing activities, reconciling the confirmed unit balance and checking existing valuation/linking data. The service does not expose per-activity progress, so this remains a named activity state."><OperationSteps steps={[
+        {step === 'processing' && <motion.div key="processing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-2"><OperationStatusPanel className={consoleStyle ? 'console-operation-panel' : ''} state="working" title="Importing your investment activity" description="The import is writing activities, reconciling the confirmed unit balance and checking existing valuation/linking data. The service does not expose per-activity progress, so this remains a named activity state."><OperationSteps steps={[
           { id: 'validate', label: 'Validating the confirmed holding', state: 'complete' },
           { id: 'write', label: 'Writing investment activities', state: 'current' },
           { id: 'reconcile', label: 'Reconciling valuation and cash links', state: 'upcoming' },
@@ -200,8 +203,8 @@ export default function InvestmentCSVUploader({ accountId, accountName, onImport
             {result.cashLinks.suggested > 0 ? <> · <strong className="text-ink">{result.cashLinks.suggested}</strong> need review in Transfer review</> : null}.
           </p>}
           <div className="flex flex-wrap gap-2">
-            <Button onClick={reset}>Import another export</Button>
-            {onReviewTransfers && <Button variant="ghost" onClick={onReviewTransfers}>Review transfers</Button>}
+            <Action onClick={reset}>Import another export</Action>
+            {onReviewTransfers && <Action variant="ghost" onClick={onReviewTransfers}>Review transfers</Action>}
           </div>
         </motion.div>}
       </AnimatePresence>

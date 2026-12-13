@@ -208,9 +208,6 @@
   border-block-start: 1px solid var(--console-line);
 }
 
-.console-ingestion-review-table { background: var(--console-sheet-fill); }
-.console-ingestion-review-table thead { background: var(--console-sheet-fill); }
-
 .console-ingestion-steps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

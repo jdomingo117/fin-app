@@ -186,6 +186,8 @@ export async function signInForConsole(page: Page, controlledClock = true, befor
         (!params.p_ids || params.p_ids.includes(row.parent_id)) &&
         (!params.p_account_ids || params.p_account_ids.includes(row.account_id)) &&
         (!params.p_category || row.category === params.p_category) &&
+        (!params.p_kind || row.kind === params.p_kind) &&
+        (!params.p_from || row.date >= params.p_from) && (!params.p_to || row.date <= params.p_to) &&
         (!params.p_query || row.merchant.toLowerCase().includes(params.p_query.toLowerCase())) &&
         (!params.p_account_search || row.merchant.toLowerCase().includes(params.p_account_search.toLowerCase())) &&
         (!params.p_account_flow || (params.p_account_flow === 'income' ? row.amount > 0 && row.kind === 'income'

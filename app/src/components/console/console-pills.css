@@ -24,3 +24,6 @@ html[data-theme="console"] .console-pills [aria-pressed="true"]:not(:focus-visib
 @media (forced-colors: active) {
   .console-pills { border: 1px solid CanvasText; }
 }
+
+.console-pill-count { margin-inline-start: 6px; color: var(--console-label); font-size: 13px; }
+html[data-theme="console"] .console-pills [aria-pressed="true"] .console-pill-count { color: inherit; opacity: .7; }

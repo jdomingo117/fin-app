@@ -83,6 +83,8 @@ hand to find the transfer-linker gap.
 
 ## Recent changes
 
+- 2026-12-11 — Console Ledger has its own page with Console rows, view pills, search, selects and pager, and the transaction drawer and review dialogs render as Console sheets.
+
 - 2026-12-11 — Console Goals and Bills show stat rows over goal and bill rows, Total saved with each account counted once, a Paid history that matches Spending's Recurring paid figure, and Console goal and bill sheets.
 
 - 2026-12-11 — Console Income shows income over time, by category as bars, and paged income activity with the drawer and a Ledger hand-off, all on the shared Console filters.
@@ -101,4 +103,3 @@ hand to find the transfer-linker gap.
 
 - 2026-11-29 — Sign-in, the loader and the start screen play Console sound through one shared engine, with a speaker toggle on sign-in.
 
-- 2026-11-29 — The Console loader replaces the legacy boot. It plays once per tab after sign-in, over the real account load.

@@ -100,7 +100,7 @@ for (const route of routes) test(`Leftovers audit · ${route.path}`, async ({ pa
   await checkAxe(page)
   if (route.path === 'ledger') {
     const neverCategorised = routeLayer(page).getByRole('button', { name: /Never categorised.*1/ })
-    const allUncategorised = routeLayer(page).getByRole('button', { name: 'All uncategorised', exact: true })
+    const allUncategorised = routeLayer(page).getByRole('button', { name: /^All uncategorised\s*2$/ })
     const attention = routeLayer(page).getByRole('button', { name: /Needs attention.*3/ })
     const counts = routeLayer(page).getByRole('region', { name: 'Review counts' })
     await expect(counts.locator('dt').filter({ hasText: 'Never categorised' }).locator('xpath=following-sibling::dd[1]')).toHaveText('1')
@@ -124,6 +124,8 @@ test('Ledger corrects a category and restores keyboard focus', async ({ page }) 
   await page.getByRole('textbox', { name: 'Search ledger' }).press('c')
   await expect(page.getByRole('dialog', { name: 'Control Centre' })).toHaveCount(0)
   await page.getByRole('textbox', { name: 'Search ledger' }).clear()
+  // The searched rows stay on screen while the full list loads, so wait for it before moving between rows.
+  await expect(page.getByRole('list', { name: 'Ledger transactions' })).not.toHaveAttribute('aria-busy', 'true')
   const row = page.getByRole('button', { name: /Market grocer.*21 Nov|21 Nov.*Market grocer/ }).first()
   await row.focus()
   await page.keyboard.press('ArrowDown')

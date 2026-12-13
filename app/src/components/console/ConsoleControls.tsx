@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef, type ComponentProps, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Select, Switch } from '../Controls'
+import { Button, Select, Switch } from '../Controls'
 import './console-parts.css'
 
 export function ConsoleSelect({ inputClassName = '', ...props }: ComponentProps<typeof Select>) {
@@ -21,6 +21,12 @@ export function consoleButtonClass(variant: ConsoleButtonVariant = 'button', cla
 
 export function ConsoleButton({ variant = 'button', type = 'button', className, ...props }: ConsoleButtonProps) {
   return <button {...props} type={type} data-control-variant="console" className={consoleButtonClass(variant, className)} />
+}
+
+/** A Console button that takes the shared Button's props, for a form that renders either. Primary fills with ink. */
+export function ConsoleDialogButton({ variant = 'primary', ariaLabel, className, ...props }: ComponentProps<typeof Button>) {
+  return <ConsoleButton {...props} aria-label={ariaLabel} data-shared-button={variant}
+    className={['inline-flex items-center gap-2', className].filter(Boolean).join(' ')} />
 }
 
 export function ConsoleLink({ className, ...props }: ComponentPropsWithoutRef<'a'>) {

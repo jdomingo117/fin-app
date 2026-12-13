@@ -65,12 +65,21 @@ export function dailyAllowance(p: Pick<BudgetPresentation, 'phase' | 'period' | 
   return { kind: 'per-day', cents: Math.floor(remaining.cents / days), days }
 }
 
+/** What the everyday figure is called: what is left while a budget runs, and what went unspent once it has ended. */
+export function everydayLabel(phase: BudgetPresentation['phase'], remaining: number | undefined) {
+  const over = remaining !== undefined && remaining < 0
+  if (phase === 'past') return over ? 'Went over the everyday plan' : 'Left unspent'
+  return over ? 'Over the everyday plan' : 'Left for everyday spending'
+}
+
 /** The hero's figures: what is left, what is spent and the daily allowance, each as a value or text. */
 export function heroFigures(p: BudgetPresentation, behindAccounts = 0) {
   const { remaining, spent } = p.everyday
-  const over = remaining.availability === 'known' && remaining.cents < 0
+  const cents = remaining.availability === 'known' ? remaining.cents : undefined
+  const shortLabel = everydayLabel(p.phase, cents)
   return {
-    label: over ? 'Over the everyday plan' : behindAccounts ? 'Left for everyday spending, before missing activity' : 'Left for everyday spending',
+    label: shortLabel === 'Left for everyday spending' && behindAccounts ? 'Left for everyday spending, before missing activity' : shortLabel,
+    shortLabel,
     remaining: remaining.availability === 'known' ? remaining.cents : undefined,
     spent: spent.availability === 'known' ? spent.cents : undefined,
     daily: dailyAllowance(p),

@@ -63,7 +63,7 @@ export default function ConsoleBudget() {
   const { planned, spent } = presentation.everyday
   const art: ConsoleArt | undefined = used === undefined || planned.availability !== 'known' || spent.availability !== 'known' ? undefined
     : { label: `Everyday plan used, ${fmtCents(spent.cents)} of ${fmtCents(planned.cents)}`, percent: used, caption: 'plan used' }
-  return <ConsoleHub id="budget" title="Budget" compactLabel={s?.plan ? (hero.remaining !== undefined && hero.remaining < 0 ? 'Over the everyday plan' : 'Left for everyday spending') : figure.label} period={periodLine(presentation)} figure={figure} strip={strip} art={art}
+  return <ConsoleHub id="budget" title="Budget" compactLabel={s?.plan ? hero.shortLabel : figure.label} period={periodLine(presentation)} figure={figure} strip={strip} art={art}
     tabs={s?.plan ? <BudgetViewPills view={view} onView={setView}/> : undefined}
     filters={s ? <BudgetPeriodControls presentation={presentation} onSettings={() => setSettingsOpen(true)}/> : undefined}
     entry={route?.entry?.id === 'budget' ? route.entry : undefined} onBack={() => route?.back()} redacted={redacted}>

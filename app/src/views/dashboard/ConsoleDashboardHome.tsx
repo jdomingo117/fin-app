@@ -16,6 +16,7 @@ import { planBills, planGoals, planReadState, BILLS_WINDOW_DAYS } from '../../li
 import { TODAY } from '../../lib/period'
 import { useConsolePreferences } from '../../components/console/ConsolePreferences'
 import { budgetHomeCards, goalRing, topExpenseCategories } from '../../lib/consoleHome'
+import { everydayLabel } from '../../lib/budgetConsole'
 import { fmtCents } from '../../data'
 import { useDashboardTransaction } from './DashboardActivity'
 
@@ -60,7 +61,7 @@ export default function ConsoleDashboardHome({ route }: { route: ConsoleOutlet }
     ],
     income: [{ label: 'Income', cents: flow.data?.periods.current.earned_cents }],
     expenses: [{ label: 'Net spending', cents: flow.data?.periods.current.expense_cents }],
-    ...(remaining?.availability === 'known' ? { budget: [{ label: 'Left for everyday spending', cents: remaining.cents }] } : {}),
+    ...(remaining?.availability === 'known' ? { budget: [{ label: everydayLabel('current', remaining.cents), cents: remaining.cents }] } : {}),
     goals: featured?.progress ? [
       { label: featured.name, cents: featured.progress.valueCents },
       { label: 'Target', cents: featured.targetCents },

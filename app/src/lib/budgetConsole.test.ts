@@ -103,6 +103,15 @@ describe('heroFigures', () => {
     expect(heroFigures(budget('2026-11-22', 57780), 1).label).toBe('Left for everyday spending, before missing activity')
     expect(heroFigures(budget('2026-11-22', -100), 1).label).toBe('Over the everyday plan')
   })
+
+  it('calls an ended budget\'s figure what went unspent, or what went over', () => {
+    expect(heroFigures(budget('2026-12-02', 125040, { phase: 'past' }))).toMatchObject({ label: 'Left unspent', shortLabel: 'Left unspent', remaining: 125040 })
+    expect(heroFigures(budget('2026-12-02', 0, { phase: 'past' })).label).toBe('Left unspent')
+    expect(heroFigures(budget('2026-12-02', -2500, { phase: 'past' }))).toMatchObject({ label: 'Went over the everyday plan', remaining: -2500 })
+    expect(heroFigures(budget('2026-11-22', 57780), 1).shortLabel).toBe('Left for everyday spending')
+    expect(heroFigures(budget('2026-11-02', 95000, { phase: 'future' })).label).toBe('Left for everyday spending')
+    expect(heroFigures(budget('2026-11-22', null)).label).toBe('Left for everyday spending')
+  })
   it('passes the exact amounts through and leaves unknown amounts out', () => {
     expect(heroFigures(budget('2026-11-22', 57780))).toMatchObject({ remaining: 57780, spent: 37220 })
     const unknown = heroFigures(budget('2026-11-22', null, { spent: null }))

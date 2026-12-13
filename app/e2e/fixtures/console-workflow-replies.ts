@@ -62,7 +62,7 @@ export function workflowReplies({ loseBudgetReceipt = false, ledgerRows = 0 } = 
           start_date: period.start_date, end_date: null }],
         plan: { id: 'fixture-plan', version: planVersion, currency: 'AUD', timezone: 'Australia/Sydney', frequency: 'monthly', anchor: null },
         period,
-        revision: { income_cents: 450_000, drawdown_cents: 0 },
+        revision: { income_cents: 450_000, drawdown_cents: 0 }, future_template: planFacts,
         lines: [{ id: lineId, kind: 'everyday', name: 'Everyday spending', allocation_cents: allocation, opening_cents: 0 }],
         actuals, scope_valid: true, coverage_complete: true,
         unallocated_cents: 450_000 - allocation,

@@ -57,3 +57,37 @@
 .console-budget-table th { color: var(--console-label); font-weight: 500; }
 .console-budget-table th[aria-current] { color: var(--console-ink); }
 .console-budget-table .console-meter { margin-block-start: 6px; }
+
+.console-budget-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  padding: 0;
+  inline-size: min(680px, 100%);
+  max-inline-size: none;
+  block-size: 100dvh;
+  max-block-size: none;
+  color: var(--console-ink);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.console-budget-panel[open] { display: flex; flex-direction: column; }
+.console-budget-panel::backdrop { background: rgb(0 0 0 / .55); }
+.console-budget-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: clamp(16px, 4vw, 24px);
+  border-block-end: 1px solid var(--console-line);
+}
+.console-budget-panel-header button { flex-shrink: 0; }
+.console-budget-panel-body {
+  min-block-size: 0;
+  padding: clamp(16px, 4vw, 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.console-budget-panel fieldset { min-inline-size: 0; }
+.console-budget-settings-content { display: grid; gap: 14px; justify-items: start; }
+.console-budget-settings-content > [data-settings-section] { inline-size: 100%; }

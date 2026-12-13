@@ -68,8 +68,8 @@ export default function ConsoleBudget() {
     filters={s ? <BudgetPeriodControls presentation={presentation} onSettings={() => setSettingsOpen(true)}/> : undefined}
     entry={route?.entry?.id === 'budget' ? route.entry : undefined} onBack={() => route?.back()} redacted={redacted}>
   {/* Setup, My plan, Look back and the save banners keep their workflow-hub look in console-budget-workflows until 6B-2. */}
-  <div className="console-budget-workflows"><div ref={root} className="budget-workspace">
-    {settingsOpen&&s?.plan&&<BudgetSettings onClose={()=>setSettingsOpen(false)}/>}
+  <div className="console-budget-workflows"><div ref={root} className="budget-workspace console-budget-workspace">
+    {settingsOpen&&s?.plan&&<BudgetSettings consoleStyle onClose={()=>setSettingsOpen(false)}/>}
     {coverageOpen&&s&&!s.plan&&role==='owner'&&<BudgetTaskPanel title="Account history coverage" onClose={()=>setCoverageOpen(false)} resetKey={s.source_revision} completion="recovery"><BudgetHistoryCoverage/></BudgetTaskPanel>}
     {!tenantId&&<OperationStatusPanel state="failed" title="Your workspace isn’t available yet" description="We haven’t loaded a workspace membership, so no Budget information has been read or changed." action={<Button variant="ghost" onClick={()=>void refreshMembership()}>Retry workspace connection</Button>} className="mt-4"/>}
         {loading&&!budget.preparation&&(!s ? <WorkflowSkeleton label="Loading your saved budget"/> : <OperationStatusPanel state="working" title="Loading your saved budget" description="Reading your saved plan and account scope." className="mt-4"/>)}

@@ -317,3 +317,71 @@ test('Look back mounts only the selected history and hides its comparison amount
   await views.getByRole('button', { name: 'Overview' }).click()
   await expect(past).toHaveCount(0)
 })
+
+test('Accounts & settings opens a Console sheet and restores focus from a nested task', async ({ page }) => {
+  await openBudget(page)
+  const opener = layer(page).getByRole('button', { name: 'Accounts & settings' })
+  await opener.click()
+  const settings = page.getByRole('dialog', { name: 'Budget settings' })
+  await expect(settings).toHaveAttribute('data-console-surface', 'sheet')
+  const coverage = settings.getByRole('button', { name: 'Review account history coverage' })
+  await coverage.press('Enter')
+  const task = page.getByRole('dialog', { name: 'Account history coverage' })
+  await expect(task).toBeVisible()
+  await task.getByRole('button', { name: 'Back to budget settings' }).press('Enter')
+  await expect(coverage).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(settings).toHaveCount(0)
+  await expect(opener).toBeFocused()
+})
+
+test('Frequency preview keeps blank and edited inputs through refresh and changes to the preview', async ({ page }) => {
+  const workflow = workflowReplies()
+  let changedSource = false
+  let reads = 0
+  await openBudget(page, (resource, request, fallback) => {
+    const response = workflow.reply(resource, request, fallback)
+    if (resource === 'query-budget' && response?.json && 'future_template' in response.json) {
+      reads++
+      if (changedSource) response.json.source_revision = 'updated-fixture-revision'
+    }
+    return response
+  })
+  await layer(page).getByRole('button', { name: 'Accounts & settings' }).click()
+  await page.getByRole('button', { name: 'Change budget frequency' }).click()
+  const settings = page.getByRole('dialog', { name: 'Budget frequency' })
+  const preview = settings.getByRole('form', { name: 'Change frequency preview' })
+  const income = preview.getByLabel('First budget: expected income (AUD)', { exact: true })
+  const everyday = preview.getByLabel('First budget: Everyday spending (AUD)', { exact: true })
+  const review = preview.getByRole('button', { name: 'Review frequency change' })
+  const save = preview.getByRole('button', { name: 'Save future frequency change' })
+  const refresh = settings.getByRole('button', { name: 'Refresh settings data' })
+  async function refreshSettings() {
+    const previous = reads
+    await refresh.click()
+    await expect.poll(() => reads).toBeGreaterThan(previous)
+    await expect(refresh).toBeEnabled()
+  }
+  await income.fill('60')
+  await everyday.fill('')
+  await expect(everyday).toHaveValue('')
+  await expect(everyday).toHaveJSProperty('validationMessage', 'Enter a non-negative amount with up to two decimal places.')
+  await refreshSettings()
+  await expect(everyday).toHaveValue('')
+  await expect(income).toHaveValue('60')
+  await review.click()
+  await expect(save).toHaveCount(0)
+  await everyday.fill('80')
+  await review.click()
+  await expect(save).toBeDisabled()
+  await everyday.fill('81')
+  await expect(save).toHaveCount(0)
+  await expect(income).toHaveValue('60')
+  changedSource = true
+  await refreshSettings()
+  await expect(preview.getByRole('alert')).toContainText('Your inputs are retained for reference')
+  await expect(everyday).toHaveValue('81')
+  await expect(income).toHaveValue('60')
+  await expect(review).toBeDisabled()
+  expect(workflow.writes).toEqual([])
+})

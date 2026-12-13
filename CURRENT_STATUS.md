@@ -950,6 +950,11 @@ than a single mandatory sequence.
    implemented and typechecked, while execution of that browser test requires a separately
    identified isolated Supabase target. The remaining closure tasks are that isolated run, the
    owner-led authenticated visual review, and the concept-route disposition.
+9. **Throttled Budget refresh wording (deferred, 13 December 2026).** When a Budget refresh
+   reaches the `query-budget` read limit, `BudgetContext` waits the server's `retry_after` (up to
+   about a minute) and reads once more. Meanwhile the page shows only "Loading your saved budget"
+   with its controls disabled. Say that Budget is waiting and when it will read again. The owner
+   deferred this wording when approving the shared activity read and the corrected retry time.
 
 ## First commands when resuming
 

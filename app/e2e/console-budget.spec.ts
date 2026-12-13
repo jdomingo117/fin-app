@@ -149,7 +149,14 @@ test('The spending estimate reads as one sentence and keeps how it works', async
   await page.evaluate(() => document.documentElement.classList.add('redacted'))
   await expect(module.locator('.console-budget-estimate')).toHaveText('At this pace, everyday spending finishes under your plan by 30 Nov.')
   // The method's fixed "at least $25" rule is policy, not the owner's money.
-  await expect(module).not.toHaveText(/\$(?!25\b)\d/)
+  const money = /\$(?!25\b)\d/
+  await expect(module).toContainText('October 2026: Hidden over 31 days · the middle month')
+  for (const open of [true, false]) {
+    if (!open) await module.getByText('How this estimate works').click()
+    await expect(module.locator('details')).toHaveJSProperty('open', open)
+    await expect(module).not.toHaveText(money)
+    expect(await module.ariaSnapshot()).not.toMatch(money)
+  }
   await page.evaluate(() => document.documentElement.classList.remove('redacted'))
 })
 

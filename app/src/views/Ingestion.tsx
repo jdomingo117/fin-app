@@ -1,11 +1,6 @@
 import { Select } from '../components/Controls'
-import './console-ingestion.css'
-import { useBudget } from '../contexts/BudgetContext'
-import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
-import { useEffect } from 'react'
 import { Screen, ViewHeader, Grid } from '../components/Screen'
 import Tile from '../components/Tile'
-import { WorkflowSkeleton, WorkflowStatus } from '../components/console/WorkflowHub'
 import CSVUploader from '../components/CSVUploader'
 import InvestmentCSVUploader from '../components/InvestmentCSVUploader'
 import ReportStatus from '../components/ReportStatus'
@@ -15,8 +10,8 @@ import {
   accountImportStatus,
   accountOptionLabel,
 } from '../lib/ingestion/accountSelection'
-import { INGESTION_STEPS, ingestionStepState } from '../lib/ingestionView'
 import { useIngestionWorkspace } from './ingestion/useIngestionWorkspace'
+import ConsoleIngestion from './ingestion/ConsoleIngestion'
 
 /**
  * Full-page ingestion portal (SRD §6.E).
@@ -32,6 +27,10 @@ import { useIngestionWorkspace } from './ingestion/useIngestionWorkspace'
  * lib/csv/.
  */
 export default function Ingestion() {
+  return useView().theme === 'console' ? <ConsoleIngestion /> : <ClassicIngestion />
+}
+
+function ClassicIngestion() {
   const {
     identifiers,
     accounts,
@@ -40,23 +39,8 @@ export default function Ingestion() {
     selectAccount,
     importActive,
     setImportActive,
-    progress,
-    setProgress,
   } = useIngestionWorkspace()
-  const { go, theme } = useView()
-  const { guardTaskNavigation } = useBudget()
-
-  useUnsavedChanges(theme === 'console' && importActive, true)
-  useEffect(() => {
-    if (theme !== 'console' || !importActive) return
-    return guardTaskNavigation(proceed => {
-      if (window.confirm('Leave the import? You’ll need to stage this statement again.')) proceed()
-    })
-  }, [theme, importActive, guardTaskNavigation])
-
-  const consoleStyle = theme === 'console'
-  const steps = INGESTION_STEPS
-  const { activeStep, dockLabel, dockValue: status, uploadTitle } = ingestionStepState(account?.type, progress)
+  const { go } = useView()
 
   return (
     <Screen>
@@ -65,15 +49,7 @@ export default function Ingestion() {
         title="Ingestion"
         sub="Import statements, categorise, reconcile balances"
       />
-      {consoleStyle&&<WorkflowStatus label={dockLabel}>{status}</WorkflowStatus>}
-      {consoleStyle&&<ol className="console-ingestion-steps" aria-label="Statement import progress">
-        {steps.map((label, index) => <li key={label} aria-current={index === activeStep ? 'step' : undefined}
-          data-done={index < activeStep || progress.phase === 'done'}>
-          <span aria-hidden="true">{index < activeStep || progress.phase === 'done' ? '✓' : index + 1}</span>{label}
-        </li>)}
-      </ol>}
-      {consoleStyle && identifiers.pending && !identifiers.error && !accounts.length
-        ? <WorkflowSkeleton label="Loading eligible accounts" /> : <Grid>
+      <Grid>
         <Tile title="Target account" span={3} className="workflow-surface">
           <ReportStatus report={identifiers} label="Account identifiers" />
           {accounts.length === 0 ? (
@@ -81,7 +57,7 @@ export default function Ingestion() {
               Create an account to import its transactions.
             </p>
           ) : (
-            <div className={`grid gap-2 pt-1 ${consoleStyle ? 'console-ingestion-controls' : ''}`}>
+            <div className="grid gap-2 pt-1">
               <label className="grid gap-1.5 sm:max-w-[520px]">
                 <span className="micro text-muted">Import into</span>
                 <Select
@@ -123,14 +99,13 @@ export default function Ingestion() {
         )}
 
         {account && (
-          <Tile title={consoleStyle ? uploadTitle : 'Statement upload'} span={3} className="workflow-surface">
+          <Tile title="Statement upload" span={3} className="workflow-surface">
             {account.type === 'Invest' ? (
               <InvestmentCSVUploader
                 key={account.id}
                 accountId={account.id}
                 accountName={account.name}
                 onImportStateChange={setImportActive}
-                onProgress={consoleStyle ? setProgress : undefined}
                 onReviewTransfers={() => go('transfers')}
               />
             ) : (
@@ -142,13 +117,12 @@ export default function Ingestion() {
                 isConnected={Boolean(account.accountConnectionId || account.balanceSource === 'bank_provider')}
                 cutoverDate={account.cutoverDate}
                 onImportStateChange={setImportActive}
-                onProgress={consoleStyle ? setProgress : undefined}
                 onReviewTransfers={() => go('transfers')}
               />
             )}
           </Tile>
         )}
-      </Grid>}
+      </Grid>
     </Screen>
   )
 }

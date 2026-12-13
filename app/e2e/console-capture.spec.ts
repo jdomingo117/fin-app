@@ -37,7 +37,12 @@ const routeRegions: Partial<Record<keyof typeof routes, Record<string, string>>>
     bills: '[aria-label="Bills & commitments"]', goals: '[aria-label="Savings goals"]' },
 }
 // Regions that open a sheet over the route instead of scrolling to a module.
-const sheetRegions: Partial<Record<keyof typeof routes, string[]>> = { ledger: ['detail', 'dialogs'], budget: ['workflows'] }
+const sheetRegions: Partial<Record<keyof typeof routes, string[]>> = {
+  ledger: ['detail', 'dialogs'],
+  budget: ['workflows'],
+  ingestion: ['staged'],
+  transfers: ['expanded'],
+}
 const widths = [320, 390, 768, 1024, 1440] as const
 const height = 900
 const layer = (page: Page) => page.locator('.console-route-layer:not([inert])')
@@ -208,10 +213,30 @@ for (const name of selectedRoutes) {
       if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ effectsTier: 'full' }))
     })
     const workflow = workflowReplies()
+    const replyWithUploads = (resource: string, request: Parameters<typeof workflow.reply>[1], fallback: unknown) => {
+      if (resource === 'upload_batches') {
+        return {
+          json: [{
+            id: 'capture-batch-1',
+            file_name: 'savings-statement-nov.csv',
+            source_row_count: 14,
+            inserted_count: 12,
+            skipped_count: 2,
+            blocked_count: 0,
+            reconciliation_amount: -4500,
+            created_at: '2026-11-18T03:30:00Z',
+            undone_at: null,
+            removed_count: 0,
+          }],
+        }
+      }
+      return workflow.reply(resource, request, fallback)
+    }
     await signInForConsole(page, true, undefined, name === 'recurring'
       ? (resource, request, body) => recurringReply(resource, request, body) ?? workflow.reply(resource, request, body)
       : name === 'goals' || name === 'bills' ? planReplies({ goals: true, bills: true }).reply
       : name === 'ledger' ? workflowReplies({ ledgerRows: 60 }).reply
+      : name === 'ingestion' ? replyWithUploads
       : name === 'budget' && requestedRegion !== 'workflows' ? withBudgetItems(withBudgetLimits(withBudgetForecast(workflow.reply), budgetLimitFixtures))
       : workflow.reply, 'fresh')
     for (const width of widths) {
@@ -222,6 +247,25 @@ for (const name of selectedRoutes) {
         if (!requestedRegion || requestedRegion === region) await capture(page, directory, width + '-' + region, { selector })
       }
       if (name === 'budget' && requestedRegion === 'workflows') await captureBudgetWorkflows(page, directory, width)
+      if (name === 'ingestion' && (!requestedRegion || requestedRegion === 'staged')) {
+        await layer(page).getByLabel('Import into').selectOption(workflow.expected.everyday)
+        await expect(layer(page).getByText('Drop a CSV here')).toBeVisible()
+        await capture(page, directory, width + '-upload')
+        await page.locator('input[type=file]').setInputFiles({
+          name: 'review-statement.csv',
+          mimeType: 'text/csv',
+          buffer: Buffer.from('Date,Description,Amount,Category\n2026-11-18,Corner market,-23.45,Food & drink\n2026-11-19,Bus fare,-5.50,Transport\n'),
+        })
+        await layer(page).getByRole('button', { name: 'Stage 2 rows' }).click()
+        await expect(layer(page).getByText('2 ready', { exact: true })).toBeVisible()
+        await capture(page, directory, width + '-staged')
+      }
+      if (name === 'transfers' && (!requestedRegion || requestedRegion === 'expanded')) {
+        const group = layer(page).getByRole('button', { name: /Everyday.*High-interest|High-interest.*Everyday/ })
+        await group.click()
+        await expect(group).toHaveAttribute('aria-expanded', 'true')
+        await capture(page, directory, width + '-expanded')
+      }
       if (sheets.includes('detail') && (!requestedRegion || requestedRegion === 'detail')) {
         await captureSheet(page, directory, width + '-detail', ledgerRow(page), page.getByRole('dialog', { name: 'Market grocer' }),
           'Close transaction detail')
@@ -289,9 +333,26 @@ for (const name of selectedRoutes) {
       await expect(plan.locator('[data-meter], .console-orb-stat')).toHaveCount(0)
     }
     if (name === 'ledger') await expect(layer(page)).not.toContainText('$')
+    if (name === 'ingestion') {
+      await layer(page).getByLabel('Import into').selectOption(workflow.expected.everyday)
+      await page.locator('input[type=file]').setInputFiles({
+        name: 'review-statement.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from('Date,Description,Amount,Category\n2026-11-18,Corner market,-23.45,Food & drink\n2026-11-19,Bus fare,-5.50,Transport\n'),
+      })
+      await layer(page).getByRole('button', { name: 'Stage 2 rows' }).click()
+      await expect(layer(page).getByText('2 ready', { exact: true })).toBeVisible()
+      await expect(layer(page)).not.toContainText(/\$[\d,]+/)
+    }
+    if (name === 'transfers') {
+      const group = layer(page).getByRole('button', { name: /Everyday.*High-interest|High-interest.*Everyday/ })
+      await group.click()
+      await expect(group).toHaveAttribute('aria-expanded', 'true')
+      await expect(layer(page)).not.toContainText(/\$[\d,]+/)
+    }
     const selector = requestedRegion ? regions[requestedRegion] : undefined
     await capture(page, directory, selector ? `1440-${requestedRegion}-redacted` : '1440-redacted', { selector })
-    if (['overview', 'accounts', 'income', 'expenses', 'recurring', 'goals', 'bills', 'ledger'].includes(name) && !requestedRegion) {
+    if (['overview', 'accounts', 'income', 'expenses', 'recurring', 'goals', 'bills', 'ledger', 'ingestion', 'transfers'].includes(name) && !requestedRegion) {
       await page.setViewportSize({ width: 390, height })
       await capture(page, directory, '390-redacted')
     }

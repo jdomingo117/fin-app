@@ -185,8 +185,8 @@ button.console-row:is(:hover, [aria-pressed="true"]) { background: rgb(255 255 2
 .console-dialog input[type="checkbox"] { accent-color: #fff; }
 .console-dialog-field { display: grid; gap: 6px; color: var(--console-label); font-size: 13px; }
 .console-dialog-field :is(select, input) { color: var(--console-ink); }
-.console-warning { display: flex; align-items: flex-start; gap: 8px; color: var(--color-warn); font-size: 13px; line-height: 1.5; }
-.console-warning svg { flex: none; margin-block-start: 2px; }
+.console-warning { display: flex; align-items: flex-start; gap: 8px; color: var(--console-ink); font-size: 13px; line-height: 1.5; }
+.console-warning svg { flex: none; margin-block-start: 2px; color: var(--color-warn); }
 .console-impact { display: grid; gap: 12px; font-size: 14px; }
 .console-impact dl { display: grid; gap: 8px; }
 .console-impact dt { color: var(--console-label); font-size: 13px; }

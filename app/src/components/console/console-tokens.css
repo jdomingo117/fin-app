@@ -14,6 +14,7 @@ html[data-theme="console"] {
   --console-sheet-fill: #111824;
   --color-console-pos: oklch(.87 .14 150);
   --color-console-neg: oklch(.82 .12 25);
+  --color-warn: #f0b84f;
   /* Classic accent preferences may be authored as inline root declarations. */
   --color-accent: var(--console-ink) !important;
   --color-accent-ink: var(--console-ink) !important;

@@ -44,7 +44,6 @@ export default function DropZone({
         }}
         role="button"
         tabIndex={disabled ? -1 : 0}
-        aria-label="Upload a CSV file"
         aria-disabled={disabled}
         data-dragging={dragging || undefined}
         data-disabled={disabled || undefined}

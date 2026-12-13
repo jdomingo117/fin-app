@@ -44,3 +44,16 @@
   .console-budget-sheet-rows[data-column="spent"] [data-sheet-column]:not([data-sheet-column="spent"]),
   .console-budget-sheet-rows[data-column="third"] [data-sheet-column]:not([data-sheet-column="third"]) { display: none; }
 }
+
+.console-budget-history { display: grid; gap: 12px; }
+.console-budget-history > .console-budget-subtitle { margin: 0; }
+.console-budget-history-plans { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+.console-budget-history-plans h4 { margin-block-end: 6px; font-weight: 500; }
+.console-budget-history-plans dt { color: var(--console-label); font-size: 13px; }
+.console-budget-history-plans dd { margin-block-end: 6px; }
+.console-budget-table-scroll { max-inline-size: 100%; overflow-x: auto; }
+.console-budget-table { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.console-budget-table :is(th, td) { padding: 10px; border-bottom: 1px solid var(--console-line); text-align: start; vertical-align: top; }
+.console-budget-table th { color: var(--console-label); font-weight: 500; }
+.console-budget-table th[aria-current] { color: var(--console-ink); }
+.console-budget-table .console-meter { margin-block-start: 6px; }

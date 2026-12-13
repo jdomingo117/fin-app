@@ -46,6 +46,13 @@ export function workflowReplies({ loseBudgetReceipt = false, ledgerRows = 0 } = 
       const actuals = { gross_expense_cents: 37_220, expense_credits_cents: 0, net_expense_cents: 37_220,
         earned_income_cents: 447_727, pending_signed_cents: 0 }
       const remaining = allocation - actuals.net_expense_cents
+      if (body.action === 'months') return { json: {
+        plan_id: 'fixture-plan', period_id: period.id, source_revision: 'fixture-revision', plan_version: planVersion,
+        periods: [{ period_id: period.id, start_date: period.start_date, end_date: period.end_date,
+          lines: [{ line_id: lineId, name: 'Everyday spending', kind: 'everyday', archived: false, goal: false,
+            planned_cents: allocation, used_cents: actuals.net_expense_cents, remaining_cents: remaining,
+            reserve_cents: null, target_cents: null }] }],
+      } }
       const planFacts = { income_cents: 450_000, drawdown_cents: 0, allocations: [{ line_id: lineId, amount_cents: allocation }] }
       const snapshot = {
         tenant_id: 'cbd089c6-6885-4ff4-aa08-fd29478eaa76', source_revision: 'fixture-revision',

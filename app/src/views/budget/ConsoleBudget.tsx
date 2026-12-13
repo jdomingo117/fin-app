@@ -110,7 +110,7 @@ export default function ConsoleBudget() {
       </div>{view==='plan'?<ConsoleBudgetPlan presentation={presentation} canEdit={canEdit} onEdit={editPlan} onActivity={()=>setView('overview')}/>:null}
       {s.details?.lifecycle?.state!=='current'&&<p className="outcome-panel mt-4">Saved history is read-only here. Review and carry controls remain available; correct recorded activity in Ledger. Changing past plans and account settings is not available in this preview.</p>}
       <div hidden={view!=='overview'}>{items&&<BudgetItemsConsole model={items} redacted={redacted}/>}</div>
-      <div id="budget-controls" tabIndex={-1}><BudgetLifecycle active={view==='history'} onOpen={()=>setView('history')}/></div>
+      <div id="budget-controls" tabIndex={-1}><BudgetLifecycle consoleStyle active={view==='history'} onOpen={()=>setView('history')}/></div>
     </>:s&&!loading?<BudgetEntry workspace={w}/>:null}
   </div></div>
   </ConsoleHub>

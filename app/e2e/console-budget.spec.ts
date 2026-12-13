@@ -295,3 +295,25 @@ test('My plan reconciles with Overview and hides formulas, future allowances and
   await plan.getByRole('button', { name: 'View allowance activity' }).click()
   await expect(views.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-pressed', 'true')
 })
+
+test('Look back mounts only the selected history and hides its comparison amounts', async ({ page }) => {
+  await openBudget(page)
+  const views = layer(page).getByRole('group', { name: 'Budget views' })
+  const past = layer(page).locator('[aria-label="Budget periods and review"], [aria-label="Month by month"]')
+  await expect(past).toHaveCount(0)
+  const spent = await layer(page).getByRole('region', { name: 'About this balance' }).getByRole('definition').nth(1).innerText()
+  await views.getByRole('button', { name: 'Look back' }).click()
+  const months = layer(page).getByRole('region', { name: 'Month by month', exact: true })
+  await expect(months.getByRole('row', { name: /Everyday spending.*used|Everyday spending.*spent/ })).toContainText(spent)
+  await expect(months.locator('[data-meter]')).toHaveCount(1)
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await expect(months.locator('[data-meter]')).toHaveCount(0)
+  for (const region of [months, layer(page).getByRole('region', { name: 'Budget periods and review' })]) {
+    await expect(region).not.toContainText(/\$\d/)
+    expect(await region.ariaSnapshot()).not.toMatch(/\$\d/)
+  }
+  await auditConsoleChrome(layer(page), 'look back')
+  await checkAxe(page)
+  await views.getByRole('button', { name: 'Overview' }).click()
+  await expect(past).toHaveCount(0)
+})

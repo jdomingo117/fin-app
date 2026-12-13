@@ -11,9 +11,11 @@ export default function ConsoleTransfers() {
   return (
     <Screen>
       <div className="console-workflow-grid">
-        <ConsoleModule title="Reconciliation queue" order={0}>
-          <ConsoleOskoLinker />
-        </ConsoleModule>
+        <div className="min-w-0 outline-none" tabIndex={-1} data-dialog-focus-fallback>
+          <ConsoleModule title="Reconciliation queue" order={0}>
+            <ConsoleOskoLinker />
+          </ConsoleModule>
+        </div>
         <aside className="console-workflow-companions" aria-label="Transfer context">
           <ConsoleModule title="How decisions work" order={1}>
             <div className="console-transfers-guide">

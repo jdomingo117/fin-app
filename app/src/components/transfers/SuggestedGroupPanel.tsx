@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useView } from '../../router'
 import { useConsoleDayLabel } from '../../hooks/useConsoleDayLabel'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
@@ -7,6 +8,7 @@ import ReportStatus from '../ReportStatus'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '../Controls'
 import { ConsoleDialogButton } from '../console/ConsoleControls'
+import { ConsoleConfirmDialog } from '../console/ConsoleConfirmDialog'
 import { SignedAmount } from '../console/ConsoleParts'
 import { IconChip, transferLook } from '../console/IconChip'
 import { fmtCents } from '../../data'
@@ -36,6 +38,7 @@ export function SuggestedGroupPanel({
   const consoleStyle = useView().theme === 'console'
   const redacted = useRedactBalances() && consoleStyle
   const Action = consoleStyle ? ConsoleDialogButton : Button
+  const [pendingDecision, setPendingDecision] = useState<{ verdict: 'confirmed' | 'rejected'; linkIds: string[] } | null>(null)
   const nonAmbiguous = group.links.filter((l) => !l.ambiguous)
   const ambiguous = group.links.filter((l) => l.ambiguous)
   const batch = useReport(['transfer batch','suggested',group.key,[...deselected]], tenant =>
@@ -48,12 +51,15 @@ export function SuggestedGroupPanel({
   const disclosure = groupActionDisclosure(selectedIds, group.links.map(row => row.id))
   const total = selection.amount
   const decide = (verdict: 'confirmed' | 'rejected') => {
-    const count = `${selectedIds.length} transfer${selectedIds.length === 1 ? '' : 's'}`
-    if (consoleStyle && !window.confirm(verdict === 'confirmed'
-      ? `Confirm ${count} as internal? Their amounts will be excluded from income and spending.`
-      : `Count ${count} as regular activity? They will be included in income and spending where applicable.`)) return
+    if (consoleStyle) {
+      setPendingDecision({ verdict, linkIds: [...selectedIds] })
+      return
+    }
     onBulkDecide(selectedIds, verdict)
   }
+  const pendingCount = pendingDecision
+    ? `${pendingDecision.linkIds.length} transfer${pendingDecision.linkIds.length === 1 ? '' : 's'}`
+    : ''
 
   return (
     <div className={consoleStyle ? 'console-transfer-group overflow-hidden' : 'rounded-[12px] border border-[var(--hair)] overflow-hidden'}>
@@ -134,6 +140,29 @@ export function SuggestedGroupPanel({
           </motion.div>
         )}
       </AnimatePresence>
+      {consoleStyle && (
+        <ConsoleConfirmDialog
+          open={pendingDecision !== null}
+          title={pendingDecision?.verdict === 'confirmed'
+            ? `Confirm ${pendingCount} as internal?`
+            : `Count ${pendingCount} as regular activity?`}
+          description={pendingDecision?.verdict === 'confirmed'
+            ? 'Their amounts will be excluded from income and spending.'
+            : 'They will be included in income and spending where applicable.'}
+          confirmLabel={pendingDecision?.verdict === 'confirmed'
+            ? 'Confirm internal'
+            : 'Count as regular activity'}
+          cancelLabel="Cancel"
+          busy={busy}
+          onCancel={() => setPendingDecision(null)}
+          onConfirm={() => {
+            if (!pendingDecision) return
+            const { linkIds, verdict } = pendingDecision
+            setPendingDecision(null)
+            onBulkDecide(linkIds, verdict)
+          }}
+        />
+      )}
     </div>
   )
 }

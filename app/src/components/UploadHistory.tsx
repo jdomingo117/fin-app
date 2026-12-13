@@ -4,6 +4,7 @@ import { useData } from '../contexts/DataContext'
 import { useView } from '../router'
 import { uploadBatchMeta } from '../lib/ingestionView'
 import { ConsoleButton } from './console/ConsoleControls'
+import { ConsoleConfirmDialog } from './console/ConsoleConfirmDialog'
 import { ConsoleRow, ConsoleWarning } from './console/ConsoleParts'
 import { uploadLook } from './console/IconChip'
 
@@ -34,6 +35,7 @@ export default function UploadHistory({ accountId, refreshKey = 0 }: Props) {
   const consoleStyle = useView().theme === 'console'
   const [batches, setBatches] = useState<UploadBatch[]>([])
   const [loadingBatchId, setLoadingBatchId] = useState<string | null>(null)
+  const [pendingUndo, setPendingUndo] = useState<UploadBatch | null>(null)
   const [error, setError] = useState('')
 
   const loadBatches = useCallback(async () => {
@@ -59,11 +61,7 @@ export default function UploadHistory({ accountId, refreshKey = 0 }: Props) {
     void loadBatches()
   }, [loadBatches, refreshKey])
 
-  const handleUndo = async (batch: UploadBatch) => {
-    if (!confirm(
-      `Undo “${batch.file_name}”? This removes its imported transactions and recalculates the account balance.`,
-    )) return
-
+  const executeUndo = async (batch: UploadBatch) => {
     setError('')
     setLoadingBatchId(batch.id)
     try {
@@ -78,6 +76,17 @@ export default function UploadHistory({ accountId, refreshKey = 0 }: Props) {
     } finally {
       setLoadingBatchId(null)
     }
+  }
+
+  const handleUndo = async (batch: UploadBatch) => {
+    if (consoleStyle) {
+      setPendingUndo(batch)
+      return
+    }
+    if (!confirm(
+      `Undo “${batch.file_name}”? This removes its imported transactions and recalculates the account balance.`,
+    )) return
+    await executeUndo(batch)
   }
 
   if (batches.length === 0 && !error) return null
@@ -115,6 +124,25 @@ export default function UploadHistory({ accountId, refreshKey = 0 }: Props) {
             })}
           </ul>
         )}
+        <ConsoleConfirmDialog
+          open={pendingUndo !== null}
+          title="Undo statement upload?"
+          description={pendingUndo ? (
+            <>
+              Undo <strong data-console-record-label>{pendingUndo.file_name}</strong>? This removes its imported transactions and recalculates the account balance.
+            </>
+          ) : null}
+          confirmLabel={pendingUndo && loadingBatchId === pendingUndo.id ? 'Undoing…' : 'Undo upload'}
+          cancelLabel="Cancel"
+          busy={pendingUndo !== null && loadingBatchId === pendingUndo.id}
+          onCancel={() => setPendingUndo(null)}
+          onConfirm={async () => {
+            if (!pendingUndo) return
+            const target = pendingUndo
+            await executeUndo(target)
+            setPendingUndo(null)
+          }}
+        />
       </section>
     )
   }

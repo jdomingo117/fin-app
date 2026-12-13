@@ -1,10 +1,11 @@
-import { useEffect, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { useBudget } from '../../contexts/BudgetContext'
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 import { Screen } from '../../components/Screen'
 import { ConsoleModule } from '../../components/console/ConsoleHub'
 import { GlassSurface } from '../../components/console/GlassSurface'
 import { ConsoleSelect } from '../../components/console/ConsoleControls'
+import { ConsoleConfirmDialog } from '../../components/console/ConsoleConfirmDialog'
 import { ConsoleEmpty } from '../../components/console/ConsoleParts'
 import { IconChip, accountLook } from '../../components/console/IconChip'
 import { WorkflowSkeleton, WorkflowStatus } from '../../components/console/WorkflowHub'
@@ -35,12 +36,16 @@ export default function ConsoleIngestion() {
   } = useIngestionWorkspace()
   const { go } = useView()
   const { guardTaskNavigation } = useBudget()
+  const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null)
 
   useUnsavedChanges(importActive, true)
   useEffect(() => {
-    if (!importActive) return
+    if (!importActive) {
+      setPendingLeave(null)
+      return
+    }
     return guardTaskNavigation((proceed) => {
-      if (window.confirm('Leave the import? You’ll need to stage this statement again.')) proceed()
+      setPendingLeave(() => proceed)
     })
   }, [importActive, guardTaskNavigation])
 
@@ -165,6 +170,19 @@ export default function ConsoleIngestion() {
           )}
         </div>
       )}
+      <ConsoleConfirmDialog
+        open={pendingLeave !== null}
+        title="Leave this import?"
+        description="You’ll need to stage this statement again."
+        confirmLabel="Leave import"
+        cancelLabel="Stay"
+        onCancel={() => setPendingLeave(null)}
+        onConfirm={() => {
+          const proceed = pendingLeave
+          setPendingLeave(null)
+          proceed?.()
+        }}
+      />
     </Screen>
   )
 }

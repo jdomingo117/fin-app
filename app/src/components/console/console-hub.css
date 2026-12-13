@@ -181,15 +181,13 @@ html[data-theme="console"] .console-designed-scroll :is(.micro, .uppercase, .fie
   border-radius: 0;
 }
 .console-workflow-hub .console-hub-scroll { padding: 12px var(--console-gutter) max(24px, env(safe-area-inset-bottom)); }
-.console-budget-workflows .budget-workspace { max-width: none; padding: 0; }
-.console-budget-workflows [data-budget-module] { padding: var(--console-workflow-padding); margin-block-end: var(--console-workflow-gap); }
-html[data-theme="console"] :is(.console-workflow-hub, .console-budget-workflows, [aria-modal="true"]) :is(.uppercase, .micro, .field-label, .budget-eyebrow) { text-transform: none; letter-spacing: normal; }
-html[data-theme="console"] :is(.console-workflow-hub, .console-budget-workflows, .console-dialog) [data-shared-button] {
+html[data-theme="console"] :is(.console-workflow-hub, [aria-modal="true"]) :is(.uppercase, .micro, .field-label) { text-transform: none; letter-spacing: normal; }
+html[data-theme="console"] :is(.console-workflow-hub, .console-dialog) [data-shared-button] {
   border-radius: var(--console-button-radius);
   min-block-size: var(--console-control-size);
   font-size: 13px;
 }
-html[data-theme="console"] :is(.console-workflow-hub, .console-budget-workflows, .console-dialog) [data-shared-button="primary"] {
+html[data-theme="console"] :is(.console-workflow-hub, .console-dialog) [data-shared-button="primary"] {
   background: var(--console-ink);
   color: var(--console-base);
 }

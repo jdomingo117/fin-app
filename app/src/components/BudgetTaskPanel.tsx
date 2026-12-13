@@ -1,12 +1,15 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useBudget } from '../contexts/BudgetContext'
-import { Button } from './Controls'
+import { Button as ClassicButton } from './Controls'
+import { ConsoleDialogButton } from './console/ConsoleControls'
+import { ConsoleWarning } from './console/ConsoleParts'
 
 /** Native modal is the sole focus/inertness owner. Do not add useDialogFocus. */
-export default function BudgetTaskPanel({ title, children, onClose, resetKey, completion='commit', open=true, retainOnClose=false, description, returnFocus }: {
-  title: string; children: ReactNode; onClose: () => void; resetKey?:string; completion?:'commit'|'recovery'; open?:boolean; retainOnClose?:boolean; description?:string; returnFocus?:()=>HTMLElement|null
+export default function BudgetTaskPanel({ title, children, onClose, resetKey, completion='commit', open=true, retainOnClose=false, description, returnFocus, consoleStyle=false }: {
+  title: string; children: ReactNode; onClose: () => void; resetKey?:string; completion?:'commit'|'recovery'; open?:boolean; retainOnClose?:boolean; description?:string; returnFocus?:()=>HTMLElement|null; consoleStyle?:boolean
 }) {
+  const Button = consoleStyle ? ConsoleDialogButton : ClassicButton
   const b = useBudget(), id = useId(), dialog = useRef<HTMLDialogElement>(null)
   const [dirty, setDirty] = useState(false)
   const [leave, setLeave] = useState<{ proceed: () => void } | null>(null)
@@ -44,12 +47,14 @@ export default function BudgetTaskPanel({ title, children, onClose, resetKey, co
     return () => {
       el.close()
       requestAnimationFrame(() => {
-        const fallback = document.querySelector<HTMLElement>('.budget-workspace h2')
+        const fallback = document.querySelector<HTMLElement>(consoleStyle
+          ? '.console-budget-workspace :is([data-module-title], h2)'
+          : '.budget-workspace h2')
         if (fallback) fallback.tabIndex = -1
-        ;(returnFocus?.() ?? (opener?.isConnected ? opener : fallback))?.focus({ preventScroll: true })
+        ;(returnFocus?.() ?? (opener?.isConnected && (!consoleStyle || opener.getClientRects().length) ? opener : fallback))?.focus({ preventScroll: true })
       })
     }
-  }, [open])
+  }, [open, consoleStyle])
   useLayoutEffect(() => { if (leave) stay.current?.focus() }, [leave])
   useLayoutEffect(() => {
     if (!dirty && !b.pending) return
@@ -61,7 +66,10 @@ export default function BudgetTaskPanel({ title, children, onClose, resetKey, co
     const rect = dialog.current!.getBoundingClientRect()
     return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom
   }
-  return createPortal(<dialog ref={dialog} className="budget-task budget-panel" tabIndex={-1}
+  const panelDescription = description??'Review the effects before saving. Your bank money stays where it is.'
+  const pendingMessage = b.busy ? 'Saving your budget. Keep this task open while we check the result.' : 'The save result needs checking. Your original request is retained; closing this task does not cancel it.'
+  return createPortal(<dialog ref={dialog} className={consoleStyle ? "console-dialog console-budget-panel" : "budget-task budget-panel"}
+    data-console-surface={consoleStyle ? 'sheet' : undefined} tabIndex={-1}
     aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`} aria-modal="true"
     onKeyDown={event => {
       // Native modality keeps the document inert; explicitly wrap Tab at our
@@ -78,12 +86,18 @@ export default function BudgetTaskPanel({ title, children, onClose, resetKey, co
     onCancel={event => { event.preventDefault(); if (leave) { setLeave(null); requestAnimationFrame(() => previousFocus.current?.focus()) } else close() }}
     onPointerDown={event => { outside.current = event.target === event.currentTarget && isOutside(event) }}
     onClick={event => { if (outside.current && event.target === event.currentTarget && isOutside(event)) close(); outside.current = false }}>
-    <header className="budget-task-header"><div><p className="micro text-muted">Your budget plan</p><h3 id={`${id}-title`} className="font-display text-2xl font-bold">{title}</h3></div><Button variant="ghost" disabled={b.busy} onClick={close}>Close</Button></header>
-    <div className="budget-task-body">
-      <p id={`${id}-description`} className="detail-copy text-muted mb-5">{description??'Review the effects before saving. Your bank money stays where it is.'}</p>
-      {b.error && <p role="alert" className="outcome-panel text-neg mb-4">{b.error}</p>}
-      {b.pending && <div className="outcome-panel mb-4 space-y-3" role="status"><p>{b.busy ? 'Saving your budget. Keep this task open while we check the result.' : 'The save result needs checking. Your original request is retained; closing this task does not cancel it.'}</p>{!b.busy && <Button onClick={() => void b.recover()}>Check saved result</Button>}</div>}
-      {leave && <section aria-labelledby={`${id}-leave`} className="outcome-panel space-y-4"><h4 id={`${id}-leave`} className="font-semibold">Leave these unsaved changes?</h4><p>Your saved budget stays unchanged. Stay to keep editing, or leave to discard these unsaved choices.</p><div className="flex flex-wrap gap-3"><button ref={stay} type="button" className="budget-panel-stay" onClick={() => { setLeave(null); requestAnimationFrame(() => previousFocus.current?.focus()) }}>Stay and keep editing</button><Button variant="ghost" onClick={() => { const next = leave.proceed; onClose(); next() }}>Leave without saving</Button></div></section>}
+    <header className={consoleStyle ? "console-budget-panel-header" : "budget-task-header"}>
+      {consoleStyle ? <h2 id={`${id}-title`}>{title}</h2> : <div><p className="micro text-muted">Your budget plan</p><h3 id={`${id}-title`} className="font-display text-2xl font-bold">{title}</h3></div>}
+      <Button variant="ghost" disabled={b.busy} onClick={close}>Close</Button>
+    </header>
+    <div className={consoleStyle ? "console-budget-panel-body" : "budget-task-body"}>
+      <p id={`${id}-description`} className={consoleStyle ? "console-dialog-note mb-5" : "detail-copy text-muted mb-5"}>{panelDescription}</p>
+      {b.error && (consoleStyle ? <ConsoleWarning role="alert" className="mb-4">{b.error}</ConsoleWarning> : <p role="alert" className="outcome-panel text-neg mb-4">{b.error}</p>)}
+      {b.pending && <div className={consoleStyle ? "mb-4 space-y-3" : "outcome-panel mb-4 space-y-3"} role="status">
+        {consoleStyle ? <ConsoleWarning>{pendingMessage}</ConsoleWarning> : <p>{pendingMessage}</p>}
+        {!b.busy && <Button onClick={() => void b.recover()}>Check saved result</Button>}
+      </div>}
+      {leave && <section aria-labelledby={`${id}-leave`} className={consoleStyle ? "console-dialog-group space-y-4" : "outcome-panel space-y-4"}><h4 id={`${id}-leave`} className="font-semibold">Leave these unsaved changes?</h4><p>Your saved budget stays unchanged. Stay to keep editing, or leave to discard these unsaved choices.</p><div className="flex flex-wrap gap-3"><button ref={stay} type="button" className={consoleStyle ? "console-control console-button" : "budget-panel-stay"} onClick={() => { setLeave(null); requestAnimationFrame(() => previousFocus.current?.focus()) }}>Stay and keep editing</button><Button variant="ghost" onClick={() => { const next = leave.proceed; onClose(); next() }}>Leave without saving</Button></div></section>}
       <div hidden={!!leave} onChangeCapture={() => setDirty(true)} onInputCapture={() => setDirty(true)}
         onClickCapture={event => { if ((event.target as HTMLElement).closest('[data-budget-draft-change]')) setDirty(true) }}>{children}</div>
     </div>

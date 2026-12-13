@@ -8,7 +8,7 @@
 [data-console-surface="hub"],
 [data-console-surface="opaque"],
 .console-analysis-modules .glass,
-:is(.console-workflow-hub, .console-budget-workflows) :is(.glass, .workflow-surface, [data-budget-module]) {
+.console-workflow-hub :is(.glass, .workflow-surface) {
   --console-module-flat: oklch(.215 .022 var(--section-hue, 255));
   border: 1px solid var(--console-line);
   border-radius: 20px;
@@ -19,7 +19,7 @@
 
 [data-console-surface="opaque"],
 .console-viewport:is([data-reduced="true"], [data-effects-tier="balanced"], [data-effects-tier="reduce"])
-  :is([data-console-surface="hub"], .console-analysis-modules .glass, :is(.console-workflow-hub, .console-budget-workflows) :is(.glass, .workflow-surface, [data-budget-module])) {
+  :is([data-console-surface="hub"], .console-analysis-modules .glass, .console-workflow-hub :is(.glass, .workflow-surface)) {
   background: var(--console-module-flat);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;

@@ -1,3 +1,4 @@
+import { remainingDays } from './budget'
 import type { BudgetPresentation } from './budgetPresentation'
 import { budgetValueQualification, type BudgetValue } from './budgetPresentation'
 
@@ -156,4 +157,16 @@ export function budgetSplit(p:BudgetPresentation):{segments:SplitSegment[];over:
   const segments:SplitSegment[]=parts.filter(x=>known(x.total)&&x.total.cents>0).map(x=>({key:x.g.key,label:label[x.g.key],cents:(x.total as {cents:number}).cents,percent:(x.total as {cents:number}).cents/base*100}))
   if(unallocated.cents>0)segments.push({key:'unplanned',label:'No job yet',cents:unallocated.cents,percent:unallocated.cents/base*100})
   return {segments,over:unallocated.cents<0,resourcesPercent:resources/base*100}
+}
+
+/** Where an even pace would be today, as a share of the period. Null outside a current period. */
+export function evenPace(p:BudgetPresentation):{percent:number;day:number;days:number}|null{
+  const period=p.period
+  if(p.phase!=='current'||!period?.asOf||(period.frequency!=='monthly'&&period.frequency!=='fortnightly'))return null
+  try{
+    const days=Math.round((Date.parse(`${period.endExclusive}T00:00:00Z`)-Date.parse(`${period.start}T00:00:00Z`))/864e5)
+    const left=remainingDays({start:period.start,end:period.endExclusive,timezone:period.timezone,frequency:period.frequency,transition:period.transition},period.asOf)
+    const day=days-left
+    return days>0&&day>=0&&day<=days?{percent:day/days*100,day,days}:null
+  }catch{return null}
 }

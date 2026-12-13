@@ -1,13 +1,9 @@
 import { useState } from 'react'
-import { remainingDays } from '../../lib/budget'
+import { useBudgetSheetColumn } from './useBudgetSheetColumn'
 import BudgetValue from '../BudgetValue'
 import { fmtCents } from '../../data'
 import { budgetValueQualification, type BudgetPresentation, type BudgetValue as Value } from '../../lib/budgetPresentation'
-import { budgetSheet, budgetSplit, type SheetGroup } from '../../lib/budgetSheet'
-
-type Column='planned'|'spent'|'third'
-const COLUMN_KEY='halcyon.budget.sheet-column'
-function readColumn():Column{try{const v=localStorage.getItem(COLUMN_KEY);return v==='planned'||v==='spent'?v:'third'}catch{return 'third'}}
+import { budgetSheet, budgetSplit, evenPace, type SheetGroup } from '../../lib/budgetSheet'
 
 const known=(v:Value):v is Value&{availability:'known';cents:number}=>v.availability==='known'
 
@@ -42,17 +38,6 @@ function Money({value,name,over}:{value:Value|null;name?:string;over?:boolean}){
 const m=(v:Value)=>known(v)?fmtCents(v.cents):'unavailable'
 const why=(...values:Value[])=>{const q=[...new Set(values.map(budgetValueQualification).filter(Boolean).flatMap(x=>x.split('; ')))];return q.length?[`About these figures: ${q.join('; ')}.`]:[]}
 
-/** Where an even pace would be today, as a share of the period. Null outside a current period. */
-function evenPace(p:BudgetPresentation):{percent:number;day:number;days:number}|null{
-  const period=p.period
-  if(p.phase!=='current'||!period?.asOf||(period.frequency!=='monthly'&&period.frequency!=='fortnightly'))return null
-  try{
-    const days=Math.round((Date.parse(`${period.endExclusive}T00:00:00Z`)-Date.parse(`${period.start}T00:00:00Z`))/864e5)
-    const left=remainingDays({start:period.start,end:period.endExclusive,timezone:period.timezone,frequency:period.frequency,transition:period.transition},period.asOf)
-    const day=days-left
-    return days>0&&day>=0&&day<=days?{percent:day/days*100,day,days}:null
-  }catch{return null}
-}
 type Explain={title:string;lines:string[]}
 type Select=(key:string,explain:Explain)=>void
 
@@ -91,8 +76,7 @@ function Group({group,selected,select,pace}:{group:SheetGroup;selected:string|nu
 
 /** Read-only table of the saved plan. It arranges canonical values and never submits a command. */
 export default function BudgetSheet({presentation:p}:{presentation:BudgetPresentation}){
-  const [column,setColumn]=useState<Column>(readColumn)
-  function choose(next:Column){setColumn(next);try{localStorage.setItem(COLUMN_KEY,next)}catch{/* Per-browser convenience only. */}}
+  const [column,choose]=useBudgetSheetColumn()
   const groups=budgetSheet(p,fmtCents),pace=evenPace(p)
   const [selected,setSelected]=useState<{key:string;explain:Explain}|null>(null)
   const select:Select=(key,explain)=>setSelected(current=>current?.key===key?null:{key,explain})

@@ -20,7 +20,7 @@ function extraLedgerRows(count: number): LedgerRow[] {
 }
 
 /** `ledgerRows` adds that many fictional rows and pages the Ledger by its keyset cursor. */
-export function workflowReplies({ loseBudgetReceipt = false, ledgerRows = 0 } = {}) {
+export function workflowReplies({ loseBudgetReceipt = false, ledgerRows = 0, pastBudget = false, budgetConflict = false } = {}) {
   let allocation = 95_000
   let planVersion = '1'
   let category = 'Groceries'
@@ -46,7 +46,21 @@ export function workflowReplies({ loseBudgetReceipt = false, ledgerRows = 0 } = 
       const actuals = { gross_expense_cents: 37_220, expense_credits_cents: 0, net_expense_cents: 37_220,
         earned_income_cents: 447_727, pending_signed_cents: 0 }
       const remaining = allocation - actuals.net_expense_cents
-      const planFacts = { income_cents: 450_000, drawdown_cents: 0, allocations: [{ line_id: lineId, amount_cents: allocation }] }
+      if (body.action === 'months') return { json: {
+        plan_id: 'fixture-plan', period_id: period.id, source_revision: 'fixture-revision', plan_version: planVersion,
+        periods: [{ period_id: period.id, start_date: period.start_date, end_date: period.end_date,
+          lines: [{ line_id: lineId, name: 'Everyday spending', kind: 'everyday', archived: false, goal: false,
+            planned_cents: allocation, used_cents: actuals.net_expense_cents, remaining_cents: remaining,
+            reserve_cents: null, target_cents: null }] }],
+      } }
+      const planFacts = { income_cents: 450_000, drawdown_cents: 0, unallocated_cents: 450_000 - allocation, allocations: [{ line_id: lineId, amount_cents: allocation }] }
+      const facts = {
+        period_id: period.id, start_date: period.start_date, end_date: period.end_date,
+        original_plan: planFacts,
+        latest_plan: { ...planFacts, allocations: [{ id: lineId, name: 'Everyday spending', allocation_cents: allocation }] },
+        actuals, scope_valid: true, coverage_complete: true, opening_carry_cents: 0,
+        closing_everyday_cents: remaining, excluded_cents: 0, unassigned_credit_cents: 0,
+      }
       const snapshot = {
         tenant_id: 'cbd089c6-6885-4ff4-aa08-fd29478eaa76', source_revision: 'fixture-revision',
         method: 'budget-foundation-v1', write_enabled: true,
@@ -55,29 +69,36 @@ export function workflowReplies({ loseBudgetReceipt = false, ledgerRows = 0 } = 
           start_date: period.start_date, end_date: null }],
         plan: { id: 'fixture-plan', version: planVersion, currency: 'AUD', timezone: 'Australia/Sydney', frequency: 'monthly', anchor: null },
         period,
-        revision: { income_cents: 450_000, drawdown_cents: 0 },
+        revision: { income_cents: 450_000, drawdown_cents: 0 }, future_template: planFacts,
         lines: [{ id: lineId, kind: 'everyday', name: 'Everyday spending', allocation_cents: allocation, opening_cents: 0 }],
         actuals, scope_valid: true, coverage_complete: true,
         unallocated_cents: 450_000 - allocation,
         details: { source_revision: 'fixture-revision', plan_version: planVersion, undo_operation_id: null,
           taxonomy: [], taxonomy_scopes: [], planning_goals: [], recurring: [], claims: [], limits: [],
+          sheet: { allocated_cents: allocation, groups: [{ key: 'everyday', count: 1, planned_cents: allocation,
+            used_cents: actuals.net_expense_cents, remaining_cents: remaining, reserve_cents: null,
+            purchases_cents: null, bank_confirmed_cents: null }] },
           items: [{ line_id: lineId, name: 'Everyday spending', kind: 'everyday', config: null,
             item_revision: null, opening_cents: 0, opening_date: period.start_date,
             planned_cents: allocation, used_cents: actuals.net_expense_cents, remaining_cents: remaining,
             opening_carry_cents: 0, reallocated_cents: 0, reserve_cents: null, occurrences: [] }],
           other_flexible_cents: allocation, other_flexible_used_cents: actuals.net_expense_cents,
           other_opening_carry_cents: 0, other_flexible_remaining_cents: remaining,
-          lifecycle: { state: 'current', as_of: '2026-11-22', carry_mode: 'fresh', provisional_carry: false,
-            chain_valid: true, previous_id: null, next_id: null, is_latest: true, review: null,
-            changed_since_review: false, periods: [period],
-            facts: { original_plan: planFacts, latest_plan: planFacts, actuals, scope_valid: true, coverage_complete: true,
-              opening_carry_cents: 0, closing_everyday_cents: remaining } } },
+          lifecycle: { state: pastBudget ? 'past' : 'current', as_of: pastBudget ? '2026-12-01' : '2026-11-22', carry_mode: 'fresh', provisional_carry: false,
+            chain_valid: true, previous_id: null, next_id: null, is_latest: true,
+            review: pastBudget ? { id: 'fictional-review', version: planVersion, state: 'reviewed', carry_mode: 'fresh',
+              source_revision: 'fixture-revision', payload: facts, accepted_incomplete: false } : null,
+            changed_since_review: false, periods: [period], facts } },
       }
       return { json: snapshot }
     }
     if (resource === 'manage-budget') {
       writes.push({ resource, body })
       if (body.action === 'revise') {
+        if (budgetConflict && planVersion === '1') {
+          planVersion = '2'
+          return { status: 409, json: { code: 'budget_stale_plan', message: 'The saved budget changed. Refresh and review the latest version.' } }
+        }
         allocation = body.lines[0].amount_cents
         planVersion = '2'
       }

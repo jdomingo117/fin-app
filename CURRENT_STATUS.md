@@ -9,7 +9,7 @@ tags:
 type: handoff
 status: current
 project: Halcyon
-updated: 2026-12-07
+updated: 2026-12-13
 related:
   - "[[README]]"
   - "[[INDEX]]"
@@ -86,8 +86,12 @@ Classic removal needs separate owner approval after the window.
   observation log.
 - **Console v2.** The owner confirmed the [Console v2 plan](docs/design/console-v2-plan.md)
   on 7 December 2026 and accepted the shared foundation gate on 8 December.
-  The plan's latest handoff tracks the Phase 1 merge and the start of Phase 2a
-  (Spending analytics). Classic removal still needs separate approval.
+  Budget Overview merged as `fbbc9d7` through PR #29. The Budget reliability fix landed
+  separately as `c5ffa64` through PR #30. Phase 6B-2 (Budget workflows) is gate-verified on
+  `codex/console-v2-budget-workflows` and submitted for owner PR review before merge or
+  Phase 6C. Its checklist, sheet audit results, pre-existing Month by month close-out item
+  and Phase 6D hard-reload redaction proposal are in the plan's latest handoff. Classic
+  removal still needs separate approval.
 - **CI note.** WebKit has crashed during `page.goto` in three recent CI runs
   ("Page crashed" or "internal error"), on different tests. It's a browser
   failure, not an assertion, but it makes WebKit results noisy.
@@ -955,14 +959,16 @@ than a single mandatory sequence.
    about a minute) and reads once more. Meanwhile the page shows only "Loading your saved budget"
    with its controls disabled. Say that Budget is waiting and when it will read again. The owner
    deferred this wording when approving the shared activity read and the corrected retry time.
-10. **Intermittent frequency-preview failure (outstanding, 13 December 2026).** The Budget release
+10. **Intermittent frequency-preview failure (monitored, 13 December 2026).** The Budget release
    suite once stopped at `app/scripts/test-budget-m5-interactions.mjs:86`: after the test cleared
    the frequency preview's First budget Everyday field, it read `100.00` again. It happened in one of
    two full runs on the 6B-1 branch. A bounded baseline of four runs, two on `main` and two on the
    branch, didn't reproduce it, so whether it predates 6B-1 is not established. The owner accepted it
-   as a verification exception for 6B-1. Review it during 6B-2 item d, which restyles the frequency
-   panel, and keep the test and its assertions as they are. Details are in
-   `docs/design/console-v2-plan.md`, under "Latest handoff".
+   as a verification exception for 6B-1. In 6B-2, the release assertion remained intact and passed
+   in the 598-check isolated release run, and the new Console browser test retained blank and edited
+   inputs through refresh, preview changes and a changed source revision across Desktop, Phone and
+   WebKit. The earlier 6B-1 intermittent failure still has no established root cause, so continue
+   watching for any repeat. See the plan's latest handoff for run results.
 
 ## First commands when resuming
 

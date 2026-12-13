@@ -23,7 +23,7 @@ export function BudgetPeriodControls({ presentation: p, onSettings }: { presenta
       <ConsoleButton aria-label="Return to current budget" onClick={() => go(null)}>Current</ConsoleButton>
     </fieldset>}
     <span className="console-budget-period-actions">
-      {s?.plan && <ConsoleButton disabled={!!b.editing} onClick={onSettings}>Accounts & settings</ConsoleButton>}
+      {s?.plan && <ConsoleButton disabled={!!b.editing} onClick={event => { event.currentTarget.focus({ preventScroll: true }); onSettings() }}>Accounts & settings</ConsoleButton>}
       <ConsoleButton aria-label="Refresh saved data" disabled={b.loading || b.busy} onClick={() => void b.refresh()}>Refresh</ConsoleButton>
     </span>
   </div>

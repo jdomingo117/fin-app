@@ -201,6 +201,13 @@
   font-weight: 500;
 }
 
+.console-upload-history {
+  display: grid;
+  gap: 10px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--console-line);
+}
+
 .console-ingestion-review-table { background: var(--console-sheet-fill); }
 .console-ingestion-review-table thead { background: var(--console-sheet-fill); }
 

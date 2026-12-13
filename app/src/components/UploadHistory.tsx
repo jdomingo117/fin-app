@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useData } from '../contexts/DataContext'
+import { useView } from '../router'
+import { uploadBatchMeta } from '../lib/ingestionView'
+import { ConsoleButton } from './console/ConsoleControls'
+import { ConsoleRow, ConsoleWarning } from './console/ConsoleParts'
+import { uploadLook } from './console/IconChip'
 
 type Props = {
   accountId: string
@@ -26,6 +31,7 @@ const when = (iso: string) => new Intl.DateTimeFormat('en-AU', {
 
 export default function UploadHistory({ accountId, refreshKey = 0 }: Props) {
   const { refreshData } = useData()
+  const consoleStyle = useView().theme === 'console'
   const [batches, setBatches] = useState<UploadBatch[]>([])
   const [loadingBatchId, setLoadingBatchId] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -75,6 +81,43 @@ export default function UploadHistory({ accountId, refreshKey = 0 }: Props) {
   }
 
   if (batches.length === 0 && !error) return null
+
+  if (consoleStyle) {
+    return (
+      <section className="console-upload-history" aria-labelledby="console-upload-history-heading">
+        <h3 id="console-upload-history-heading" data-module-title className="console-module-title">
+          Recent uploads
+        </h3>
+        {error && <ConsoleWarning role="alert">{error}</ConsoleWarning>}
+        {batches.length > 0 && (
+          <ul className="console-rows" aria-label="Recent uploads">
+            {batches.slice(0, 5).map((batch) => {
+              const canUndo = batch.inserted_count > 0 || batch.reconciliation_amount !== null
+              const busy = loadingBatchId === batch.id
+              return (
+                <ConsoleRow
+                  key={batch.id}
+                  lead={{ look: uploadLook }}
+                  name={batch.file_name}
+                  recordLabel
+                  meta={uploadBatchMeta(batch, when)}
+                  action={
+                    <ConsoleButton
+                      onClick={() => void handleUndo(batch)}
+                      disabled={busy || Boolean(batch.undone_at) || !canUndo}
+                      title={!canUndo ? 'This upload made no ledger changes' : undefined}
+                    >
+                      {busy ? 'Undoing…' : batch.undone_at ? 'Undone' : 'Undo'}
+                    </ConsoleButton>
+                  }
+                />
+              )
+            })}
+          </ul>
+        )}
+      </section>
+    )
+  }
 
   return (
     <div className="mt-3 flex flex-col gap-2">

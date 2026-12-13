@@ -1,5 +1,5 @@
 import { OperationProgress } from '../../components/OperationStatus'
-import { ConsoleButton } from '../../components/console/ConsoleControls'
+import { ConsoleButton, ConsoleDialogButton } from '../../components/console/ConsoleControls'
 import { ConsoleModule } from '../../components/console/ConsoleHub'
 import { ConsoleRow, ConsoleWarning } from '../../components/console/ConsoleParts'
 import { WorkflowSkeleton } from '../../components/console/WorkflowHub'
@@ -29,9 +29,9 @@ export function ConsoleBudgetNotices({ workspace, unavailable }: {
         {snapshot && <ConsoleWarning>Previously loaded figures below may be out of date. Changes are paused until this check finishes.</ConsoleWarning>}
       </div>
     </ConsoleModule>}
-    {unavailable ? <div className="console-budget-actions">
-      <ConsoleWarning role="alert">{unavailable}{snapshot && ' Previously loaded figures may be out of date.'}</ConsoleWarning>
-      <ConsoleButton disabled={loading || busy} onClick={() => void budget.refresh()}>Refresh</ConsoleButton>
+    {unavailable ? <div role="alert" className="console-budget-actions">
+      <ConsoleWarning>{unavailable}{snapshot && ' Previously loaded figures may be out of date.'}</ConsoleWarning>
+      <ConsoleDialogButton className="console-budget-retry" disabled={loading || busy} onClick={() => void budget.refresh()}>Refresh</ConsoleDialogButton>
     </div> : error && !editorSaveFailed && <ConsoleWarning role="alert">
       {errorKind === 'save' && 'Budget changes could not be saved. '}{error}
     </ConsoleWarning>}

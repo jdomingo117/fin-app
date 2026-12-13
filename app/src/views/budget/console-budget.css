@@ -133,4 +133,5 @@
 .console-budget-workspace fieldset { min-inline-size: 0; }
 .console-budget-workspace :is(#budget-figures, #budget-guide):focus { box-shadow: var(--console-ring); }
 .console-budget-save-result:focus-visible { border-radius: var(--console-button-radius); }
-.console-budget-panel .budget-assistance-milestones { display: flex; flex-wrap: wrap; gap: 8px; }
+.console-budget-retry { background: var(--console-ink); color: var(--console-base); }
+.console-budget-retry:hover:not(:disabled) { background: color-mix(in srgb, var(--console-ink) 86%, var(--console-base)); }

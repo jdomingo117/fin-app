@@ -307,6 +307,16 @@ test('Console Transfers covers ambiguous cards, unmatched legs, overflow, auto u
   await expect(routeLayer(page).getByText('PayID External Friend')).toBeVisible()
   await expect(routeLayer(page).getByRole('heading', { name: 'Investment funding' })).toBeVisible()
 
+  // Every visible queue surface, row and action button stays inside the viewport width (no right-edge clipping at 390px).
+  const clipped = await routeLayer(page).evaluate((scope) => {
+    const maxRight = window.innerWidth + 1
+    return [...scope.querySelectorAll<HTMLElement>('.console-module, .console-transfer-group, .console-row, button')]
+      .filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible')
+      .filter((el) => el.getBoundingClientRect().right > maxRight)
+      .map((el) => ({ tag: el.tagName, cls: el.className, right: Math.round(el.getBoundingClientRect().right), width: window.innerWidth }))
+  })
+  expect(clipped, 'Elements extend past the viewport right edge').toEqual([])
+
   await auditConsoleChrome(routeLayer(page), 'transfers full expanded queue')
   await checkAxe(page)
 

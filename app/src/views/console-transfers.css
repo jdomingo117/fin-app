@@ -42,6 +42,13 @@
   font-weight: 500;
 }
 
+.console-transfer-queue,
+.console-transfer-queue > *,
+.console-transfer-investment,
+.console-transfer-investment > *,
+.console-transfer-group {
+  min-inline-size: 0;
+}
 .console-transfer-group {
   border: 1px solid var(--console-line);
   border-radius: var(--console-button-radius);

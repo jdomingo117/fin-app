@@ -34,7 +34,8 @@ a.console-link { display: inline-flex; align-items: center; }
 .console-stat-value { font: 200 clamp(38px, 5vw, 48px)/1.05 var(--font-display); letter-spacing: -.025em; }
 .console-stat[data-size="small"] .console-stat-value { font: 300 22px/1.25 var(--font-display); letter-spacing: normal; }
 
-.console-rows { display: grid; gap: 2px; margin-inline: -10px; }
+.console-rows { display: grid; gap: 2px; margin-inline: -10px; min-inline-size: 0; }
+.console-rows > li { min-inline-size: 0; }
 .console-row {
   inline-size: 100%;
   display: flex;

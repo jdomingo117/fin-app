@@ -71,7 +71,7 @@ export default function InvestmentCashLinker({ refreshKey = 0 }: { refreshKey?: 
         </div>
         {error && <ConsoleWarning role="alert">{error}</ConsoleWarning>}
         {suggested.length > 0 && (
-          <div className="grid gap-2">
+          <div className="grid min-w-0 gap-2">
             <p className="text-[13px] text-[var(--console-label)]">
               <strong className="font-medium text-[var(--console-ink)]">{suggestions.data?.count}</strong> investment funding match{suggested.length === 1 ? '' : 'es'} need review.
             </p>
@@ -82,14 +82,14 @@ export default function InvestmentCashLinker({ refreshKey = 0 }: { refreshKey?: 
           </div>
         )}
         {auto.length > 0 && (
-          <div className="grid gap-2">
+          <div className="grid min-w-0 gap-2">
             <button type="button" onClick={() => setShowAuto((shown) => !shown)} aria-expanded={showAuto} className="console-transfers-disclosure">
               <span aria-hidden="true" className={`transition-transform ${showAuto ? 'rotate-90' : ''}`}>›</span>
               <span>Investment funding linked automatically ({automatic.data?.count})</span>
             </button>
             <AnimatePresence>
               {showAuto && (
-                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="grid gap-2 overflow-hidden">
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="grid min-w-0 gap-2 overflow-hidden">
                   <QueueNavigation label="Automatic funding pages" queue={automatic} />
                   {auto.map((link) => (
                     <CashLinkRow key={link.id} link={link} accountName={accountName} busy={busy === link.id} onDecide={decide} consoleStyle redacted={redacted} />
@@ -141,12 +141,12 @@ function CashLinkRow({ link, accountName, busy, onDecide, consoleStyle = false, 
   if (consoleStyle) {
     return (
       <div className="console-transfer-group flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="truncate text-[13.5px] font-medium text-[var(--console-ink)]" data-console-record-label>
             {direction} {accountName(link.transaction?.account_id)} ·{' '}
             <SignedAmount cents={amount} signed={false} colour="neutral" redacted={redacted} hiddenLabel="Hidden" />
           </p>
-          <p className="mt-0.5 text-[12.5px] text-[var(--console-label)]" data-console-record-label>
+          <p className="mt-0.5 break-words text-[12.5px] text-[var(--console-label)]" data-console-record-label>
             {formatDay(link.transaction?.date)} → {accountName(link.activity?.account_id)} · {Math.round(link.score * 100)}% confidence
             {link.ambiguous ? ' · ambiguous' : ''}
           </p>

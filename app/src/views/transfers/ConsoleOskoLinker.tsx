@@ -254,7 +254,7 @@ function ConsoleTransferQueues() {
       )}
 
       {auto.length > 0 && (
-        <div className="grid gap-2">
+        <div className="grid min-w-0 gap-2">
           <button
             type="button"
             onClick={() => setShowAuto((shown) => !shown)}
@@ -270,7 +270,7 @@ function ConsoleTransferQueues() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                className="grid gap-2 overflow-hidden"
+                className="grid min-w-0 gap-2 overflow-hidden"
               >
                 <QueueNavigation label="Automatic transfer pages" queue={automatic} />
                 <ul className="console-rows" aria-label="Automatically linked transfers">
@@ -312,7 +312,7 @@ function ConsoleTransferQueues() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="grid gap-3 overflow-hidden"
+              className="grid min-w-0 gap-3 overflow-hidden"
             >
               <QueueNavigation label="Unmatched transfer pages" queue={legs} />
               {unmatchedGroups.map((group) => (

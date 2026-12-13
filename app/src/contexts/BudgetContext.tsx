@@ -85,7 +85,16 @@ function BudgetSession({children,identity,tenantId,owner,guardResolver,requestNa
   const mounted=useRef(true),working=useRef(false),sequence=useRef(0)
   const taskGuard=useRef<BudgetNavigationGuard|null>(null)
   const coverage=useCallback((accountId:string)=>invoke<BudgetCoverage>('query-budget',{action:'coverage',account_id:accountId}),[])
-  const accountActivity=useCallback(()=>invoke<BudgetAccountActivity>('query-budget',{action:'account_activity'}),[])
+  // Readers that ask together for the same source revision share one request.
+  const sourceRevision=useRef(snapshot?.source_revision);sourceRevision.current=snapshot?.source_revision
+  const activityRead=useRef<{source:string|undefined;read:Promise<BudgetAccountActivity>}|null>(null)
+  const accountActivity=useCallback(()=>{
+    const source=sourceRevision.current,shared=activityRead.current
+    if(shared&&shared.source===source)return shared.read
+    const read=invoke<BudgetAccountActivity>('query-budget',{action:'account_activity'}).finally(()=>{if(activityRead.current?.read===read)activityRead.current=null})
+    activityRead.current={source,read}
+    return read
+  },[])
   const guardTaskNavigation=useCallback((guard:BudgetNavigationGuard)=>{
     taskGuard.current=guard
     return ()=>{if(taskGuard.current===guard)taskGuard.current=null}

@@ -91,3 +91,17 @@
 .console-budget-panel fieldset { min-inline-size: 0; }
 .console-budget-settings-content { display: grid; gap: 14px; justify-items: start; }
 .console-budget-settings-content > [data-settings-section] { inline-size: 100%; }
+
+.console-budget-field-label { color: var(--console-label); font-size: 13px; }
+.console-budget-input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--console-control-size);
+  padding: 8px 12px;
+  border: 1px solid var(--console-line);
+  border-radius: var(--console-button-radius);
+  background: var(--console-fill);
+  color: var(--console-ink);
+}
+.console-budget-panel :is(label, [data-settings-section], form) { min-inline-size: 0; }
+.console-budget-panel :is(select, button) { max-inline-size: 100%; }

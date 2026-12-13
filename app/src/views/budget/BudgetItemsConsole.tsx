@@ -48,9 +48,9 @@ function ItemActions({ model, item }: { model: BudgetItemsModel; item: BudgetIte
     {c?.planning_goal_id && <a className={consoleButtonClass('link')} href="/income">View linked Planning goal in Income · no scenario was changed</a>}
     {update && <ConsoleWarning>{update.message}</ConsoleWarning>}
     <div className="console-budget-actions">
-      {c && <ConsoleButton disabled={!canWrite || item.archived} onClick={() => setTask({ kind: 'item', type: c.type, item })}>Adjust {item.name}</ConsoleButton>}
-      <ConsoleButton disabled={!canWrite} onClick={() => setTask({ kind: 'match', lineId: item.line_id })}>Match activity</ConsoleButton>
-      {update && <ConsoleButton disabled={!canWrite} onClick={() => setTask({ kind: 'item', type: 'bill', item, proposal: update.proposal })}>Review bill update</ConsoleButton>}
+      {c && <ConsoleButton disabled={!canWrite || item.archived} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setTask({ kind: 'item', type: c.type, item }) }}>Adjust {item.name}</ConsoleButton>}
+      <ConsoleButton disabled={!canWrite} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setTask({ kind: 'match', lineId: item.line_id }) }}>Match activity</ConsoleButton>
+      {update && <ConsoleButton disabled={!canWrite} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setTask({ kind: 'item', type: 'bill', item, proposal: update.proposal }) }}>Review bill update</ConsoleButton>}
     </div>
   </>
 }
@@ -63,7 +63,7 @@ function Commitments({ model }: { model: BudgetItemsModel }) {
   const groups = [{ kind: 'fixed', title: 'Bills & regular payments' }, { kind: 'reserve', title: 'Upcoming costs' }, { kind: 'contribution', title: 'Planned transfers' }]
   return <ConsoleModule title="Bills & commitments" tools={!promptShown && <span className="console-budget-tools">
     {findBills && <ConsoleButton onClick={findBills}>Find bills in my spending</ConsoleButton>}
-    <ConsoleButton disabled={!canWrite} onClick={() => setTask({ kind: 'item', type: 'bill' })}>Add a bill</ConsoleButton>
+    <ConsoleButton disabled={!canWrite} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setTask({ kind: 'item', type: 'bill' }) }}>Add a bill</ConsoleButton>
   </span>}>
       <Qualifiers presentation={p} kind="payments" />
       {!lines.length && <ConsoleEmpty as="p">No bills yet. Adding the ones you pay regularly keeps them out of everyday spending.</ConsoleEmpty>}
@@ -105,7 +105,7 @@ function Commitments({ model }: { model: BudgetItemsModel }) {
 function Goals({ model, redacted }: { model: BudgetItemsModel; redacted: boolean }) {
   const { presentation: p, s, items, canWrite, setTask } = model
   const goals = items.filter(i => i.config?.type === 'goal'), money = useMoney()
-  return <ConsoleModule title="Savings goals" tools={<ConsoleButton disabled={!canWrite} onClick={() => setTask({ kind: 'item', type: 'goal' })}>Save for something</ConsoleButton>}>
+  return <ConsoleModule title="Savings goals" tools={<ConsoleButton disabled={!canWrite} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setTask({ kind: 'item', type: 'goal' }) }}>Save for something</ConsoleButton>}>
       <Qualifiers presentation={p} kind="purchases" />
       {!goals.length ? <ConsoleEmpty as="p">Make room for something. A trip, a car or an emergency fund.</ConsoleEmpty>
         : <ul className="console-rows console-plan-rows">{goals.map(item => {
@@ -179,10 +179,10 @@ function Unplanned({ model }: { model: BudgetItemsModel }) {
       <p><BudgetValue value={unplanned} /> of your pay isn’t planned yet.{share !== null && <> That’s {share}% of the <BudgetValue value={expected} /> you expect this budget.</>} Giving it a job means you know what it’s for before it gets spent.</p>
       <ul className="console-rows console-plan-rows" aria-label="Ways to plan it">
         <ConsoleRow lead={{ look: billLook }} name={hasBills ? 'Any other bills' : 'Your bills first'} meta={hasBills ? 'Anything regular that isn’t in your plan yet.' : 'Rent, insurance, phone and subscriptions. None are in this plan yet.'}
-          detail={<span className="console-budget-row-actions"><ConsoleButton disabled={!canWrite} onClick={() => setTask({ kind: 'item', type: 'bill' })}>Add a bill</ConsoleButton>
+          detail={<span className="console-budget-row-actions"><ConsoleButton disabled={!canWrite} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setTask({ kind: 'item', type: 'bill' }) }}>Add a bill</ConsoleButton>
             {findBills && <ConsoleButton variant="link" onClick={findBills}>Find bills in my spending</ConsoleButton>}</span>} />
         <ConsoleRow lead={{ look: goalLook }} name="Something you’re saving for" meta="A trip, a car, an emergency fund."
-          detail={<span className="console-budget-row-actions"><ConsoleButton disabled={!canWrite} onClick={() => setTask({ kind: 'item', type: 'goal' })}>Save for something</ConsoleButton></span>} />
+          detail={<span className="console-budget-row-actions"><ConsoleButton disabled={!canWrite} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setTask({ kind: 'item', type: 'goal' }) }}>Save for something</ConsoleButton></span>} />
         <ConsoleRow lead={{ look: { glyph: 'save', hue: 160 } }} name="Keep it as a buffer" meta="Fine if your pay or spending varies. It just stays unplanned."
           detail={<span className="console-budget-row-actions"><ConsoleButton variant="link" onClick={() => setOk(true)}>That’s fine for now</ConsoleButton></span>} />
       </ul>

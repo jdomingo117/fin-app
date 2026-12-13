@@ -374,6 +374,13 @@ test('Frequency preview keeps blank and edited inputs through refresh and change
   await everyday.fill('80')
   await review.click()
   await expect(save).toBeDisabled()
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await expect(everyday).toHaveAttribute('type', 'password')
+  await expect(preview).toContainText('I accept the Hidden funding gap')
+  await expect(preview).not.toContainText(/\$\d/)
+  expect(await preview.ariaSnapshot()).not.toMatch(/\$\d|textbox[^\n]*: (?:60|80)\b/)
+  await page.evaluate(() => document.documentElement.classList.remove('redacted'))
+  await expect(everyday).toHaveValue('80')
   await everyday.fill('81')
   await expect(save).toHaveCount(0)
   await expect(income).toHaveValue('60')
@@ -384,4 +391,28 @@ test('Frequency preview keeps blank and edited inputs through refresh and change
   await expect(income).toHaveValue('60')
   await expect(review).toBeDisabled()
   expect(workflow.writes).toEqual([])
+})
+
+test('Item, match, move and limits open Console sheets without revealing amounts', async ({ page }) => {
+  await openBudget(page, withBudgetItems(withBudgetLimits(workflowReplies().reply, budgetLimitFixtures)))
+  const active = layer(page)
+  const rent = active.locator('[data-budget-item="item-rent"]')
+  await rent.locator('summary').click()
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  for (const [opener, title] of [
+    [rent.getByRole('button', { name: 'Adjust Rent' }), 'Adjust your plan'],
+    [rent.getByRole('button', { name: 'Match activity' }), 'Match recorded activity'],
+    [active.getByRole('button', { name: 'Move an allowance' }), 'Move an allowance'],
+    [active.getByRole('button', { name: 'Category limits' }), 'Choose category limits'],
+  ] as const) {
+    await opener.press('Enter')
+    const dialog = page.getByRole('dialog', { name: title })
+    await expect(dialog).toHaveAttribute('data-console-surface', 'sheet')
+    await expect(dialog.locator('input[inputmode="decimal"]').first()).toHaveAttribute('type', 'password')
+    await expect(dialog).not.toContainText(/\$\d/)
+    expect(await dialog.ariaSnapshot()).not.toMatch(/\$\d/)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(opener).toBeFocused()
+  }
 })

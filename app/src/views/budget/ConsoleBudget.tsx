@@ -1,3 +1,4 @@
+import { BudgetWorkflowConsole } from '../../components/budget/BudgetWorkflowUI'
 import { useOutletContext } from 'react-router-dom'
 import { Button } from '../../components/Controls'
 import { OperationStatusPanel,OperationProgress } from '../../components/OperationStatus'
@@ -63,7 +64,7 @@ export default function ConsoleBudget() {
   const { planned, spent } = presentation.everyday
   const art: ConsoleArt | undefined = used === undefined || planned.availability !== 'known' || spent.availability !== 'known' ? undefined
     : { label: `Everyday plan used, ${fmtCents(spent.cents)} of ${fmtCents(planned.cents)}`, percent: used, caption: 'plan used' }
-  return <ConsoleHub id="budget" title="Budget" compactLabel={s?.plan ? hero.shortLabel : figure.label} period={periodLine(presentation)} figure={figure} strip={strip} art={art}
+  return <BudgetWorkflowConsole.Provider value={true}><ConsoleHub id="budget" title="Budget" compactLabel={s?.plan ? hero.shortLabel : figure.label} period={periodLine(presentation)} figure={figure} strip={strip} art={art}
     tabs={s?.plan ? <BudgetViewPills view={view} onView={setView}/> : undefined}
     filters={s ? <BudgetPeriodControls presentation={presentation} onSettings={() => setSettingsOpen(true)}/> : undefined}
     entry={route?.entry?.id === 'budget' ? route.entry : undefined} onBack={() => route?.back()} redacted={redacted}>
@@ -113,5 +114,5 @@ export default function ConsoleBudget() {
       <div id="budget-controls" tabIndex={-1}><BudgetLifecycle consoleStyle active={view==='history'} onOpen={()=>setView('history')}/></div>
     </>:s&&!loading?<BudgetEntry workspace={w}/>:null}
   </div></div>
-  </ConsoleHub>
+  </ConsoleHub></BudgetWorkflowConsole.Provider>
 }

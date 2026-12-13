@@ -27,7 +27,7 @@ export default function BudgetCategories({ model, redacted }: { model: BudgetIte
   const policyManaged = !!d.rollover_policy?.timeline.length
   const carriedLabel = d.rollover?.enabled ? 'carried across categories' : 'carried over'
   const money = (cents: number | undefined) => redacted ? 'Hidden' : Number.isFinite(cents) ? consoleMoney(cents!) : 'unavailable'
-  return <ConsoleModule title="Categories" tools={<ConsoleButton disabled={!canWrite || policyManaged} onClick={() => setTask({ kind: 'limits' })}>Category limits</ConsoleButton>}>
+  return <ConsoleModule title="Categories" tools={<ConsoleButton disabled={!canWrite || policyManaged} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setTask({ kind: 'limits' }) }}>Category limits</ConsoleButton>}>
     <p className="console-plan-note">{p.categoryMode === 'unavailable' ? 'Category details unavailable.' : p.categoryMode === 'limits'
       ? 'Category limits on. Keep an eye on a few categories. The rest stays together.'
       : 'One shared allowance covers everyday costs. Category limits are optional.'}</p>
@@ -52,10 +52,10 @@ export default function BudgetCategories({ model, redacted }: { model: BudgetIte
         })}
       </ul>}
     <div className="console-budget-actions">
-      <ConsoleButton disabled={!canWrite} onClick={() => setTask({ kind: 'move' })}>Move an allowance</ConsoleButton>
-      <ConsoleButton disabled={!canWrite} onClick={() => setTask({ kind: 'match', lineId: p.everyday.id ?? '' })}>Review activity & credits</ConsoleButton>
-      <ConsoleButton disabled={!canWrite} onClick={() => setTask({ kind: 'item', type: 'reserve' })}>Add a set-aside fund</ConsoleButton>
-      <ConsoleButton disabled={!canWrite} onClick={() => setTask({ kind: 'item', type: 'contribution' })}>Plan a transfer</ConsoleButton>
+      <ConsoleButton disabled={!canWrite} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setTask({ kind: 'move' }) }}>Move an allowance</ConsoleButton>
+      <ConsoleButton disabled={!canWrite} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setTask({ kind: 'match', lineId: p.everyday.id ?? '' }) }}>Review activity & credits</ConsoleButton>
+      <ConsoleButton disabled={!canWrite} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setTask({ kind: 'item', type: 'reserve' }) }}>Add a set-aside fund</ConsoleButton>
+      <ConsoleButton disabled={!canWrite} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setTask({ kind: 'item', type: 'contribution' }) }}>Plan a transfer</ConsoleButton>
     </div>
     {policyManaged && <p className="console-plan-note">Use Rollover and category settings to change next-budget categories and decide where their balances go.</p>}
     <p className="console-plan-note">One shared total. Nothing counted twice. Bills and set-asides you match aren’t counted as everyday spending too.

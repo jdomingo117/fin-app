@@ -269,7 +269,7 @@ export async function runBudgetWorkspaceChecks({repo,api,browserPort=57300,viteC
    sql(`UPDATE public.accounts SET name='Assistance fictional account updated' WHERE id=${quote(assistanceFixture.account)};`)
    await assisted.reload()
    await assisted.getByRole('button',{name:'Review saved draft'}).click()
-   await expect(assisted.getByText(/source information changed/)).toBeVisible()
+   await expect(assisted.getByText(/These suggestions need another review before you can save/)).toBeVisible()
    await assisted.getByRole('button',{name:'Keep as manual estimates',exact:true}).click()
    await expect(assisted.getByLabel('Planned for Bike fund (AUD)',{exact:true})).toHaveValue('10.00')
    await assisted.getByRole('button',{name:'Review my plan'}).click()
@@ -403,7 +403,7 @@ export async function runBudgetWorkspaceChecks({repo,api,browserPort=57300,viteC
   // Source failure must preserve last verified data, never substitute zeros.
   await phone.route('**/functions/v1/query-budget',route=>route.abort('failed'))
   await phone.getByRole('button',{name:'Refresh saved data'}).click()
-  await expect(phone.getByRole('alert')).toContainText('Previously loaded figures remain')
+  await expect(phone.getByRole('alert')).toContainText('Previously loaded figures may be out of date')
   await expect(phone.getByRole('button',{name:'My plan',exact:true})).toBeVisible()
   check('read failure preserves last verified workspace with explicit warning',true)
   await phone.unroute('**/functions/v1/query-budget')

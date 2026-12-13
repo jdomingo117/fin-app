@@ -180,7 +180,7 @@ One commit per item. Each commit passes the six `tsc` configs and `npm test`. Cl
 
 **Split.** Budget is too large for one reviewable PR. It has 464 KB of source in 40 files, and five separate surfaces: the Overview tab, My plan, Look back, the Settings panel, and setup with assistance and coverage. 6B therefore lands as two PRs.
 
-- **6B-1 · Budget Overview** (this branch, `codex/console-v2-budget`) covers items a to g, the Overview part of h, and the parts of i and j that belong to them. It covers everything the Overview tab shows, so the Overview hides every amount when balances are hidden.
+- **6B-1 · Budget Overview** (merged as `fbbc9d7`) covers items a to g, the Overview part of h, and the parts of i and j that belong to them. It covers everything the Overview tab shows, so the Overview hides every amount when balances are hidden.
 - **6B-2 · Budget workflows** covers the rest of h: My plan and its sheet, Look back, the Settings panel, every `BudgetTaskPanel` task and its form, and setup, the saved draft, assistance and coverage. It also deletes the rest of i, which is the bridge and every Budget neutraliser.
 
 Before 6B, Console Budget showed every amount when balances were hidden, and so did Classic, because `BudgetValue` and inline `fmtCents` text carry no `tabular-nums` blur. 6B-1 fixes this for the Console Overview. In Console, `BudgetValue` reads Hidden. Text formatted inline on My plan, Look back and the task panels stays visible until 6B-2 rebuilds those surfaces.
@@ -204,16 +204,16 @@ The shell moves from `WorkflowHub` to `ConsoleHub` in 6B-1. Content that 6B-2 re
 
 #### 6B-2 checklist
 
-6B-2 starts from `main` once the 6B-1 PR merges. Each item ends green on the six tsc configs and `npm test`.
+6B-2 starts from `main` at `fbbc9d7` on `codex/console-v2-budget-workflows`. Record baseline Classic DOM states before changing the workflows. Each item ends green on the six TypeScript checks and `npm test`.
 
 - [ ] a. **My plan.** The plan view and its sheet become Console modules and rows. Inline amounts go through one redacting formatter, as `BudgetItemsConsole` does with `useMoney()`.
 - [ ] b. **Look back.** Review, carry and the month-by-month table become Console parts. Inline amounts redact. Look back's text leaves the Overview's DOM instead of staying there hidden.
 - [ ] c. **Accounts & settings.** The settings panel renders as a Console sheet, with focus returning to its opener.
-- [ ] d. **Task panels.** Every `BudgetTaskPanel` task and form (item, match, move, limits, rollover, frequency) uses Console fields and buttons. Amounts in review steps redact. Review the intermittent frequency-preview failure at `test-budget-m5-interactions.mjs:86` here (see "Latest handoff"), without weakening the test.
+- [ ] d. **Task panels.** Every `BudgetTaskPanel` task and form (item, match, move, limits, rollover, frequency) uses Console fields and buttons. Amounts in review steps redact. Before changing the frequency panel, check that unsaved inputs survive refreshes, rerenders and preview changes. A repeat of the intermittent failure at `test-budget-m5-interactions.mjs:86` blocks the gate. Diagnose a repeat before changing input logic. Keep the assertion and timeout.
 - [ ] e. **Setup.** Setup, the saved draft, assistance and coverage become Console steps.
 - [ ] f. **Notices.** The save banners, lifecycle and frequency notices become Console warnings and rows.
 - [ ] g. **Subtraction.** Delete the `console-budget-workflows` bridge and its selectors, the theme branches left in the shared setup and editor components, and every Budget neutraliser.
-- [ ] h. **Gate.** Redaction on every Budget surface, open and closed, visually and in the accessibility tree. A Classic DOM diff. `npm run test:budget:release` end to end. The full Console suite. Captures into `docs/design/captures/console-v2-6b-2/`. A read-only real-data look.
+- [ ] h. **Gate.** Run the shared gate on the final implementation. Verify redaction on every Budget screen, including open and closed sheets, disclosures, review steps and the accessibility tree. Compare Classic DOM states before and after. Reconcile Overview, My plan and Look back with the saved model. Check draft preservation, save conflict and lost-response recovery, and frequency-preview inputs. Run the full Console fixture suite on Desktop, Phone and WebKit on port 5320. Run `npm run test:budget:release` and `npm run test:golden:budget-candidate` sequentially on their designated disposable targets with the pinned v2 CLI. Capture the five shared widths and hidden balances in `docs/design/captures/console-v2-6b-2/`. Record skips, failures and missing evidence. Review real data read-only after owner sign-in.
 
 ### Phase 7 · Close-out (size S)
 
@@ -254,7 +254,8 @@ The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
 - **Date.** 13 December 2026.
 - **Phase 6A merged.** [PR #28](https://github.com/jdomingo117/fin-app/pull/28) had been closed without merging. With the owner's approval it was reopened, its CI passed on all five shards at head `0f5d07c`, and it was squash-merged as `9b7907d`. Main's tree then matched `0f5d07c` exactly.
 - **Reliability fix merged.** [PR #30](https://github.com/jdomingo117/fin-app/pull/30) was squash-merged as `c5ffa64` with the owner's approval. Budget readers share one in-flight account activity read, and the rate limiter's retry time leaves room for the next request. It also carries the two release-suite fixes first made on this branch, the Classic pin and the two copy assertions.
-- **Branch.** `codex/console-v2-budget` is rebased onto `c5ffa64`. Git dropped the two release-suite commits as already upstream, so they aren't duplicated. AGENTS.md's Recent changes keeps both 13 December entries, and the 7 December entry left to hold the cap at 10. The 6B-1 diff no longer touches `rateLimit.ts`, `BudgetContext.tsx`, their tests or `test-budget-workspace.mjs`. Every Budget account activity reader still calls `BudgetContext`'s shared `accountActivity`. The other 15 commits are unchanged by the rebase. The branch is pushed, and the 6B-1 PR is open for review. Do not merge it without the owner's approval.
+- **6B-1 merged.** The owner approved [PR #29](https://github.com/jdomingo117/fin-app/pull/29) and it squash-merged as `fbbc9d7621f30a16a08a66617103ddd1493915ff` on 13 December 2026. Its tree matches PR head `c089b3d`, where all five Console CI shards passed. The [main push run](https://github.com/jdomingo117/fin-app/actions/runs/49093751428) was in progress at branch creation. The observation window ended on 10 December.
+- **6B-2 branch.** `codex/console-v2-budget-workflows` starts at the PR #29 merge. PR #30 is in its history and the shared activity read, rate-limit retry correction and Classic release-harness fixes are present. The first implementation item is My plan. The throttled-refresh wording remains deferred in [CURRENT_STATUS.md](../../CURRENT_STATUS.md).
 - **Scope completed in 6B-1.** The Budget Overview is a Console hub.
   - **Hero.** Left for everyday spending, Spent (or Recorded so far when an account is behind) and Daily allowance (D11), with a used ring for the current period. An ended period reads "Left unspent", or "Went over the everyday plan" when spending passed the plan, and its daily allowance reads "Period ended".
   - **Dock.** The view pills and the period controls.
@@ -291,11 +292,11 @@ Paste this into a new session to continue:
 
 ```text
 /pstack:poteto-mode
-Phase 6B-1 (Budget Overview) of the Console v2 rollout in /Users/joel/Developer/fin-app is in review as a PR from codex/console-v2-budget. Phase 6A is merged.
+Phase 6B-2 of the Console v2 rollout is on codex/console-v2-budget-workflows in /Users/joel/Developer/fin-app. Phase 6B-1 merged through PR #29 as fbbc9d7. PR #30 is already in main as c5ffa64.
 
-1. Read AGENTS.md, app/CLAUDE.md and SYSTEM_INTEGRITY.md.
-2. Read docs/design/console-v2-plan.md: "Ground rules", "Shared gate evidence", "6B checklist", "6B-2 checklist" and "Latest handoff".
-3. Check the 6B-1 PR's state and CI. Act on my review comments. Do not merge without my approval.
-4. Once I approve and it merges, start 6B-2 on a new branch from main, following the 6B-2 checklist with focused commits that stay green on the six tsc configs and npm test.
-5. Never write to the default local database. Keep real account names, balances and figures out of commits, captures and PR text. Stop for my review before pushing 6B-2.
+1. Read AGENTS.md, app/CLAUDE.md, SYSTEM_INTEGRITY.md, INDEX.md and the Budget notes in CURRENT_STATUS.md.
+2. Read Ground rules, Shared gate evidence, Phase 6 and Latest handoff in docs/design/console-v2-plan.md. Resume at the first unchecked 6B-2 item.
+3. Preserve owner files and Classic. Verify each focused commit with all six TypeScript checks and npm test. Review the open frequency-preview failure before changing that panel.
+4. Run the final gate on fictional fixtures and the designated disposable stacks. Never write to the default local database. Keep real financial details out of commits, captures and PR text.
+5. Stop for owner review after committing. Get approval before pushing, opening a PR, merging or starting 6C.
 ```

@@ -1,10 +1,14 @@
 import { useView } from '../../router'
 import { useConsoleDayLabel } from '../../hooks/useConsoleDayLabel'
+import { useRedactBalances } from '../../hooks/useRedactBalances'
 import { useReport } from '../../hooks/useReport'
 import { transferBatch } from '../../lib/ledgerPage'
 import ReportStatus from '../ReportStatus'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '../Controls'
+import { ConsoleDialogButton } from '../console/ConsoleControls'
+import { SignedAmount } from '../console/ConsoleParts'
+import { IconChip, transferLook } from '../console/IconChip'
 import { fmtCents } from '../../data'
 import { groupActionDisclosure } from '../../lib/transfers/reviewPresentation'
 import { type TransferLinkRow, type SuggestedGroup } from './types'
@@ -30,6 +34,8 @@ export function SuggestedGroupPanel({
   onBulkDecide: (linkIds: string[], verdict: 'confirmed' | 'rejected') => void
 }) {
   const consoleStyle = useView().theme === 'console'
+  const redacted = useRedactBalances() && consoleStyle
+  const Action = consoleStyle ? ConsoleDialogButton : Button
   const nonAmbiguous = group.links.filter((l) => !l.ambiguous)
   const ambiguous = group.links.filter((l) => l.ambiguous)
   const batch = useReport(['transfer batch','suggested',group.key,[...deselected]], tenant =>
@@ -50,43 +56,47 @@ export function SuggestedGroupPanel({
   }
 
   return (
-    <div className="rounded-[12px] border border-[var(--hair)] overflow-hidden">
+    <div className={consoleStyle ? 'console-transfer-group overflow-hidden' : 'rounded-[12px] border border-[var(--hair)] overflow-hidden'}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <button type="button" data-console-record-label onClick={onToggleExpand} aria-expanded={expanded} className="flex min-h-11 min-w-0 items-center gap-2 text-left">
-          <span className={`flex-shrink-0 text-muted transition-transform ${expanded ? 'rotate-90' : ''}`}>›</span>
+        <button type="button" data-console-record-label onClick={onToggleExpand} aria-expanded={expanded} className={consoleStyle ? 'flex min-h-11 min-w-0 items-center gap-2.5 text-left' : 'flex min-h-11 min-w-0 items-center gap-2 text-left'}>
+          <span aria-hidden={consoleStyle ? 'true' : undefined} className={consoleStyle ? `flex-shrink-0 text-[var(--console-label)] transition-transform ${expanded ? 'rotate-90' : ''}` : `flex-shrink-0 text-muted transition-transform ${expanded ? 'rotate-90' : ''}`}>›</span>
+          {consoleStyle && <IconChip look={transferLook} />}
           <span className="min-w-0 truncate">
-            <span className="font-semibold text-ink">
+            <span className={consoleStyle ? 'font-medium text-[var(--console-ink)]' : 'font-semibold text-ink'}>
               {accountName(group.fromAccountId)} ↔ {accountName(group.toAccountId)}
             </span>
-            <span className="ml-2 text-[12.5px] text-muted">
-              {selection.total} transfer{selection.total === 1 ? '' : 's'} · {fmtCents(total)}
+            <span className={consoleStyle ? 'ml-2 text-[12.5px] text-[var(--console-label)]' : 'ml-2 text-[12.5px] text-muted'}>
+              {selection.total} transfer{selection.total === 1 ? '' : 's'} ·{' '}
+              {consoleStyle
+                ? <SignedAmount cents={total} signed={false} colour="neutral" redacted={redacted} hiddenLabel="Hidden" />
+                : fmtCents(total)}
             </span>
           </span>
         </button>
         <div className="console-transfer-actions flex flex-shrink-0 flex-wrap gap-2">
           {selectedIds.length > 0 ? <>
-            <Button onClick={() => decide('confirmed')} disabled={busy}>
+            <Action onClick={() => decide('confirmed')} disabled={busy}>
               Confirm {selectedIds.length} internal transfer{selectedIds.length === 1 ? '' : 's'}{disclosure}
-            </Button>
-            <Button variant="ghost" onClick={() => decide('rejected')} disabled={busy}>
+            </Action>
+            <Action variant="ghost" onClick={() => decide('rejected')} disabled={busy}>
               Count {selectedIds.length} as regular activity{disclosure}
-            </Button>
+            </Action>
           </> : (
-            <Button variant="ghost" onClick={onToggleExpand} disabled={busy}>
+            <Action variant="ghost" onClick={onToggleExpand} disabled={busy}>
               {selection.ambiguousCount ? `Review ${selection.ambiguousCount} ambiguous match${selection.ambiguousCount === 1 ? '' : 'es'}` : 'Review selections'}
-            </Button>
+            </Action>
           )}
         </div>
       </div>
 
-      <p className="px-4 pb-2 text-xs">{selectedIds.length} selected · {selection.deferredCount} deferred · {selection.ambiguousCount} ambiguous</p>
+      <p className={consoleStyle ? 'px-4 pb-2 text-[12.5px] text-[var(--console-label)]' : 'px-4 pb-2 text-xs'}>{selectedIds.length} selected · {selection.deferredCount} deferred · {selection.ambiguousCount} ambiguous</p>
       {selection.ambiguousCount > 0 && (
-        <div className="px-4 pb-2 text-[12px] text-muted">
+        <div className={consoleStyle ? 'px-4 pb-2 text-[12.5px] text-[var(--console-label)]' : 'px-4 pb-2 text-[12px] text-muted'}>
           {selection.ambiguousCount} ambiguous match{selection.ambiguousCount === 1 ? '' : 'es'} excluded from bulk actions — review individually.
         </div>
       )}
       {selection.deferredCount > 0 && (
-        <div className="px-4 pb-2 text-[12px] text-muted" role="status">
+        <div className={consoleStyle ? 'px-4 pb-2 text-[12.5px] text-[var(--console-label)]' : 'px-4 pb-2 text-[12px] text-muted'} role="status">
           You can review up to 200 at a time. {selection.deferredCount} transfer{selection.deferredCount === 1 ? '' : 's'} will remain for the next action.
         </div>
       )}
@@ -99,7 +109,7 @@ export function SuggestedGroupPanel({
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <div className="grid gap-2 border-t border-[var(--hair)] px-4 py-3">
+            <div className={consoleStyle ? 'grid gap-2 border-t border-[var(--console-line)] px-4 py-3' : 'grid gap-2 border-t border-[var(--hair)] px-4 py-3'}>
               {nonAmbiguous.map((link) => (
                 <GroupItemRow
                   key={link.id}
@@ -107,6 +117,8 @@ export function SuggestedGroupPanel({
                   selected={selectedIdSet.has(link.id)}
                   deferred={deferredIdSet.has(link.id)}
                   onToggle={() => onToggleSelect(link.id)}
+                  consoleStyle={consoleStyle}
+                  redacted={redacted}
                 />
               ))}
               {ambiguous.map((link) => (
@@ -136,14 +148,47 @@ function GroupItemRow({
   selected,
   deferred,
   onToggle,
+  consoleStyle,
+  redacted,
 }: {
   link: TransferLinkRow
   selected: boolean
   deferred: boolean
   onToggle: () => void
+  consoleStyle: boolean
+  redacted: boolean
 }) {
   const formatDay = useConsoleDayLabel()
   const from = link.from_txn
+  if (consoleStyle) {
+    return (
+      <label className="console-transfer-item-row" data-deferred={deferred || undefined}>
+        <input
+          type="checkbox"
+          checked={selected}
+          disabled={deferred}
+          onChange={onToggle}
+          title={deferred ? 'Deferred to the next 200-item batch' : undefined}
+        />
+        <span className="min-w-0 flex-1 truncate" data-console-record-label>
+          {formatDay(from?.date)}
+          {' · '}
+          {from ? <SignedAmount cents={from.amount} redacted={redacted} hiddenLabel="Hidden" /> : ''}
+          {' · '}
+          {from?.original_description || '—'}
+        </span>
+        {link.reasons.length > 0 && (
+          <span className="flex flex-shrink-0 flex-wrap gap-1">
+            {link.reasons.slice(0, 2).map((r) => (
+              <span key={r} className="console-transfer-reason">
+                {r}
+              </span>
+            ))}
+          </span>
+        )}
+      </label>
+    )
+  }
   return (
     <label className={`flex min-h-11 items-center gap-3 rounded-[10px] border border-[var(--hair)] px-3 py-2 text-[13px] transition ${deferred ? 'cursor-not-allowed opacity-55' : 'cursor-pointer hover:bg-black/[0.02]'}`}>
       <input

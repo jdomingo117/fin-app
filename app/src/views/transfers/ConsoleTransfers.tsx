@@ -1,5 +1,5 @@
 import { Screen } from '../../components/Screen'
-import OskoLinker from '../../components/OskoLinker'
+import ConsoleOskoLinker from './ConsoleOskoLinker'
 import { ConsoleModule } from '../../components/console/ConsoleHub'
 import { ConsoleButton } from '../../components/console/ConsoleControls'
 import { useView } from '../../router'
@@ -12,7 +12,7 @@ export default function ConsoleTransfers() {
     <Screen>
       <div className="console-workflow-grid">
         <ConsoleModule title="Reconciliation queue" order={0}>
-          <OskoLinker />
+          <ConsoleOskoLinker />
         </ConsoleModule>
         <aside className="console-workflow-companions" aria-label="Transfer context">
           <ConsoleModule title="How decisions work" order={1}>

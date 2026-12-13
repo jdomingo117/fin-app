@@ -226,7 +226,7 @@ function MoveForm({committed}:{committed:(id:string)=>void}){
  </form>
 }
 function LimitsForm({committed}:{committed:(id:string)=>void}){
- const {Button,Select,money,review:reviewClass}=useBudgetWorkflowUI()
+ const {Button,Select,consoleStyle,money,review:reviewClass}=useBudgetWorkflowUI()
  const b=useBudget(),s=b.snapshot!,submit=useSubmit(committed),[limits,setLimits]=useState(s.details!.limits),[category,setCategory]=useState(''),[amount,setAmount]=useState('0.00'),[review,setReview]=useState(false)
  const [scope,setScope]=useState('')
  const categories=s.details!.taxonomy
@@ -242,7 +242,7 @@ function LimitsForm({committed}:{committed:(id:string)=>void}){
  return <form className="space-y-4" onSubmit={e=>{e.preventDefault();if(review)void submit({action:'set_limits',limits:limits.map(({id,category_id,subcategory_id,custom_subcategory_id,amount_cents})=>({id,category_id,subcategory_id,custom_subcategory_id,amount_cents}))})}}>
   <fieldset disabled={!b.canWrite} className="space-y-4">
    <p className="body-copy">Optional limits divide your everyday allowance; they do not add to it. Removing a limit moves its budget and known spending back into Other.</p>
-   <ul className="space-y-3">{limits.map(l=><li className="flex flex-wrap items-center justify-between gap-2" key={l.id}><span>{categories.find(c=>c.id===l.category_id)?.name??l.category_id} · {money(l.amount_cents)}</span><Button variant="ghost" onClick={()=>{setLimits(limits.filter(x=>x.id!==l.id));setReview(false)}}>Remove {categories.find(c=>c.id===l.category_id)?.name??l.category_id}</Button></li>)}</ul>
+   <ul className="space-y-3">{limits.map(l=><li className="flex flex-wrap items-center justify-between gap-2" key={l.id} data-console-record-label={consoleStyle||undefined}><span>{categories.find(c=>c.id===l.category_id)?.name??l.category_id} · {money(l.amount_cents)}</span><Button variant="ghost" onClick={()=>{setLimits(limits.filter(x=>x.id!==l.id));setReview(false)}}>Remove {categories.find(c=>c.id===l.category_id)?.name??l.category_id}</Button></li>)}</ul>
    <Label text="Category"><Select value={category} onChange={v=>{setCategory(v);setScope('');setReview(false)}}><option value="">Choose a category</option>{categories.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</Select></Label>
    {category&&<Label text="More specific limit (optional)"><Select value={scope} onChange={v=>{setScope(v);setReview(false)}}><option value="">Whole category</option>{scopes.filter(x=>x.category_id===category).map(x=><option key={x.key} value={x.key}>{x.name}{x.custom_subcategory_id?' · Custom':''}</option>)}</Select></Label>}
    <Amount label="Category allowance (AUD)" value={amount} set={setAmount}/>

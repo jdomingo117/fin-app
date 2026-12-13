@@ -121,7 +121,9 @@ export async function collectConsoleChrome(root: Locator) {
       }
       if (element.matches(designLabel) && !element.closest(recordLabel)) {
         const text = description(element)
-        const words = text.replace(properNouns, '').replace(/\b\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/gi, '').match(/[A-Za-z][A-Za-z'-]*/g) ?? []
+        const words = text.replace(properNouns, '')
+          .replace(/\b(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,\s*)?\d{1,2} (?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)(?: \d{4})?\b/gi, '')
+          .match(/[A-Za-z][A-Za-z'-]*/g) ?? []
         const principal = words.filter(word => !/^(?:and|to|the|of|for|in|or|a|by|on|with|vs)$/i.test(word) && !allowedAcronyms.has(word))
         checked.labels++
         const uppercase = principal.length > 0 && principal.every(word => /^[A-Z]{2,}$/.test(word))

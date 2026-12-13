@@ -88,9 +88,10 @@ Classic removal needs separate owner approval after the window.
   on 7 December 2026 and accepted the shared foundation gate on 8 December.
   Budget Overview merged as `fbbc9d7` through PR #29. The Budget reliability fix landed
   separately as `c5ffa64` through PR #30. Phase 6B-2 (Budget workflows) is gate-verified on
-  `codex/console-v2-budget-workflows` and awaiting owner review before push, PR, merge or
-  Phase 6C. Its checklist and gate evidence are in the plan's latest handoff. Classic removal
-  still needs separate approval.
+  `codex/console-v2-budget-workflows` and submitted for owner PR review before merge or
+  Phase 6C. Its checklist, sheet audit results, pre-existing Month by month close-out item
+  and Phase 6D hard-reload redaction proposal are in the plan's latest handoff. Classic
+  removal still needs separate approval.
 - **CI note.** WebKit has crashed during `page.goto` in three recent CI runs
   ("Page crashed" or "internal error"), on different tests. It's a browser
   failure, not an assertion, but it makes WebKit results noisy.

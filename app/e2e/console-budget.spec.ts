@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { auditConsoleChrome } from './fixtures/console-leftovers'
 import { dashboard, signInForConsole } from './fixtures/console-review'
 import { budgetLimitFixtures, withBudgetAttention, withBudgetForecast, withBudgetItems, withBudgetLimits, workflowReplies } from './fixtures/console-workflow-replies'
@@ -18,6 +18,16 @@ const hero = (page: Page) => layer(page).locator('.console-expanded-hero')
 async function checkAxe(page: Page) {
   await expect(layer(page)).toHaveCSS('opacity', '1')
   const results = await new AxeBuilder({ page }).include('.console-route-layer:not([inert])')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))).toEqual([])
+}
+
+async function auditSheet(page: Page, dialog: Locator, state: string) {
+  await expect(dialog).toHaveAttribute('data-console-surface', 'sheet')
+  await expect.poll(() => dialog.evaluate(node => getComputedStyle(node).opacity)).toBe('1')
+  await expect(dialog.locator('h2').first()).toHaveCSS('font-weight', '300')
+  await auditConsoleChrome(dialog, state)
+  const results = await new AxeBuilder({ page }).include('dialog[open][data-console-surface="sheet"]')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))).toEqual([])
 }
@@ -513,4 +523,103 @@ test('A Console plan save conflict keeps the draft for a fresh review', async ({
   await expect(budget.getByRole('status').filter({ hasText: 'Budget saved. No money was moved.' })).toBeVisible()
   expect(fixture.writes.map(write => write.body.expected_plan)).toEqual(['1', '2'])
   expect(fixture.writes[1].body.lines).toEqual([{ line_id: fixture.expected.lineId, amount_cents: 94_115 }])
+})
+
+test('Budget settings and task sheets pass the leftover audit and axe', async ({ page }) => {
+  await openBudget(page, withBudgetItems(withBudgetLimits(workflowReplies().reply, budgetLimitFixtures)))
+  const active = layer(page)
+
+  await active.getByRole('button', { name: 'Accounts & settings' }).click()
+  const settings = page.getByRole('dialog', { name: 'Budget settings' })
+  await auditSheet(page, settings, 'budget settings')
+
+  await settings.getByRole('button', { name: 'Review account history coverage' }).click()
+  const coverage = page.getByRole('dialog', { name: 'Account history coverage' })
+  await expect(coverage.getByText('Account to confirm')).toBeVisible()
+  await auditSheet(page, coverage, 'budget coverage')
+  await coverage.getByRole('button', { name: 'Back to budget settings' }).click()
+  await expect(settings).toBeVisible()
+
+  for (const [buttonName, dialogTitle, leaveName] of [
+    ['Change budget frequency', 'Budget frequency', 'Leave frequency preview'],
+    ['Change budget accounts', 'Budget accounts', 'Leave account preview'],
+    ['Change rollover rules', 'Rollover and categories', 'Leave rollover preview'],
+    ['Manage budget and allowances', 'Budget and allowances', 'Leave lifecycle preview'],
+  ] as const) {
+    await settings.getByRole('button', { name: buttonName }).click()
+    const nested = page.getByRole('dialog', { name: dialogTitle })
+    await expect(nested).toBeVisible()
+    await auditSheet(page, nested, dialogTitle.toLowerCase())
+    page.once('dialog', prompt => prompt.accept())
+    await nested.getByRole('button', { name: leaveName }).click()
+    await expect(settings).toBeVisible()
+  }
+  await page.keyboard.press('Escape')
+  await expect(settings).toHaveCount(0)
+
+  const rent = active.locator('[data-budget-item="item-rent"]')
+  await rent.locator('summary').click()
+  for (const [opener, title] of [
+    [rent.getByRole('button', { name: 'Adjust Rent' }), 'Adjust your plan'],
+    [rent.getByRole('button', { name: 'Match activity' }), 'Match recorded activity'],
+    [active.getByRole('button', { name: 'Move an allowance' }), 'Move an allowance'],
+    [active.getByRole('button', { name: 'Category limits' }), 'Choose category limits'],
+  ] as const) {
+    await opener.click()
+    const dialog = page.getByRole('dialog', { name: title })
+    await auditSheet(page, dialog, title.toLowerCase())
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+  }
+})
+
+test('Budget setup workflows pass the leftover audit and axe', async ({ page }) => {
+  const fixture = workflowReplies()
+  const draft = {
+    currency: 'AUD', timezone: 'Australia/Sydney', frequency: 'monthly', start_date: '2026-11-01',
+    anchor: null, account_ids: [], destination_account_ids: [], income_cents: 68_000, opening_drawdown_cents: 0,
+    lines: [{ id: fixture.expected.lineId, kind: 'everyday', name: 'Fixture everyday', allocation_cents: 43_250, opening_cents: 0 }],
+  }
+  await signInForConsole(page, true, undefined, (resource, request, fallback) => {
+    const response = fixture.reply(resource, request, fallback)
+    if (resource !== 'query-budget') return response
+    if (request.postDataJSON()?.action === 'draft') return { json: {
+      draft, draft_version: '1', source_revision: 'fixture-revision', method: 'budget-foundation-v1', stale: false,
+    } }
+    return response?.json && 'future_template' in response.json
+      ? { json: { ...response.json, plan: null, period: null, lines: [], actuals: null, details: null } }
+      : response
+  }, 'fresh')
+  await page.goto(new URL('/budget', dashboard).href)
+  const entry = layer(page).getByRole('region', { name: 'A plan that starts with you' })
+  await expect(entry).toBeVisible()
+  await auditConsoleChrome(layer(page), 'budget setup entry')
+  await checkAxe(page)
+
+  await layer(page).getByRole('button', { name: 'Review saved draft' }).click()
+  const savedDraft = page.getByRole('dialog', { name: 'Review saved setup draft' })
+  await auditSheet(page, savedDraft, 'saved setup draft')
+  await page.keyboard.press('Escape')
+  await expect(savedDraft).toHaveCount(0)
+
+  await entry.getByRole('button', { name: 'Continue saved draft' }).click()
+  const editor = page.getByRole('dialog', { name: 'Build your budget' })
+  await auditSheet(page, editor, 'manual budget setup')
+  await page.keyboard.press('Escape')
+  await expect(editor).toHaveCount(0)
+  await auditConsoleChrome(layer(page), 'budget setup resume')
+  await checkAxe(page)
+
+  page.once('dialog', prompt => prompt.accept())
+  await layer(page).getByRole('button', { name: 'Discard unsaved setup' }).click()
+  await expect(entry).toBeVisible()
+
+  await entry.getByRole('button', { name: 'Help me build a budget' }).click()
+  const assistance = page.getByRole('dialog', { name: 'Help me build a budget' })
+  await auditSheet(page, assistance, 'assisted budget setup')
+  await page.keyboard.press('Escape')
+  await expect(assistance).toHaveCount(0)
+  await expect(layer(page).getByRole('button', { name: 'Continue history review' })).toBeVisible()
+  await auditConsoleChrome(layer(page), 'budget assistance resume')
+  await checkAxe(page)
 })

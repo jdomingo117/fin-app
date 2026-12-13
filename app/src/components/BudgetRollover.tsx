@@ -11,6 +11,7 @@ const ruleExplanation={carry:'Leftovers add to this category next time. A shortf
 
 export default function BudgetRollover({open,setOpen}:{open:boolean;setOpen:(value:boolean)=>void}){
  const {Button,money,review:reviewClass,taskTitle}=useBudgetWorkflowUI()
+ const formatDay=useConsoleDayLabel()
  const b=useBudget(),s=b.snapshot!,d=s.details!,policy=d.rollover_policy,region=useRef<HTMLElement>(null)
  const ready=!!s.period&&!!s.plan&&d.lifecycle?.is_latest&&d.frequency_change?.state!=='pending'
  const held=d.rollover?.protected_cents
@@ -18,7 +19,7 @@ export default function BudgetRollover({open,setOpen}:{open:boolean;setOpen:(val
  return <section ref={region} aria-label="Rollover and category settings" className="border-t border-hair pt-4 space-y-3">
   <h3 className={taskTitle}>Rollover and category settings</h3>
   <p className="body-copy">Decide what happens to category leftovers and shortfalls when the next budget starts. Your new income and allowances stay separate.</p>
-  {!!policy?.timeline.length&&<p className="detail-copy">Saved rules from {policy.timeline.at(-1)!.from}. {policy.action==='undo'?'The last change was undone.':''} Review results to check recorded spending; these rules decide what carries forward.</p>}
+  {!!policy?.timeline.length&&<p className="detail-copy">Saved rules from {formatDay(policy.timeline.at(-1)!.from)}. {policy.action==='undo'?'The last change was undone.':''} Review results to check recorded spending; these rules decide what carries forward.</p>}
   {d.rollover?.enabled&&<p className={reviewClass}>Kept aside from everyday spending: {held===null?'Unavailable':money(held??0)}. This is money reserved in your plan, not a bank transfer or proof of savings.</p>}
   {!open?<div className="flex flex-wrap gap-3"><Button variant="ghost" disabled={!b.canWrite||!ready} onClick={()=>setOpen(true)}>Change rollover rules</Button>{policy?.version===s.plan?.version&&d.undo_operation_id&&<Button variant="ghost" disabled={!b.canWrite} onClick={()=>{if(window.confirm('Restore the previous future category and rollover rules? Saved periods and transactions stay in history.'))void b.run({action:'undo',operation_id:d.undo_operation_id})}}>Undo last rollover change</Button>}</div>:<RolloverForm close={close}/>}
   {!ready&&<p className="detail-copy text-muted">Use the latest saved budget. Cancel a pending frequency change before changing these rules, then review the frequency again.</p>}

@@ -8,6 +8,7 @@ import {useBudgetInlineFocus} from '../hooks/useBudgetInlineFocus'
 
 export default function BudgetAccountPolicy({open,setOpen}:{open:boolean;setOpen:(value:boolean)=>void}){
  const {Button,sectionTitle}=useBudgetWorkflowUI()
+ const formatDay=useConsoleDayLabel()
  const b=useBudget(),s=b.snapshot!,l=s.details?.lifecycle,policy=s.details?.account_policy
  const region=useBudgetInlineFocus(open)
  if(!s.plan||!s.period||!l)return null
@@ -17,7 +18,7 @@ export default function BudgetAccountPolicy({open,setOpen}:{open:boolean;setOpen
   <h3 className={sectionTitle}>Which accounts your budget uses</h3>
   <p className="body-copy">Activity in this budget: {names(scope.activity_account_ids)}. Savings destinations: {names(scope.destination_account_ids)}.</p>
   <p className="detail-copy text-muted">Activity accounts supply recorded income and spending. A savings destination names where you save; its balance is not added to your budget as new income.</p>
-  {policy&&<p className="detail-copy">Last account change {policy.action==='undo'?'was undone':'saved'} · {policy.effective_from}{policy.effective_until?` through ${addDays(policy.effective_until,-1)}`:' onwards'}. Earlier account history remains in the audit record.</p>}
+  {policy&&<p className="detail-copy">Last account change {policy.action==='undo'?'was undone':'saved'} · {formatDay(policy.effective_from)}{policy.effective_until?` through ${formatDay(addDays(policy.effective_until,-1))}`:' onwards'}. Earlier account history remains in the audit record.</p>}
   {!open?<Button variant="ghost" disabled={!b.canWrite||!l.is_latest||l.state==='past'||s.details?.frequency_change?.state==='pending'} onClick={()=>setOpen(true)}>Change budget accounts</Button>:<AccountForm key={s.period.id} close={()=>setOpen(false)}/>}
   {s.details?.frequency_change?.state==='pending'&&<p className="detail-copy text-warn">Cancel the pending frequency change before changing accounts, then review the frequency change again with the new account dates.</p>}
   {policy?.version===s.plan.version&&policy.action==='saved'&&s.details?.undo_operation_id&&<Button variant="ghost" disabled={!b.canWrite||open} onClick={()=>{if(window.confirm('Undo the latest account change? Its earlier dated account choices will be restored. Bank transactions and saved reviews are not deleted.'))void b.run({action:'undo',operation_id:s.details!.undo_operation_id})}}>Undo last account change</Button>}

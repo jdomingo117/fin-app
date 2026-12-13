@@ -257,9 +257,9 @@ for (const name of selectedRoutes) {
     if (name === 'budget') {
       const budget = layer(page)
       await expect(budget.locator('figcaption', { hasText: 'Progress hidden' })).toHaveCount(1)
-      // The estimate's fixed policy threshold remains visible with balances hidden.
-      const shown = await budget.evaluate(node => (node as HTMLElement).innerText.replace('at least $25', ''))
-      expect(shown).not.toMatch(/\$[\d,]+/)
+      const fixedEstimateThreshold = 'at least $25'
+      const personalAmounts = (await budget.innerText()).replace(fixedEstimateThreshold, '')
+      expect(personalAmounts).not.toMatch(/\$[\d,]+/)
       await expect(budget.locator('.console-orb-progress, .console-meter, [data-meter]')).toHaveCount(0)
     }
     if (name === 'recurring') {

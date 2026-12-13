@@ -16,7 +16,7 @@ export function useBudgetSheetColumn() {
   const [column, setColumn] = useState<Column>(readColumn)
   function choose(next: Column) {
     setColumn(next)
-    try { localStorage.setItem(COLUMN_KEY, next) } catch { /* Per-browser preference. */ }
+    try { localStorage.setItem(COLUMN_KEY, next) } catch {}
   }
   return [column, choose] as const
 }

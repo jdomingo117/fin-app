@@ -86,8 +86,10 @@ Classic removal needs separate owner approval after the window.
   observation log.
 - **Console v2.** The owner confirmed the [Console v2 plan](docs/design/console-v2-plan.md)
   on 7 December 2026 and accepted the shared foundation gate on 8 December.
-  The plan's latest handoff tracks the Phase 1 merge and the start of Phase 2a
-  (Spending analytics). Classic removal still needs separate approval.
+  Budget Overview merged as `fbbc9d7` through PR #29. The Budget reliability fix landed
+  separately as `c5ffa64` through PR #30. Phase 6B-2 is on
+  `codex/console-v2-budget-workflows`. Its checklist and gate evidence are in the plan's
+  latest handoff. Classic removal still needs separate approval.
 - **CI note.** WebKit has crashed during `page.goto` in three recent CI runs
   ("Page crashed" or "internal error"), on different tests. It's a browser
   failure, not an assertion, but it makes WebKit results noisy.
@@ -960,9 +962,10 @@ than a single mandatory sequence.
    the frequency preview's First budget Everyday field, it read `100.00` again. It happened in one of
    two full runs on the 6B-1 branch. A bounded baseline of four runs, two on `main` and two on the
    branch, didn't reproduce it, so whether it predates 6B-1 is not established. The owner accepted it
-   as a verification exception for 6B-1. Review it during 6B-2 item d, which restyles the frequency
-   panel, and keep the test and its assertions as they are. Details are in
-   `docs/design/console-v2-plan.md`, under "Latest handoff".
+   as a verification exception for 6B-1. The 6B-2 fictional browser tests retain blank and edited
+   inputs through refresh, preview changes and a changed source revision. The release assertion
+   remains intact and its earlier failure has no established cause. A repeat blocks the 6B-2
+   gate. See the plan's latest handoff for run results.
 
 ## First commands when resuming
 

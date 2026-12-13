@@ -9,7 +9,7 @@ tags:
 type: handoff
 status: current
 project: Halcyon
-updated: 2026-12-13
+updated: 2026-12-14
 related:
   - "[[README]]"
   - "[[INDEX]]"
@@ -86,12 +86,15 @@ Classic removal needs separate owner approval after the window.
   observation log.
 - **Console v2.** The owner confirmed the [Console v2 plan](docs/design/console-v2-plan.md)
   on 7 December 2026 and accepted the shared foundation gate on 8 December.
-  Budget Overview merged as `fbbc9d7` through PR #29. The Budget reliability fix landed
-  separately as `c5ffa64` through PR #30. Phase 6B-2 (Budget workflows) is gate-verified on
-  `codex/console-v2-budget-workflows` and submitted for owner PR review before merge or
-  Phase 6C. Its checklist, sheet audit results, pre-existing Month by month close-out item
-  and Phase 6D hard-reload redaction proposal are in the plan's latest handoff. Classic
-  removal still needs separate approval.
+  Budget Overview merged as `fbbc9d7` through PR #29, the Budget reliability fix merged as
+  `c5ffa64` through PR #30, and Phase 6B-2 (Budget workflows) passed CI and squash-merged as
+  `e6a0d4d` through PR #31. Phase 6C (Ingestion and Transfers) is complete and gate-verified on
+  `codex/console-v2-ingestion-transfers`, awaiting owner review before pushing, opening a PR,
+  merging, or starting Phase 6D. Its checklist, captures, Classic diff and real-data check are
+  in the plan's latest handoff, and all deferred reliability and privacy items (throttled Budget
+  refresh wording, Month by month stale-source retry, intermittent frequency-preview watch item
+  and Phase 6D hard-reload redaction proposal) remain preserved. Classic removal still needs
+  separate approval.
 - **CI note.** WebKit has crashed during `page.goto` in three recent CI runs
   ("Page crashed" or "internal error"), on different tests. It's a browser
   failure, not an assertion, but it makes WebKit results noisy.

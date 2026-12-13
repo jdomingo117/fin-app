@@ -83,6 +83,8 @@ hand to find the transfer-linker gap.
 
 ## Recent changes
 
+- 2026-12-14 — Console Ingestion and Transfers use Console modules, step strip, ConsoleRow upload history, sentence-case staging tags, human-readable reconciliation dates, full balance redaction and ConsoleConfirmDialog in place of browser confirm prompts.
+
 - 2026-12-13 — Console Budget uses Console modules and sheets for My plan, Look back, settings, task forms and setup, including hidden amounts and receipt recovery.
 
 - 2026-12-13 — Console Budget's Overview is a Console hub with Spent, Left and Daily allowance, a used ring, category rows, checks as rows, a one-sentence estimate, period controls in the dock, and bills and goals as rows.
@@ -100,6 +102,4 @@ hand to find the transfer-linker gap.
 - 2026-12-09 — Console Spending's Recurring tab shows the monthly commitment, the next 30 days, six months by type, price changes and charges outside the totals.
 
 - 2026-12-09 — Console Spending defaults to every account, matching Overview and carrying the same scope into Ledger.
-
-- 2026-12-08 — Console `/expenses` is the Spending hub, with range and account menus, like-for-like comparison, category focus, weekday averages and a scoped Ledger hand-off.
 

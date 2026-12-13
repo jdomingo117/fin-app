@@ -1,0 +1,263 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { auditConsoleChrome } from './fixtures/console-leftovers'
+import { dashboard, signInForConsole } from './fixtures/console-review'
+import { budgetLimitFixtures, withBudgetAttention, withBudgetForecast, withBudgetItems, withBudgetLimits, workflowReplies } from './fixtures/console-workflow-replies'
+
+// The fictional fixture: a November plan on 22 November, with one account behind, with $950.00 for everyday spending,
+// $372.20 spent and $577.80 left, and $3,550.00 of $4,500.00 expected pay not planned yet.
+async function openBudget(page: Page, reply = workflowReplies().reply) {
+  await signInForConsole(page, true, undefined, reply, 'fresh')
+  await page.goto(new URL('/budget', dashboard).href)
+  await expect(hero(page).locator('.console-hero-amount')).toContainText('$578')
+}
+
+const layer = (page: Page) => page.locator('.console-route-layer:not([inert])')
+const hero = (page: Page) => layer(page).locator('.console-expanded-hero')
+
+async function checkAxe(page: Page) {
+  await expect(layer(page)).toHaveCSS('opacity', '1')
+  const results = await new AxeBuilder({ page }).include('.console-route-layer:not([inert])')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))).toEqual([])
+}
+
+test('Budget opens as a Console hub with the hero, the period and Back to Home', async ({ page }) => {
+  await openBudget(page)
+  await expect(layer(page).getByRole('heading', { name: 'Budget', level: 1 })).toBeVisible()
+  // The fixture's account is behind, so the balance names that and the strip says "Recorded so far".
+  await expect(hero(page).locator('.console-hero-label')).toHaveText('Left for everyday spending, before missing activity')
+  await expect(hero(page).locator('.console-hero-amount .sr-only')).toHaveText('$577.80')
+  await expect(hero(page).locator('.console-period')).toHaveText('November 2026 · 8 days left after today')
+  // $577.80 over the 8 days after today is $72.225 a day, rounded down to a whole cent.
+  await expect(hero(page).locator('.console-figures')).toHaveText(['Recorded so far', '$372.20', 'Daily allowance', '$72.22', 'per day for the rest of the period'].join(''))
+  await expect.poll(() => layer(page).locator('.console-designed-scroll').evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  await auditConsoleChrome(layer(page), 'budget')
+  await checkAxe(page)
+  await layer(page).getByRole('button', { name: 'Back to Home' }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await expect(page.getByRole('toolbar', { name: 'Money sections' }).getByRole('button', { name: 'Budget', exact: true }))
+    .toHaveAttribute('aria-pressed', 'true')
+})
+
+test('The used ring matches Overview and hides its progress with balances', async ({ page }) => {
+  await openBudget(page)
+  // $372.20 of $950.00 is 39.2%, rounded the way Overview rounds Everyday budget used.
+  const ring = hero(page).locator('.console-orb')
+  await expect(ring.locator('.console-orb-stat')).toHaveText('39%plan used')
+  await expect(ring.locator('figcaption')).toHaveText('Everyday plan used, $372.20 of $950.00: 39%')
+  await expect(ring.locator('.console-orb-progress')).toHaveAttribute('stroke-dasharray', '39 100')
+
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await expect(ring.locator('figcaption')).toHaveText('Progress hidden')
+  await expect(ring.locator('.console-orb-progress, .console-orb-stat')).toHaveCount(0)
+  await expect(hero(page).locator('.console-hero-amount')).toHaveText('Hidden')
+  await expect(hero(page).locator('.console-figures dd:not(.console-figure-note)')).toHaveText(['Hidden', 'Hidden'])
+  await expect(hero(page)).not.toContainText('$')
+  await page.evaluate(() => document.documentElement.classList.remove('redacted'))
+
+  // Overview reads the Budget already loaded in this tab.
+  await page.evaluate(url => { history.pushState(null, '', url); dispatchEvent(new PopStateEvent('popstate')) },
+    new URL('/dashboard?hub=overview', dashboard).href)
+  await expect(layer(page).locator('dt', { hasText: 'Everyday budget used' }).locator('+ dd')).toHaveText('39%')
+})
+
+test('Category rows share Home’s percent and open the same Budget tasks', async ({ page }) => {
+  await openBudget(page, withBudgetLimits(workflowReplies().reply, budgetLimitFixtures))
+  const module = layer(page).getByRole('region', { name: 'Categories' })
+  const rows = module.getByRole('list', { name: 'Everyday spending by category' }).getByRole('listitem')
+  await expect(rows).toHaveCount(6)
+  await expect(rows.nth(0)).toHaveText('Groceries$555.50 of $800.00 · 69%$244.50left')
+  // Dining out is over: the meter is full and the figure says how far over.
+  await expect(rows.nth(1)).toHaveText('Dining out$312.40 of $300.00 · 100%$12.40over plan')
+  await expect(rows.nth(5)).toContainText('Other everyday spending')
+  expect(await rows.nth(0).locator('[data-meter="card"] > i').evaluate(node => node.style.inlineSize)).toBe('69%')
+
+  await module.getByRole('button', { name: 'Move an allowance' }).click()
+  const panel = page.getByRole('dialog', { name: /Move/ })
+  await expect(panel).toBeVisible()
+  await panel.getByRole('button', { name: /^Close/ }).first().click()
+  await expect(panel).toHaveCount(0)
+
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await expect(module).not.toContainText('$')
+  await expect(module.locator('[data-meter]')).toHaveCount(0)
+  await expect(rows.nth(0)).toHaveText('GroceriesHiddenleft')
+  await page.evaluate(() => document.documentElement.classList.remove('redacted'))
+
+  await layer(page).getByRole('button', { name: 'Back to Home' }).click()
+  const cards = page.locator('.console-home').getByRole('group', { name: 'Budget category cards' }).getByRole('button')
+  await expect(cards.nth(0)).toContainText('of $800.00 · 69%')
+})
+
+test('Needs attention lists each check as a row with its actions, reminders and review', async ({ page }) => {
+  const workflow = workflowReplies()
+  await openBudget(page, withBudgetAttention(withBudgetLimits(workflow.reply, budgetLimitFixtures), [
+    { key: 'category:limit-dining', kind: 'overspend', label: 'Dining out', gap_cents: -1_240 },
+    { key: 'bill:rent', kind: 'bill_unmatched', label: 'Rent', gap_cents: -180_000, due_date: '2026-11-28' },
+  ]))
+  page.on('dialog', dialog => void dialog.accept())
+  const module = layer(page).getByRole('region', { name: 'Needs attention' })
+  const rows = module.getByRole('list', { name: 'Things to check' }).getByRole('listitem')
+  await expect(module).toContainText('2 to check.')
+  // Missing activity, unplanned pay, then the priority check.
+  await expect(rows).toHaveCount(3)
+  await expect(rows.nth(0)).toContainText('Recent spending may be missing')
+  await expect(rows.nth(1)).toContainText('Some of your pay isn’t planned yet')
+  await expect(rows.nth(1)).toContainText('$3,550.00')
+  const dining = rows.nth(2)
+  await expect(dining).toContainText('Dining outNeeds a look · Plan shortfall')
+  await expect(dining).toContainText('$12.40')
+
+  // Review takes focus to the category's row.
+  await dining.getByRole('button', { name: 'Review Dining out' }).click()
+  await expect(layer(page).locator('[data-budget-category="limit-dining"]')).toBeFocused()
+
+  await module.getByRole('button', { name: 'See all 2 budget checks' }).click()
+  await expect(rows).toHaveCount(4)
+  await expect(rows.nth(3)).toContainText('RentNeeds a look · Payment date 28 Nov · Still to match')
+
+  // The review form opens on its heading, and leaving it returns focus to the row's button.
+  await rows.nth(3).getByRole('button', { name: 'Review this check' }).click()
+  const form = module.getByRole('form', { name: 'Review budget check' })
+  await expect(form.getByRole('heading', { name: /Rent/ })).toBeFocused()
+  await form.getByRole('button', { name: 'Leave review choice' }).click()
+  await expect(form).toHaveCount(0)
+  await expect(rows.nth(3).getByRole('button', { name: 'Review this check' })).toBeFocused()
+
+  // A reminder goes through manage-budget, and the read that follows shows it snoozed.
+  await rows.nth(2).getByRole('button', { name: 'Remind me on 29 Nov' }).click()
+  await expect(module).toContainText('1 to check · 1 done or snoozed.')
+  expect(workflow.writes.find(write => write.body.action === 'set_attention')?.body).toMatchObject(
+    { issue_key: 'category:limit-dining', state: 'snoozed', until: '2026-11-29' })
+  await expect(module.getByRole('list', { name: 'Gaps that remain' })).toContainText('Dining outShow again 29 Nov$12.40')
+
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await expect(module).not.toContainText('$')
+  await page.evaluate(() => document.documentElement.classList.remove('redacted'))
+  await checkAxe(page)
+})
+
+test('The spending estimate reads as one sentence and keeps how it works', async ({ page }) => {
+  await openBudget(page, withBudgetForecast(workflowReplies().reply))
+  const module = layer(page).getByRole('region', { name: 'Spending estimate' })
+  await expect(module.locator('.console-budget-estimate')).toHaveText(
+    'At this pace, everyday spending reaches about $656.07 by 30 Nov, $293.93 under your $950.00 plan.')
+  await expect(module.locator('.budget-forecast-comparison')).toHaveCount(0)
+  await module.getByText('How this estimate works').click()
+  await expect(module).toContainText('October 2026: $1,100.00 over 31 days · the middle month')
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await expect(module.locator('.console-budget-estimate')).toHaveText('At this pace, everyday spending finishes under your plan by 30 Nov.')
+  // The method's fixed "at least $25" rule is policy, not the owner's money.
+  const money = /\$(?!25\b)\d/
+  await expect(module).toContainText('October 2026: Hidden over 31 days · the middle month')
+  for (const open of [true, false]) {
+    if (!open) await module.getByText('How this estimate works').click()
+    await expect(module.locator('details')).toHaveJSProperty('open', open)
+    await expect(module).not.toHaveText(money)
+    expect(await module.ariaSnapshot()).not.toMatch(money)
+  }
+  await page.evaluate(() => document.documentElement.classList.remove('redacted'))
+})
+
+test('A spending estimate that is likely to go over reads as a warning', async ({ page }) => {
+  await openBudget(page, withBudgetForecast(workflowReplies().reply, { status: 'likely_to_exceed', projected_cents: 120_000 }))
+  const module = layer(page).getByRole('region', { name: 'Spending estimate' })
+  await expect(module.locator('.console-warning')).toHaveText(
+    'At this pace, everyday spending reaches about $1,200.00 by 30 Nov, $250.00 over your $950.00 plan.')
+})
+
+test('A Budget without an estimate says so and offers a refresh', async ({ page }) => {
+  await openBudget(page)
+  const module = layer(page).getByRole('region', { name: 'Spending estimate' })
+  await expect(module).toContainText('The saved budget didn’t include an estimate. Refresh to check again.')
+  await expect(module.getByRole('button', { name: 'Refresh budget' })).toBeVisible()
+})
+
+test('The period controls and views sit in the hub, and the views keep their place', async ({ page }) => {
+  await openBudget(page)
+  const controls = layer(page).getByRole('toolbar', { name: 'Budget period' })
+  await expect(controls.getByRole('combobox', { name: 'Saved budget period' })).toHaveValue(/.+/)
+  // The fixture has one saved period, so there is nothing either side of it.
+  await expect(controls.getByRole('button', { name: 'Previous saved budget' })).toBeDisabled()
+  await expect(controls.getByRole('button', { name: 'Next saved budget' })).toBeDisabled()
+  const views = layer(page).getByRole('group', { name: 'Budget views' })
+  await expect(views.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-pressed', 'true')
+  await views.getByRole('button', { name: 'My plan' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(views.getByRole('button', { name: 'My plan' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(views.getByRole('button', { name: 'My plan' })).toBeFocused()
+  await expect(layer(page).getByRole('region', { name: 'Categories' })).toBeHidden()
+  await views.getByRole('button', { name: 'Overview' }).click()
+  await expect(layer(page).getByRole('region', { name: 'Categories' })).toBeVisible()
+
+  // Keyboard opens it, as WebKit doesn't focus a clicked button, and focus return is for keyboard users.
+  await controls.getByRole('button', { name: 'Accounts & settings' }).focus()
+  await page.keyboard.press('Enter')
+  const settings = page.getByRole('dialog')
+  await expect(settings).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(settings).toHaveCount(0)
+  await expect(controls.getByRole('button', { name: 'Accounts & settings' })).toBeFocused()
+})
+
+test('Income, the basis and the recorded figures are Console modules that hide amounts with balances', async ({ page }) => {
+  await openBudget(page)
+  const income = layer(page).getByRole('region', { name: 'Income & allocations' })
+  await expect(income.locator('[data-budget-value="hero-expected"]')).toHaveText('$4,500.00')
+  await expect(income.locator('[data-budget-value="hero-unallocated"]')).toHaveText('$3,550.00')
+  const basis = layer(page).getByRole('region', { name: 'About this balance' })
+  await expect(basis).toContainText('Monthly · 1 Nov 2026 – 30 Nov 2026 · Australia/Sydney · In progress')
+  // Planned less spent is the hero's balance.
+  await expect(basis.getByRole('definition')).toHaveText(['$950.00', '$372.20', '$577.80'])
+  await basis.getByRole('button', { name: 'About these figures' }).click()
+  await expect(layer(page).getByRole('region', { name: 'Recorded Budget figures' })).toBeFocused()
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  for (const name of ['Income & allocations', 'About this balance', 'What’s recorded so far'])
+    await expect(layer(page).getByRole('region', { name })).not.toContainText('$')
+  await expect(income.locator('[data-budget-value="hero-expected"]')).toHaveText('Hidden')
+})
+
+test('Bills, set-asides and goals are rows that open in place and keep focus with their tasks', async ({ page }) => {
+  await openBudget(page, withBudgetItems(workflowReplies().reply))
+  const bills = layer(page).getByRole('region', { name: 'Bills & commitments' })
+  const rent = bills.locator('[data-budget-item="item-rent"]')
+  await expect(rent.locator('summary')).toHaveText('Rent17 Nov · Still expected$1,200.00')
+  await expect(bills.locator('[data-budget-item="item-car"] summary')).toContainText('Car service')
+  await rent.locator('summary').click()
+  await expect(rent.getByRole('listitem')).toHaveText(['3 Nov · $600.00 matched of $600.00 · $0.00 still expected', '17 Nov · $0.00 matched of $600.00 · $600.00 still expected'])
+  const adjust = rent.getByRole('button', { name: 'Adjust Rent' })
+  await adjust.focus()
+  await page.keyboard.press('Enter')
+  const task = page.getByRole('dialog', { name: 'Adjust your plan' })
+  await expect(task).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(task).toHaveCount(0)
+  await expect(adjust).toBeFocused()
+
+  const goals = layer(page).getByRole('region', { name: 'Savings goals' })
+  const trip = goals.locator('[data-budget-item="item-trip"]')
+  // WebKit's en-AU short month is "Jun" and Chromium's is "June".
+  await expect(trip.locator('summary')).toHaveText(/^Trip to JapanNeeded by 1 June? 2027\$450\.00 of \$1,200\.00$/)
+  // $450.00 of $1,200.00 is 37.5%, rounded down like Home's cards.
+  expect(await trip.locator('[data-meter="card"] > i').evaluate(node => node.style.inlineSize)).toBe('37%')
+  await expect.poll(() => layer(page).locator('.console-designed-scroll').evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  await checkAxe(page)
+
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  for (const module of [bills, goals]) await expect(module).not.toContainText('$')
+  await expect(goals.locator('[data-meter]')).toHaveCount(0)
+  await expect(trip.locator('summary')).toHaveText(/^Trip to JapanNeeded by 1 June? 2027Hidden of Hidden$/)
+})
+
+test('Pay without a plan offers its next steps as rows, and Needs attention leads to it', async ({ page }) => {
+  await openBudget(page)
+  await layer(page).getByRole('region', { name: 'Needs attention' }).getByRole('button', { name: /Some of your pay isn’t planned yet/ }).click()
+  await expect(page.locator('#budget-unplanned')).toBeFocused()
+  const unplanned = layer(page).getByRole('region', { name: 'Pay without a plan' })
+  await expect(unplanned).toContainText('$3,550.00 of your pay isn’t planned yet. That’s 79% of the $4,500.00 you expect this budget.')
+  await unplanned.getByRole('button', { name: 'That’s fine for now' }).click()
+  await expect(unplanned).toContainText('$3,550.00 kept unplanned as a buffer.')
+  await unplanned.getByRole('button', { name: 'Plan it' }).click()
+  await expect(unplanned.getByRole('button', { name: 'Save for something' })).toBeVisible()
+})

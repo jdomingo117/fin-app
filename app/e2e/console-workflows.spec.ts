@@ -7,8 +7,9 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
+// Budget is a Console hub with its own spec, console-budget.spec.ts.
 const routes = [
-  { path: 'budget', title: 'Budget' }, { path: 'ledger', title: 'Ledger review' },
+  { path: 'ledger', title: 'Ledger review' },
   { path: 'ingestion', title: 'Ingestion' }, { path: 'transfers', title: 'Transfers' },
 ] as const
 
@@ -28,7 +29,7 @@ async function enter(page: Page, path: string, options?: Parameters<typeof workf
   await signInForConsole(page, true, undefined, data.reply)
   await page.getByRole('button', { name: 'Console', exact: true }).click()
   const { project, title } = test.info()
-  if (path === 'budget' && title.startsWith('Leftovers') && process.env.CONSOLE_WORKFLOW_CAPTURE_DIR) {
+  if (path === 'ledger' && title.startsWith('Leftovers') && process.env.CONSOLE_WORKFLOW_CAPTURE_DIR) {
     await expect(page.locator('.console-home')).toBeVisible()
     await expect(page.getByText('Session secured', { exact: true })).toHaveCount(0)
     if (project.name === 'Desktop') await page.mouse.move(1435, 66)
@@ -54,8 +55,13 @@ async function enter(page: Page, path: string, options?: Parameters<typeof workf
   await expect(page.locator('.console-viewport')).toHaveCount(1)
   // A direct entry in a tab that already signed in plays no loader.
   await expect(page.locator('html')).not.toHaveAttribute('data-console-loader-seen', 'true')
-  await expect(page.locator('.console-workflow-dock')).toHaveAttribute('data-initial-hero', 'compact')
-  await expect(page.locator('.console-workflow-hub')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  if (path === 'budget') {
+    // Budget is a Console hub with the shared hero (D10), not a workflow dock.
+    await expect(page.locator('.console-designed-scroll[data-section="budget"]')).toBeVisible()
+  } else {
+    await expect(page.locator('.console-workflow-dock')).toHaveAttribute('data-initial-hero', 'compact')
+    await expect(page.locator('.console-workflow-hub')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  }
   return data
 }
 
@@ -85,11 +91,7 @@ for (const route of routes) test(`Leftovers audit · ${route.path}`, async ({ pa
   await expect(routeLayer(page).getByRole('heading', { name: route.title, exact: true }).first()).toBeVisible()
   await expect(page.getByText('Session secured', { exact: true })).toHaveCount(0)
   await expect(routeLayer(page).getByRole('button', { name: 'Back to Home' })).toHaveText('Home')
-  await expect(workflowStatus(page)).toContainText({ budget: '$577.80', ledger: 'Never categorised1', ingestion: 'Choose account', transfers: '1' }[route.path])
-  if (route.path === 'budget') {
-    await expect(page.locator('[data-budget-value="hero-remaining"] [data-budget-amount]')).toHaveText('$577.80')
-    await expect(page.getByRole('region', { name: 'Spending estimate unavailable' })).toBeVisible()
-  }
+  await expect(workflowStatus(page)).toContainText({ ledger: 'Never categorised1', ingestion: 'Choose account', transfers: '1' }[route.path])
   if (route.path === 'ledger') await expect(page.getByRole('button', { name: /Market grocer/ }).first()).toBeVisible()
   if (route.path === 'ingestion') await expect(page.getByLabel('Import into')).toBeVisible()
   if (route.path === 'transfers') await expect(page.getByRole('button', { name: /^Confirm 1 internal transfer/ })).toBeVisible()
@@ -157,7 +159,6 @@ test('Ledger corrects a category and restores keyboard focus', async ({ page }) 
 
 test('Budget reviews, saves and reopens a changed allocation', async ({ page }) => {
   const fixture = await enter(page, 'budget')
-  await page.locator('summary').filter({ hasText: 'Income & allocations' }).click()
   await page.getByRole('button', { name: /Change my plan/ }).click()
   const form = page.getByRole('form', { name: 'Adjust allocation plan' })
   const amount = form.getByRole('textbox', { name: /Everyday spending/ })
@@ -186,9 +187,6 @@ test('Budget reviews, saves and reopens a changed allocation', async ({ page }) 
       scope: 'period', lines: [{ line_id: fixture.expected.lineId, amount_cents: 103000 }] }),
   })
   await capture(page, 'budget-saved')
-  if (!(await page.getByRole('button', { name: /Change my plan/ }).isVisible())) {
-    await page.locator('summary').filter({ hasText: 'Income & allocations' }).click()
-  }
   await page.getByRole('button', { name: /Change my plan/ }).click()
   await expect(amount).toHaveValue('$1,030.00')
   await amount.focus()
@@ -199,14 +197,12 @@ test('Budget reviews, saves and reopens a changed allocation', async ({ page }) 
   await page.getByRole('toolbar', { name: 'Money sections' }).getByRole('button', { name: 'Budget', exact: true }).press('Enter')
   await expect(page).toHaveURL(/\/budget$/)
   await expect(form).toHaveCount(0)
-  await page.locator('summary').filter({ hasText: 'Income & allocations' }).click()
   await page.getByRole('button', { name: /Change my plan/ }).click()
   await expect(amount).toHaveValue('$1,030.00')
 })
 
 test('Budget recovers a committed allocation after a reload without a second write', async ({ page }) => {
   const fixture = await enter(page, 'budget', { loseBudgetReceipt: true })
-  await page.locator('summary').filter({ hasText: 'Income & allocations' }).click()
   await page.getByRole('button', { name: /Change my plan/ }).click()
   const form = page.getByRole('form', { name: 'Adjust allocation plan' })
   const amount = form.getByRole('textbox', { name: /Everyday spending/ })

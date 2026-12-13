@@ -955,6 +955,14 @@ than a single mandatory sequence.
    about a minute) and reads once more. Meanwhile the page shows only "Loading your saved budget"
    with its controls disabled. Say that Budget is waiting and when it will read again. The owner
    deferred this wording when approving the shared activity read and the corrected retry time.
+10. **Intermittent frequency-preview failure (outstanding, 13 December 2026).** The Budget release
+   suite once stopped at `app/scripts/test-budget-m5-interactions.mjs:86`: after the test cleared
+   the frequency preview's First budget Everyday field, it read `100.00` again. It happened in one of
+   two full runs on the 6B-1 branch. A bounded baseline of four runs, two on `main` and two on the
+   branch, didn't reproduce it, so whether it predates 6B-1 is not established. The owner accepted it
+   as a verification exception for 6B-1. Review it during 6B-2 item d, which restyles the frequency
+   panel, and keep the test and its assertions as they are. Details are in
+   `docs/design/console-v2-plan.md`, under "Latest handoff".
 
 ## First commands when resuming
 

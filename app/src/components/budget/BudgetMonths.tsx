@@ -3,7 +3,7 @@ import { useBudget } from '../../contexts/BudgetContext'
 import { fmtCents } from '../../data'
 import { addDays } from '../../lib/budget'
 import { budgetMonthsRows, MONTHS_GROUP_TITLES, type BudgetMonths as Months, type MonthsCell, type MonthsGroupKey } from '../../lib/budgetMonths'
-import { budgetDate } from './BudgetPageHeader'
+import { budgetDate } from '../../lib/budgetConsole'
 import { Button } from '../Controls'
 
 function periodLabel(start:string,endExclusive:string){

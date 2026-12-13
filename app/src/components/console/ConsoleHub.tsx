@@ -12,6 +12,8 @@ export type ConsoleFigure = {
   placeholder?: string
   /** A figure that isn't money, such as a count. Hidden with balances like any figure. */
   text?: string
+  /** A short line under the figure that says what it measures, such as "per day for the rest of the period". */
+  note?: string
 }
 export type ConsoleArt = {
   label: string; values?: number[]; comparison?: number[]; percent?: number; value?: number
@@ -103,11 +105,12 @@ export function ConsoleHeadline({ id, label, figure, reduced, title, period, ori
 
 export function ConsoleFigureStrip({ figures, redacted }: { figures: ConsoleFigure[]; redacted?: boolean }) {
   return <dl className="console-figures">
-    {figures.map(({ label, cents, signed, placeholder, text }) => <div key={label}>
+    {figures.map(({ label, cents, signed, placeholder, text, note }) => <div key={label}>
       <dt>{label}</dt>
       <dd className={redacted ? undefined : 'tabular-nums'} data-sign={!redacted && signed && cents ? (cents > 0 ? 'positive' : 'negative') : undefined}>
         {redacted ? 'Hidden' : text ?? (cents === undefined ? placeholder ?? 'Unavailable' : consoleMoney(cents, signed))}
       </dd>
+      {note && <dd className="console-figure-note">{note}</dd>}
     </div>)}
   </dl>
 }
@@ -151,7 +154,7 @@ export function ConsoleHeroArt({ id, art, reduced, origin, home, redacted }: {
           <polyline className="console-orb-line" points={points} />
         </>}
       </svg>
-      {redacted ? <figcaption className="sr-only">Trend hidden</figcaption> :
+      {redacted ? <figcaption className="sr-only">{art?.percent === undefined ? 'Trend hidden' : 'Progress hidden'}</figcaption> :
         comparison ? <figcaption className="console-orb-legend">
           <span aria-hidden="true"><span>Value</span><span>Contributions</span></span>
           <span className="sr-only">{art?.label}. Value {fmtCents(values.at(-1)!)}. Contributions {fmtCents(comparison.at(-1)!)}.</span>
@@ -207,7 +210,7 @@ export function ConsoleHomeButton({ onBack }: { onBack: () => void }) {
 }
 
 export default function ConsoleHub({ id, title, compactLabel = title, period, figure, strip, art, heroArt, filters, tabs, entry, onBack, children, redacted }: {
-  id: 'income' | 'dashboard' | 'accounts' | 'expenses' | 'goals' | 'bills'
+  id: 'income' | 'dashboard' | 'accounts' | 'expenses' | 'goals' | 'bills' | 'budget'
   title: string
   /** Names the figure in the compact dock when the title alone wouldn't. */
   compactLabel?: string

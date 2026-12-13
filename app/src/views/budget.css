@@ -169,7 +169,7 @@ dialog.budget-panel:not([open]) { display: none; }
   dialog.budget-panel { width: 100vw; border-left: 0; }
   .budget-panel .budget-task-header, .budget-panel .budget-task-body { padding-inline: var(--budget-space-md); }
 }
-@media (max-width: 480px) { .budget-workspace .glass { padding: 16px; } .budget-workspace h2 { font-size: 34px; } }
+@media (max-width: 480px) { .budget-workspace .glass:not(.console-module) { padding: 16px; } .budget-workspace h2:not(.console-module-title) { font-size: 34px; } }
 .budget-goal-progress { width: 100%; height: 10px; accent-color: var(--color-accent-ink); }
 .budget-goal-progress { appearance: none; border: 0; border-radius: 999px; overflow: hidden; background: var(--track); }
 .budget-goal-progress::-webkit-progress-bar { background: var(--track); }
@@ -783,51 +783,3 @@ button.budget-sheet-name:focus-visible { outline: 2px solid var(--color-accent-i
 .budget-months-main { display: block; color: var(--color-ink); }
 .budget-months-of { display: block; font-size: 12px; color: var(--color-ink2); }
 .budget-months-absent { color: var(--color-faint); }
-
-/* Console workflow modules */
-.console-workflow-hub .budget-hero {
-  grid-template: "balance forecast" auto / minmax(0, 1.3fr) minmax(0, 1fr);
-  gap: clamp(14px, 3vw, 42px);
-}
-.console-workflow-hub .budget-balance-title,
-.console-workflow-hub .console-budget-attention .budget-missing-activity h3,
-.console-workflow-hub .budget-income-disclosure > summary { font: var(--console-module-title); }
-.console-workflow-hub .budget-checks { grid-area: auto; }
-.console-workflow-hub .budget-page-header { padding-block: clamp(12px, 1.2vw, 18px); }
-.console-workflow-hub .budget-page-nav { margin-block-start: 10px; }
-.console-workflow-hub .budget-page-nav .budget-view-switch { gap: 7px; }
-.console-workflow-hub .budget-page-nav .budget-tab { min-block-size: 41px; }
-.console-workflow-hub .console-budget-attention { padding-block: clamp(12px, 1.2vw, 18px); }
-.console-workflow-hub .console-budget-attention .budget-missing-activity { margin: 0; padding: 0; border: 0; background: none; }
-.console-workflow-hub .budget-everyday-meter::-webkit-progress-value { background: var(--console-ink); }
-.console-workflow-hub .budget-everyday-meter::-moz-progress-bar { background: var(--console-ink); }
-.console-workflow-hub .budget-page-nav .budget-view-switch .budget-tab {
-  border: 1px solid var(--console-line);
-  border-radius: var(--console-button-radius);
-}
-.console-workflow-hub .budget-page-nav .budget-view-switch .budget-tab[aria-pressed="true"] { background: var(--console-fill); color: var(--console-ink); }
-
-@media (max-width: 650px) {
-  .console-workflow-hub .budget-hero { grid-template: "balance" auto "forecast" auto / minmax(0, 1fr); }
-}
-
-.console-forecast-unavailable {
- display:grid;
- grid-template-columns:auto minmax(0,1fr);
- align-items:start;
- gap:14px;
- padding:var(--console-workflow-padding);
- border:1px solid var(--console-line);
- border-radius:var(--console-card-radius);
- background:var(--console-sheet-fill);
-}
-.console-forecast-unavailable p { margin-block:6px 12px; }
-.console-forecast-symbol {
- display:grid;
- place-items:center;
- inline-size:46px;
- block-size:46px;
- border:1px dashed var(--console-label);
- border-radius:50%;
- color:var(--console-label);
-}

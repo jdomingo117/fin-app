@@ -33,8 +33,8 @@ const hubTitles: Partial<Record<View, string>> = {
   ledger: 'Ledger review', transfers: 'Transfers', ingestion: 'Ingestion', settings: 'Settings',
 }
 
-const workflowHubs: View[] = ['budget', 'ledger', 'ingestion', 'transfers', 'settings']
-const expandedHubs: View[] = ['dashboard', 'income', 'expenses', 'accounts', 'goals', 'bills']
+const workflowHubs: View[] = ['ledger', 'ingestion', 'transfers', 'settings']
+const expandedHubs: View[] = ['dashboard', 'income', 'expenses', 'accounts', 'goals', 'bills', 'budget']
 
 function sceneSection(view: View): SectionId {
   return enabledSections.find(section => section.id === view)?.id ?? 'dashboard'

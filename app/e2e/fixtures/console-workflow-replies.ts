@@ -161,3 +161,113 @@ export function workflowReplies({ loseBudgetReceipt = false, ledgerRows = 0 } = 
   }
   return { reply, writes, budgetChecks, expected: { everyday, lineId, parentId, transferId } }
 }
+
+export type BudgetLimitFixture = { id: string; name: string; amount: number; used?: number }
+type Reply = (resource: string, request: Request, fallback: unknown) => { json?: unknown } | undefined | null | unknown
+
+/** Adds category limits, with their names, to every saved Budget read a reply returns. */
+export function withBudgetLimits<R extends Reply>(reply: R, limits: BudgetLimitFixture[]) {
+  return ((resource: string, request: Request, fallback: unknown) => {
+    const base = reply(resource, request, fallback) as { json?: { details?: Record<string, unknown> } } | undefined
+    const body = request.method() === 'POST' ? request.postDataJSON() ?? {} : {}
+    if (resource === 'query-budget' && !body.action?.match(/^(draft|account_activity|sources|operation)$/) && base?.json?.details) {
+      base.json.details.taxonomy = limits.map(({ id, name }) => ({ id, name }))
+      base.json.details.limits = limits.map(({ id, amount, used }) => ({ id: 'limit-' + id, category_id: id, subcategory_id: null,
+        custom_subcategory_id: null, amount_cents: amount, used_cents: used, remaining_cents: used === undefined ? null : amount - used, opening_carry_cents: 0 }))
+    }
+    return base
+  }) as R
+}
+
+/** Five fictional limits: one under, one over, one low, one with a long name and one past Home's four cards. */
+export const budgetLimitFixtures: BudgetLimitFixture[] = [
+  { id: 'groceries', name: 'Groceries', amount: 80_000, used: 55_550 },
+  { id: 'dining', name: 'Dining out', amount: 30_000, used: 31_240 },
+  { id: 'transport', name: 'Transport', amount: 25_000, used: 6_200 },
+  { id: 'household', name: 'Household supplies and repairs for the whole apartment', amount: 15_000, used: 12_000 },
+  { id: 'gifts', name: 'Gifts', amount: 10_000, used: 1_000 },
+]
+
+export type AttentionFixture = { key: string; kind: string; label: string; gap_cents: number | null; due_date?: string | null; line_id?: string }
+
+/**
+ * Adds budget checks to every saved Budget read. A `set_attention` write moves
+ * a check to its new state, as the server does, so the next read shows it.
+ */
+export function withBudgetAttention<R extends Reply>(reply: R, issues: AttentionFixture[]) {
+  let version = 1
+  const states = new Map(issues.map(issue => [issue.key, { state: 'active', until: null as string | null }]))
+  return ((resource: string, request: Request, fallback: unknown) => {
+    const body = request.method() === 'POST' ? request.postDataJSON() ?? {} : {}
+    if (resource === 'manage-budget' && body.action === 'set_attention') {
+      states.set(body.issue_key, { state: body.state, until: body.until })
+      version++
+    }
+    const base = reply(resource, request, fallback) as { json?: { details?: Record<string, unknown> } } | undefined
+    if (resource === 'query-budget' && !body.action?.match(/^(draft|account_activity|sources|operation)$/) && base?.json?.details) {
+      const items = issues.map((issue, priority) => ({ due_date: null, available_cents: null, threshold_cents: 2_500, priority,
+        issue_hash: 'hash-' + issue.key, reopened: false, reopen_reason: null, ...issue, ...states.get(issue.key) }))
+      base.json.details.attention = { items, total: items.length, active_count: items.filter(item => item.state === 'active').length,
+        version: String(version), as_of: '2026-11-22', editable: true, undo_operation_id: null, forecast_available: true }
+    }
+    return base
+  }) as R
+}
+
+type ForecastFlexible = Record<string, unknown>
+/**
+ * Adds a complete everyday spending estimate to every saved Budget read: three
+ * full months of history and $656.07 by the end of November, $293.93 under the plan.
+ */
+export function withBudgetForecast<R extends Reply>(reply: R, flexible: ForecastFlexible = {}, phase = 'current') {
+  return ((resource: string, request: Request, fallback: unknown) => {
+    const body = request.method() === 'POST' ? request.postDataJSON() ?? {} : {}
+    const base = reply(resource, request, fallback) as { json?: { plan?: { version: string }; details?: Record<string, unknown> } } | undefined
+    if (resource === 'query-budget' && !body.action?.match(/^(draft|account_activity|sources|operation)$/) && base?.json?.details) {
+      const history = [
+        { start_date: '2026-08-01', end_date: '2026-09-01', days: 31, gross_cents: 120_000 },
+        { start_date: '2026-09-01', end_date: '2026-10-01', days: 30, gross_cents: 105_000 },
+        { start_date: '2026-10-01', end_date: '2026-11-01', days: 31, gross_cents: 110_000 },
+      ]
+      base.json.details.forecast = { method: 'budget-forecast-v1', source_revision: 'fixture-revision', plan_version: base.json.plan?.version,
+        period_id: 'fixture-period', as_of: '2026-11-22', checked_at: '2026-11-22T07:00:00Z', through_date: '2026-11-22', phase,
+        flexible: { line_id: lineId, available: true, reason: null, status: 'within_plan', allocation_cents: 95_000, settled_net_cents: 37_220,
+          remaining_allocation_cents: 57_780, pending_expense_cents: 0, pending_overage: false, projected_cents: 65_607, remaining_days: 8,
+          threshold_cents: 4_750, history, median: history[2], policy_names: [], scope_valid: true, coverage_complete: true, integrity_ok: true, ...flexible },
+        fixed: [] }
+    }
+    return base
+  }) as R
+}
+
+const itemBase = { item_revision: 'r1', opening_cents: 0, opening_date: '2026-11-01', reallocated_cents: 0, opening_carry_cents: 0,
+  remaining_cents: null, used_cents: 0, net_purchases_cents: 0, bank_confirmed_cents: 0, user_confirmed_cents: 0, changed_claims: 0 }
+const itemConfig = { target_cents: null, estimated: false, due_date: null, anchor: '2026-11-03', state: 'saving', recurring_id: null, planning_goal_id: null }
+
+/**
+ * A fictional bill, set-aside fund and savings goal. The rent bill is due twice, paid once.
+ * The trip goal has $450.00 of $1,200.00 set aside, which is 37%.
+ */
+export const budgetItemFixtures = [
+  { ...itemBase, line_id: 'item-rent', name: 'Rent', kind: 'fixed', planned_cents: 120_000, reserve_cents: null,
+    config: { ...itemConfig, type: 'bill', name: 'Rent', cadence: 'fortnightly', amount_cents: 60_000 },
+    occurrences: [{ date: '2026-11-03', expected_cents: 60_000, matched_cents: 60_000 }, { date: '2026-11-17', expected_cents: 60_000, matched_cents: 0 }] },
+  { ...itemBase, line_id: 'item-car', name: 'Car service', kind: 'reserve', planned_cents: 15_000, reserve_cents: 30_000,
+    config: { ...itemConfig, type: 'reserve', name: 'Car service', cadence: 'once', amount_cents: 15_000, target_cents: 60_000, due_date: '2027-03-01' }, occurrences: [] },
+  { ...itemBase, line_id: 'item-trip', name: 'Trip to Japan', kind: 'reserve', planned_cents: 15_000, reserve_cents: 45_000,
+    config: { ...itemConfig, type: 'goal', name: 'Trip to Japan', cadence: 'monthly', amount_cents: 15_000, target_cents: 120_000, due_date: '2027-06-01' }, occurrences: [] },
+]
+
+/** The workflow replies with the fictional items added to the saved budget. */
+export function withBudgetItems<R extends Reply>(reply: R, items: unknown[] = budgetItemFixtures) {
+  return ((resource: string, request: Request, fallback: unknown) => {
+    const base = reply(resource, request, fallback) as { json?: { details?: { items?: unknown[] }; unallocated_cents?: number; future_template?: unknown; revision?: { income_cents: number } } } | undefined
+    const body = request.method() === 'POST' ? request.postDataJSON() ?? {} : {}
+    if (resource === 'query-budget' && !body.action?.match(/^(draft|account_activity|sources|operation)$/) && base?.json?.details?.items) {
+      base.json.details.items = [...base.json.details.items, ...items]
+      // The item forms check the continuing plan, so the next period repeats this one.
+      base.json.future_template ??= { income_cents: base.json.revision?.income_cents ?? 0, unallocated_cents: base.json.unallocated_cents ?? 0, allocations: [] }
+    }
+    return base
+  }) as R
+}

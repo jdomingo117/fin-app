@@ -83,6 +83,8 @@ hand to find the transfer-linker gap.
 
 ## Recent changes
 
+- 2026-12-13 — Console Budget's Overview is a Console hub with Spent, Left and Daily allowance, a used ring, category rows, checks as rows, a one-sentence estimate, period controls in the dock, and bills and goals as rows.
+
 - 2026-12-13 — Budget readers share one in-flight account activity read, and the rate limiter's retry time now leaves room for the next request.
 
 - 2026-12-11 — Console Ledger has its own page with Console rows, view pills, search, selects and pager, and the transaction drawer and review dialogs render as Console sheets.
@@ -100,6 +102,4 @@ hand to find the transfer-linker gap.
 - 2026-12-08 — Console `/expenses` is the Spending hub, with range and account menus, like-for-like comparison, category focus, weekday averages and a scoped Ledger hand-off.
 
 - 2026-12-08 — Console hubs share the v2 glass and title token, and Overview uses shared rows, charts, controls and meters.
-
-- 2026-12-07 — The Console Overview keeps its hero header over the prototype v2 modules, with spending compared with the same days last month.
 

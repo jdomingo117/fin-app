@@ -8,6 +8,8 @@
   color: var(--console-ink);
   cursor: pointer;
 }
+/* A link that looks like a ConsoleButton centres its label the way a button does. */
+a.console-button { display: inline-flex; align-items: center; font-size: 14px; text-decoration: none; }
 .console-button:hover:not(:disabled) { background: rgb(255 255 255 / .14); }
 .console-button:disabled { opacity: .55; cursor: not-allowed; }
 a.console-link { display: inline-flex; align-items: center; }

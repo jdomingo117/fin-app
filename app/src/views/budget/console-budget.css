@@ -105,3 +105,26 @@
 }
 .console-budget-panel :is(label, [data-settings-section], form) { min-inline-size: 0; }
 .console-budget-panel :is(select, button) { max-inline-size: 100%; }
+
+.console-budget-setup-card { min-inline-size: 0; padding: clamp(14px, 3vw, 24px); border-radius: var(--console-button-radius); }
+.console-budget-setup-card + .console-budget-setup-card { margin-block-start: 12px; }
+.console-budget-setup-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-block: 12px;
+  color: var(--console-label);
+  font-size: 13px;
+}
+.console-budget-setup-progress [aria-current="step"] { color: var(--console-ink); font-weight: 500; }
+.console-budget-assistance-step { margin-block: 12px; border-block-end: 1px solid var(--console-line); }
+.console-budget-assistance-step > summary { padding-block: 12px; cursor: pointer; }
+.console-budget-editor-table { overflow-x: auto; }
+.console-budget-table-edit { table-layout: fixed; }
+.console-budget-table-edit th:first-child { inline-size: 48%; }
+.console-budget-table-edit th[scope="colgroup"] { inline-size: auto; }
+.console-budget-table-edit .budget-sheet-note { display: block; color: var(--console-label); }
+@media (max-width: 500px) {
+  .console-budget-table-edit :is(th, td) { padding-inline: 5px; }
+  .console-budget-table-edit .console-budget-input { padding-inline: 5px; }
+}

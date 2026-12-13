@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Button, DateInput, Select } from '../Controls'
+import { BudgetWorkflowInput, useBudgetWorkflowUI } from './BudgetWorkflowUI'
 import { useBudget } from '../../contexts/BudgetContext'
 import { useConsoleDayLabel } from '../../hooks/useConsoleDayLabel'
 import type { BudgetCoverage } from '../../lib/budgetWorkspace'
 
 export default function BudgetHistoryCoverage() {
+  const {Select,fieldLabel}=useBudgetWorkflowUI()
   const b = useBudget()
   const accounts = b.snapshot?.accounts.filter(account => account.currency === 'AUD') ?? []
   const [selected, setSelected] = useState('')
@@ -13,7 +14,7 @@ export default function BudgetHistoryCoverage() {
     <h4 className="font-semibold" tabIndex={-1}>Account history dates</h4>
     <p className="body-copy">Confirm a date range only if all activity for that account is recorded for those dates, including days with no transactions. Budget can use those dates for suggestions and forecasts.</p>
     {accounts.length === 0 ? <p className="body-copy text-muted">There are no AUD accounts to confirm. You can still plan manually.</p> : <>
-      <fieldset disabled={b.busy || !!b.pending}><label className="grid min-w-0 gap-2"><span className="field-label">Account to confirm</span>
+      <fieldset disabled={b.busy || !!b.pending}><label className="grid min-w-0 gap-2"><span className={fieldLabel}>Account to confirm</span>
         <Select value={accountId} onChange={setSelected} ariaLabel="Account to confirm">
           <option value="">Choose an account</option>
           {accounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
@@ -25,6 +26,7 @@ export default function BudgetHistoryCoverage() {
 }
 
 function AccountCoverage({ accountId }: { accountId: string }) {
+  const {Button,DateInput,fieldLabel,review:reviewClass}=useBudgetWorkflowUI()
   const formatDay = useConsoleDayLabel()
   const b = useBudget()
   const readCoverage = b.coverage, source = b.snapshot?.source_revision
@@ -65,7 +67,7 @@ function AccountCoverage({ accountId }: { accountId: string }) {
         <section className="space-y-2" aria-label="Saved history confirmations">
           <h4 className="font-semibold">Your confirmed dates</h4>
           {data.confirmations.length === 0 ? <p className="body-copy text-muted">You haven’t confirmed any dates for this account.</p> : <ul className="space-y-3">
-            {data.confirmations.map(range => <li key={range.id} className="outcome-panel space-y-2">
+            {data.confirmations.map(range => <li key={range.id} className={`${reviewClass} space-y-2`}>
               <p className="body-copy"><strong>{formatDay(range.first_date)} to {formatDay(range.last_date)}</strong> · Confirmed by you</p>
               {removing === range.id ? <>
                 <p className="detail-copy">Remove this confirmation if these dates aren’t complete. Suggestions or forecasts that need this history may become unavailable.</p>
@@ -80,14 +82,14 @@ function AccountCoverage({ accountId }: { accountId: string }) {
           <h4 className="font-semibold">Confirm another date range</h4>
           <p className="detail-copy text-muted">Both dates are included. You can confirm up to 10 years at a time.</p>
           <fieldset disabled={!writable} className="grid gap-3 sm:grid-cols-2">
-            <label className="grid min-w-0 gap-2"><span className="field-label">First complete date</span>
+            <label className="grid min-w-0 gap-2"><span className={fieldLabel}>First complete date</span>
               <DateInput className="budget-input min-w-0" ariaLabel="First complete date" value={first} max={last || data.latest_date} onChange={date => { setFirst(date); setConfirmed(false); setFormError('') }}/>
             </label>
-            <label className="grid min-w-0 gap-2"><span className="field-label">Last complete date</span>
+            <label className="grid min-w-0 gap-2"><span className={fieldLabel}>Last complete date</span>
               <DateInput className="budget-input min-w-0" ariaLabel="Last complete date" value={last} min={first || undefined} max={data.latest_date} onChange={date => { setLast(date); setConfirmed(false); setFormError('') }}/>
             </label>
             <label className="flex min-h-11 items-center gap-3 body-copy sm:col-span-2">
-              <input type="checkbox" checked={confirmed} disabled={!first || !last} onChange={event => setConfirmed(event.target.checked)}/>
+              <BudgetWorkflowInput type="checkbox" checked={confirmed} disabled={!first || !last} onChange={event => setConfirmed(event.target.checked)}/>
               I checked that all activity for this account is recorded for these dates.
             </label>
           </fieldset>

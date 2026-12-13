@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {Button} from '../Controls'
+import {useBudgetWorkflowUI} from './BudgetWorkflowUI'
 import {useBudget} from '../../contexts/BudgetContext'
 import type {AssistanceResult} from '../../lib/budgetAssistance'
 import {coverageReadiness,importCappedRange} from '../../lib/budgetCoverageReadiness'
@@ -18,6 +18,7 @@ const at=(date:string)=>new Date(`${date}T00:00:00Z`)
 export default function BudgetCoverageReadiness({result,today,accountName,activity=[],onConfirmed,onLeaveOut}:{
   result:AssistanceResult;today:string;accountName:(id:string)=>string;activity?:AccountActivity[];onConfirmed:()=>void;onLeaveOut:(ids:string[])=>void
 }){
+  const {Button,consoleStyle}=useBudgetWorkflowUI()
   const b=useBudget()
   const r=coverageReadiness(result,today)
   const [asking,setAsking]=useState<string|null>(null),[failed,setFailed]=useState<string|null>(null)
@@ -44,7 +45,7 @@ export default function BudgetCoverageReadiness({result,today,accountName,activi
         const name=accountName(account.account_id),full=account.confirm
         // A likely missing import: suggest only the imported dates; the full range stays available.
         const capped=full?importCappedRange(full,activityFor(account.account_id)):null,range=capped??full
-        return <li key={account.account_id} className="budget-coverage-row">
+        return <li key={account.account_id} className={consoleStyle ? "console-dialog-group space-y-3" : "budget-coverage-row"}>
           <div className="budget-coverage-head">
             <span className="grid"><strong>{name}</strong>{activityLabel(activityFor(account.account_id))&&<span className="detail-copy text-muted">{activityLabel(activityFor(account.account_id))}</span>}</span>
             <span className={`detail-copy ${range?'text-warn':'text-pos'}`}>{range?'Needs confirming':'Confirmed'}</span>

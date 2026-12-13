@@ -1,3 +1,4 @@
+import ConsoleBudgetEntry from './ConsoleBudgetEntry'
 import { BudgetWorkflowConsole } from '../../components/budget/BudgetWorkflowUI'
 import { useOutletContext } from 'react-router-dom'
 import { Button } from '../../components/Controls'
@@ -25,7 +26,7 @@ import { heroFigures, periodLine, type DailyAllowance } from '../../lib/budgetCo
 import { everydayBudgetUsed } from '../../lib/consoleHome'
 import { fmtCents } from '../../data'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
-import { BudgetEntry, BudgetSetupFlow, hasSetupFlow } from './BudgetSetup'
+import { BudgetSetupFlow, hasSetupFlow } from './BudgetSetup'
 import { useBudgetWorkspace } from './useBudgetWorkspace'
 
 /** The daily allowance as a hero figure. Text states read as text, never as a zero. */
@@ -71,7 +72,7 @@ export default function ConsoleBudget() {
   {/* Setup, My plan, Look back and the save banners keep their workflow-hub look in console-budget-workflows until 6B-2. */}
   <div className="console-budget-workflows"><div ref={root} className="budget-workspace console-budget-workspace">
     {settingsOpen&&s?.plan&&<BudgetSettings consoleStyle onClose={()=>setSettingsOpen(false)}/>}
-    {coverageOpen&&s&&!s.plan&&role==='owner'&&<BudgetTaskPanel title="Account history coverage" onClose={()=>setCoverageOpen(false)} resetKey={s.source_revision} completion="recovery"><BudgetHistoryCoverage/></BudgetTaskPanel>}
+    {coverageOpen&&s&&!s.plan&&role==='owner'&&<BudgetTaskPanel consoleStyle title="Account history coverage" onClose={()=>setCoverageOpen(false)} resetKey={s.source_revision} completion="recovery"><BudgetHistoryCoverage/></BudgetTaskPanel>}
     {!tenantId&&<OperationStatusPanel state="failed" title="Your workspace isn’t available yet" description="We haven’t loaded a workspace membership, so no Budget information has been read or changed." action={<Button variant="ghost" onClick={()=>void refreshMembership()}>Retry workspace connection</Button>} className="mt-4"/>}
         {loading&&!budget.preparation&&(!s ? <WorkflowSkeleton label="Loading your saved budget"/> : <OperationStatusPanel state="working" title="Loading your saved budget" description="Reading your saved plan and account scope." className="mt-4"/>)}
     {budget.preparation&&<section aria-label="Preparing budget history" className="outcome-panel mt-4 space-y-3" aria-busy={loading}>
@@ -112,7 +113,7 @@ export default function ConsoleBudget() {
       {s.details?.lifecycle?.state!=='current'&&<p className="outcome-panel mt-4">Saved history is read-only here. Review and carry controls remain available; correct recorded activity in Ledger. Changing past plans and account settings is not available in this preview.</p>}
       <div hidden={view!=='overview'}>{items&&<BudgetItemsConsole model={items} redacted={redacted}/>}</div>
       <div id="budget-controls" tabIndex={-1}><BudgetLifecycle consoleStyle active={view==='history'} onOpen={()=>setView('history')}/></div>
-    </>:s&&!loading?<BudgetEntry workspace={w}/>:null}
+    </>:s&&!loading?<ConsoleBudgetEntry workspace={w}/>:null}
   </div></div>
   </ConsoleHub></BudgetWorkflowConsole.Provider>
 }

@@ -416,3 +416,49 @@ test('Item, match, move and limits open Console sheets without revealing amounts
     await expect(opener).toBeFocused()
   }
 })
+
+test('Console setup keeps masked draft amounts through its editor and saved-draft review', async ({ page }) => {
+  const fixture = workflowReplies()
+  const draft = {
+    currency: 'AUD', timezone: 'Australia/Sydney', frequency: 'monthly', start_date: '2026-11-01',
+    anchor: null, account_ids: [], destination_account_ids: [], income_cents: 68_000, opening_drawdown_cents: 0,
+    lines: [{ id: fixture.expected.lineId, kind: 'everyday', name: 'Fixture everyday', allocation_cents: 43_250, opening_cents: 0 }],
+  }
+  await signInForConsole(page, true, undefined, (resource, request, fallback) => {
+    const response = fixture.reply(resource, request, fallback)
+    if (resource !== 'query-budget') return response
+    if (request.postDataJSON()?.action === 'draft') return { json: {
+      draft, draft_version: '1', source_revision: 'fixture-revision', method: 'budget-foundation-v1', stale: false,
+    } }
+    return response?.json && 'future_template' in response.json
+      ? { json: { ...response.json, plan: null, period: null, lines: [], actuals: null, details: null } }
+      : response
+  }, 'fresh')
+  await page.goto(new URL('/budget', dashboard).href)
+  const entry = layer(page).getByRole('region', { name: 'A plan that starts with you' })
+  await expect(entry).toBeVisible()
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+
+  const reviewOpener = layer(page).getByRole('button', { name: 'Review saved draft' })
+  await reviewOpener.press('Enter')
+  const review = page.getByRole('dialog', { name: 'Review saved setup draft' })
+  await expect(review).toHaveAttribute('data-console-surface', 'sheet')
+  await expect(review.getByRole('list', { name: 'Saved draft allowances' })).toContainText('Fixture everydayHidden')
+  await expect(review).not.toContainText(/\$\d/)
+  expect(await review.ariaSnapshot()).not.toMatch(/\$\d/)
+  await page.keyboard.press('Escape')
+  await expect(reviewOpener).toBeFocused()
+
+  await entry.getByRole('button', { name: 'Continue saved draft' }).click()
+  const editor = page.getByRole('dialog', { name: 'Build your budget' })
+  const amount = editor.getByLabel('Planned for Fixture everyday (AUD)', { exact: true })
+  await expect(amount).toHaveAttribute('type', 'password')
+  await expect(editor).not.toContainText(/\$\d/)
+  await page.keyboard.press('Escape')
+  await expect(editor).toHaveCount(0)
+  await layer(page).getByRole('button', { name: 'Continue setup' }).click()
+  await page.evaluate(() => document.documentElement.classList.remove('redacted'))
+  await amount.focus()
+  await expect(amount).toHaveValue('432.50')
+  expect(fixture.writes).toEqual([])
+})

@@ -1,5 +1,5 @@
 import { type KeyboardEvent } from 'react'
-import { fmtCents } from '../../data'
+import { BudgetWorkflowInput, useBudgetWorkflowUI } from './BudgetWorkflowUI'
 import type { Setup } from '../../lib/budgetWorkspace'
 import BudgetAmountInput from './BudgetAmountInput'
 
@@ -37,10 +37,11 @@ export default function BudgetEditTable({setup,active,saved,goals,sources=new Ma
   sources?:Map<string,string>;
   onLine:(id:string,patch:Partial<Line>)=>void;onRemove:(id:string)=>void;
 }){
+  const {consoleStyle,money}=useBudgetWorkflowUI()
   const showOpening=!active&&setup.lines.some(l=>l.kind==='reserve')
   const keyOf=(l:Line)=>l.kind==='reserve'&&goals.has(l.id)?'goal':l.kind
-  return <div className="budget-sheet-wrap">
-    <table className="budget-sheet budget-sheet--edit">
+  return <div className={consoleStyle ? "console-budget-editor-table" : "budget-sheet-wrap"}>
+    <table className={consoleStyle ? "console-budget-table console-budget-table-edit" : "budget-sheet budget-sheet--edit"}>
       <caption className="sr-only">Planned amount for each allowance. Changing an amount doesn’t move money; you review the effect before anything is saved.</caption>
       <thead><tr><th scope="col" className="budget-sheet-col-name">Item</th><th scope="col">Planned</th>{showOpening&&<th scope="col">Already set aside</th>}</tr></thead>
       {groups.map(g=>{const rows=setup.lines.filter(l=>keyOf(l)===g.key);if(!rows.length)return null
@@ -50,8 +51,8 @@ export default function BudgetEditTable({setup,active,saved,goals,sources=new Ma
             return <tr key={line.id} data-edit-line={line.id} className={changed?'budget-sheet-changed':undefined}>
               <th scope="row">
                 {active?<span className="budget-sheet-name">{line.name}</span>
-                  :<input required maxLength={60} className="budget-input budget-sheet-name-input" aria-label={`Allowance name · ${purposeNames[line.kind]}`} value={line.name} onChange={e=>onLine(line.id,{name:e.target.value})}/>}
-                <span className={`budget-sheet-note${sources.get(line.id)==='Your number'?' budget-sheet-source--own':''}`} data-line-source={sources.get(line.id)}>{changed?`Changed from ${fmtCents(was)}`:active&&was!==undefined?`Saved ${fmtCents(was)}`:sources.has(line.id)?`${purposeNames[line.kind]} · ${sources.get(line.id)}`:purposeNames[line.kind]}</span>
+                  :<BudgetWorkflowInput required maxLength={60} className="budget-input budget-sheet-name-input" aria-label={`Allowance name · ${purposeNames[line.kind]}`} value={line.name} onChange={e=>onLine(line.id,{name:e.target.value})}/>}
+                <span className={`budget-sheet-note${sources.get(line.id)==='Your number'?' budget-sheet-source--own':''}`} data-line-source={sources.get(line.id)}>{changed?`Changed from ${money(was)}`:active&&was!==undefined?`Saved ${money(was)}`:sources.has(line.id)?`${purposeNames[line.kind]} · ${sources.get(line.id)}`:purposeNames[line.kind]}</span>
                 {!active&&line.kind!=='everyday'&&<button type="button" className="budget-text-action budget-sheet-remove" onClick={()=>onRemove(line.id)}>Remove {line.name||'allowance'}</button>}
               </th>
               <td data-label="Planned"><MoneyCell column="planned" label={`Planned for ${line.name||'this allowance'} (AUD)`} value={line.allocation_cents} onChange={allocation_cents=>onLine(line.id,{allocation_cents})}/></td>
@@ -64,9 +65,10 @@ export default function BudgetEditTable({setup,active,saved,goals,sources=new Ma
 
 /** Read-only draft table for the assisted review step: every line, its planned amount and where it came from. */
 export function BudgetDraftTable({setup,sources,goalLine}:{setup:Setup;sources:Map<string,string>;goalLine?:string}){
+  const {consoleStyle,money}=useBudgetWorkflowUI()
   const keyOf=(l:Line)=>l.kind==='reserve'&&l.id===goalLine?'goal':l.kind
-  return <div className="budget-sheet-wrap">
-    <table className="budget-sheet budget-sheet--draft">
+  return <div className={consoleStyle ? "console-budget-editor-table" : "budget-sheet-wrap"}>
+    <table className={consoleStyle ? "console-budget-table" : "budget-sheet budget-sheet--draft"}>
       <caption className="sr-only">Every line in this draft, its planned amount and where the amount came from. Nothing is saved yet.</caption>
       <thead><tr><th scope="col" className="budget-sheet-col-name">Item</th><th scope="col">Planned</th><th scope="col">Where it came from</th></tr></thead>
       {groups.map(g=>{const rows=setup.lines.filter(l=>keyOf(l)===g.key);if(!rows.length)return null
@@ -74,7 +76,7 @@ export function BudgetDraftTable({setup,sources,goalLine}:{setup:Setup;sources:M
           <tr className="budget-sheet-group-row"><th scope="colgroup" colSpan={3}>{g.title}</th></tr>
           {rows.map(line=><tr key={line.id} data-draft-line={line.id}>
             <th scope="row"><span className="budget-sheet-name">{line.name}</span></th>
-            <td>{fmtCents(line.allocation_cents)}</td>
+            <td>{money(line.allocation_cents)}</td>
             <td className={sources.get(line.id)==='Your number'?'budget-sheet-source--own':undefined}>{sources.get(line.id)??'—'}</td>
           </tr>)}
         </tbody>})}

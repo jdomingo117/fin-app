@@ -202,6 +202,19 @@ The shell moves from `WorkflowHub` to `ConsoleHub` in 6B-1. Content that 6B-2 re
 - [x] i. **Subtraction (6B-1 part).** Delete the Console branches and Console CSS that a–h replace. That covers `BudgetHero`'s, `BudgetPageHeader`'s, `BudgetForecast`'s and `BudgetAttention`'s `consoleStyle` paths, `.console-forecast-unavailable`, the `.console-workflow-hub .budget-hero`, `.budget-page-nav`, `.console-budget-attention` and `.budget-everyday-meter` rules, and the Budget `WorkflowStatus`. Classic markup stays byte for byte, checked by a DOM diff of Classic states before and after.
 - [x] j. **Gate.** The shared gate evidence, plus the following. `e2e/console-budget.spec.ts` covers the hero, the ring, the cards, attention rows, the forecast sentence, the period controls, redaction, keyboard reach and focus return. It also checks that the hero's Left for everyday spending equals Home's Budget figure, that the ring equals Overview's Everyday budget used, and that each card's percent equals Home's card. The capture spec gains Budget regions, and captures go to `docs/design/captures/console-v2-6b/`. The Budget browser suites from `app/CLAUDE.md` (`npm run test:budget:release` and `npm run test:golden:budget-candidate`) run on their own disposable stacks. The full Console suite runs on 5320. The real-data look is read only.
 
+#### 6B-2 checklist
+
+6B-2 starts from `main` once the 6B-1 PR merges. Each item ends green on the six tsc configs and `npm test`.
+
+- [ ] a. **My plan.** The plan view and its sheet become Console modules and rows. Inline amounts go through one redacting formatter, as `BudgetItemsConsole` does with `useMoney()`.
+- [ ] b. **Look back.** Review, carry and the month-by-month table become Console parts. Inline amounts redact. Look back's text leaves the Overview's DOM instead of staying there hidden.
+- [ ] c. **Accounts & settings.** The settings panel renders as a Console sheet, with focus returning to its opener.
+- [ ] d. **Task panels.** Every `BudgetTaskPanel` task and form (item, match, move, limits, rollover, frequency) uses Console fields and buttons. Amounts in review steps redact.
+- [ ] e. **Setup.** Setup, the saved draft, assistance and coverage become Console steps.
+- [ ] f. **Notices.** The save banners, lifecycle and frequency notices become Console warnings and rows.
+- [ ] g. **Subtraction.** Delete the `console-budget-workflows` bridge and its selectors, the theme branches left in the shared setup and editor components, and every Budget neutraliser.
+- [ ] h. **Gate.** Redaction on every Budget surface, open and closed, visually and in the accessibility tree. A Classic DOM diff. `npm run test:budget:release` end to end. The full Console suite. Captures into `docs/design/captures/console-v2-6b-2/`. A read-only real-data look.
+
 ### Phase 7 · Close-out (size S)
 
 - Remove the Console CSS that only neutralised old markup (`.uppercase`, `.micro`, `.budget-eyebrow` overrides, the accent-to-white remap) once no Console page renders that markup.
@@ -239,31 +252,33 @@ The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
 ## Latest handoff
 
 - **Date.** 13 December 2026.
-- **Phase 6A is not merged.** [PR #28](https://github.com/jdomingo117/fin-app/pull/28) is open at head `0f5d07c`. Its latest CI run (`48788692368`) passed on its second attempt, after the Phone flake "Quiet alerts hides routine Console toasts but lets errors through" on the first.
-- **Branch.** `codex/console-v2-budget` starts from the 6A head `0f5d07c`, not from `main`. After #28 merges, rebase with `git rebase --onto main 0f5d07c codex/console-v2-budget`. The observation log in `console-rollout.md` gets its 6A row when the merge happens.
-- **State.** Phase 6B-1 (Budget Overview) is complete and waiting for owner review: items a to j. Nothing is pushed.
-- **Gate.** Evidence against `9620043`, the last code commit.
-  - **Types, unit tests and build.** All six tsc configs pass, `npm test` passes 904 of 904, and `npm run build` passes with the existing large-chunk advisory.
-  - **Golden Budget candidate.** `npm run test:golden:budget-candidate` passes 8 of 8 on its own isolated stack, with providers and live AI off by default.
-  - **Budget release suite.** `npm run test:budget:release` passes 511 checks and stops at `test-budget-workspace.mjs:272` on stale copy, the same place as the 6A base with the Classic pin. See the release-suite note below.
-  - **Console Playwright.** The first full run on Desktop, Phone and WebKit (before `9620043`) gave 378 passed, 31 skipped and 2 failed. Both failures were WebKit-only in the new `console-budget.spec.ts` (a clicked button doesn't take focus, and "Jun" against "June"). `9620043` fixes both, and those tests pass on all three projects. The full rerun on `9620043` gave 380 passed, 31 skipped and 0 failed in 25.9 minutes, with no flakes. The skips are the suite's existing project exclusions. Earlier reruns stalled when the Mac slept with the lid closed, or failed instantly after the 5320 server died. They prove nothing either way.
-  - **Captures.** 31 captures at 320, 390, 768, 1024 and 1440, plus balances hidden, are in `docs/design/captures/console-v2-6b/budget/`. The capture spec asserts no horizontal overflow at each width. With balances hidden it asserts that no amount, ring progress or meter renders.
-  - **Leftover audit and axe.** Clean on the Budget route.
-  - **Keyboard and focus.** Settings, Adjust and the category tasks return focus to their opener, tested on all three projects.
-  - **Reconciliation.** The ring and Overview's Everyday budget used share one rounding (39% in the fixture). Category rows and Home's cards show the same percents. Unit tests cover the hero, the daily allowance boundaries and the ring in integer cents.
-  - **Real data.** A read-only look on 13 December after the owner signed in, clicking only view pills and Back to Home. The latest saved budget is a completed period, so the hero reads "Completed period" and "Period ended", and the ring is absent, as Overview's Everyday budget used is for the current period only. The hero, Categories and Look back's everyday remainder and net spending agree. The history warning shows as one attention row. Home shows its "other period" state. With balances hidden, no amount, meter or ring progress renders, even with the disclosures open. There is no horizontal overflow at 750 wide. No figures are recorded here.
-- **The Budget release suite was already failing before 6B.** At the 6A base, `npm run test:budget:release` passes 508 checks, then fails in its browser part. It was written for Classic Budget, and Console became the default appearance on 26 November. It never chose an appearance, so it drove Console's formatted amount input. `a127037` makes every context opt into Classic. With that, the base passes 511 checks and stops on copy that changed on 24 November ("source information changed" became "These suggestions need another review before you can save"). At least four more assertions in `test-budget-workspace.mjs` reference copy that no longer exists. The suite's SQL and Edge checks for items, lifecycle, controls and rollover run before the browser part and pass. Repairing the stale assertions is separate work.
-- **Classic is unchanged.** A DOM diff of 17 Classic states on the fictional fixture is byte for byte the same before and after 6B-1. The states cover Overview, My plan, settings and the editor, seven attention states, five estimate states, and open bills and goals with a proposed bill update.
-- **For 6B-2.** Look back, My plan, settings, setup and the task panels still render in the `console-budget-workflows` bridge, with their inline amounts visible when balances are hidden. Look back's text stays in the Overview's DOM, hidden. The shared setup and editor components still branch on the theme.
+- **Phase 6A merged.** [PR #28](https://github.com/jdomingo117/fin-app/pull/28) had been closed without merging. With the owner's approval it was reopened, its CI passed on all five shards at head `0f5d07c`, and it was squash-merged as `9b7907d`. Main's tree then matched `0f5d07c` exactly.
+- **Branch.** `codex/console-v2-budget` is rebased onto `9b7907d`. The rebased tip's tree matched the pre-rebase tip. It is pushed, and the 6B-1 PR is open for review. Do not merge it without the owner's approval.
+- **Scope completed in 6B-1.** The Budget Overview is a Console hub.
+  - **Hero.** Left for everyday spending, Spent (or Recorded so far when an account is behind) and Daily allowance (D11), with a used ring for the current period. An ended period reads "Left unspent", or "Went over the everyday plan" when spending passed the plan, and its daily allowance reads "Period ended".
+  - **Dock.** The view pills and the period controls.
+  - **Modules.** Needs attention as rows, a one-sentence spending estimate, categories as rows, About this balance, Income & allocations, What's recorded so far, How your budget works, bills and commitments, bill suggestions, savings goals and pay without a plan.
+  - **Hidden balances.** Every Overview amount reads Hidden, and no meter or ring progress renders. This includes the estimate's method, open or closed, in the accessibility tree too.
+  - **Unchanged.** Classic Budget, the financial model and the `manage-budget` write paths.
+- **Gate.** Evidence against `278955d`, the last code commit.
+  - **Types, unit tests and build.** All six tsc configs pass, `npm test` passes 905 of 905, and `npm run build` passes with the existing large-chunk advisory.
+  - **Console Playwright.** The full run on Desktop, Phone and WebKit gave 378 passed, 31 skipped and 2 failed in 28.3 minutes. Both failures were on Phone, outside Budget: the Ledger drawer test timed out waiting for a URL, and the forced-colours sweep lost its page to a navigation. The run shared the machine with a release suite. Both passed 3 of 3 when rerun alone. The skips are the suite's existing project exclusions. The earlier run on the pre-rebase tree gave 380 passed and 0 failed.
+  - **Budget release suite.** Not a full pass. The final run passed 528 checks and stopped at `test-budget-workspace.mjs:363` on the intermittent stall described below. Every check after that line in the workspace part did not run in that attempt. One diagnostic run with the same assertions, a 90-second wait and response logging at that line ran all 598 checks with exit 0, and the refresh finished in 227 ms. The items, lifecycle, controls and rollover SQL and Edge checks run before the browser part and passed in every run.
+  - **Golden Budget candidate.** `npm run test:golden:budget-candidate` passed 8 of 8 on its own isolated stack, before the rebase, on an identical app tree.
+  - **Captures.** 31 captures at 320, 390, 768, 1024 and 1440, plus balances hidden, are in `docs/design/captures/console-v2-6b/budget/`. The capture spec asserts no horizontal overflow at each width and no amount, ring progress or meter with balances hidden. They show the current-period fixture, which the "Left unspent" change doesn't touch.
+  - **Leftover audit, axe, keyboard and focus.** These run inside the Console suite. Settings, Adjust and the category tasks return focus to their opener on Desktop, Phone and WebKit.
+  - **Reconciliation.** The ring and Overview's Everyday budget used share one rounding. Category rows and Home's cards show the same percents. Unit tests cover the hero, its labels and the daily allowance boundaries in integer cents.
+  - **Classic.** A DOM diff of 17 Classic states on the fictional fixture is byte for byte the same before and after 6B-1.
+  - **Real data.** A read-only look after the owner signed in. The latest saved budget is a completed period with no ring, which matches Overview's rule for the current period only. The hero, Categories and Look back agree. Home shows its other-period state. With balances hidden nothing leaked, and there was no overflow. No figures are recorded here.
+- **Budget release suite history.** The suite was written for Classic Budget. Since Console became the default on 26 November it had been driving Console, and it failed at 508 checks. `e5b21e4` pins every browser context to Classic. With the pin it stopped at 511 checks, on both the base and this branch, at two assertions for copy changed on 24 November. `278955d` points them at today's copy and asserts the same behaviour. With that, the suite has run through all 598 checks.
+- **Intermittent stall in Classic Budget (pre-existing).** At `test-budget-workspace.mjs:363`, after a save conflict and Refresh saved data, the page sometimes stays on "Loading your saved budget" and never offers Review my plan again. It happened on the 6A base (one of two runs) and on this branch (two of four runs, once with a 30-second wait). Other runs finished the refresh in under a second with no rate limiting. `BudgetContext` is unchanged by 6B, and the editor moved without change. The root cause is not established, and the test was not loosened to hide it.
 - **Deferred for close-out.**
   - **Phase 6A copy and layout.** "Correct 1 transactions", "1 candidates", "1 rules", "Current · ai" and "Uncategorized" in the review dialogs. The rules dialog is titled "Rules & review policy" but opened by "Manage category rules". Ledger rows at 320 truncate the merchant and can break a date. The matching and selection counts don't blur with balances hidden. The fixture's categories sit outside the taxonomy.
   - **Budget at 320.** The Overview, My plan and Look back pills wrap to two lines. Nothing overflows.
   - **Generic neutralisers.** The `[aria-modal]` and workflow-hub rule for `.uppercase` and `.micro`, the `[data-shared-button]` styles, the accent-to-white remap and `.console-designed-scroll :is(.micro, .uppercase, .field-label)` still match other pages and stay. `ConsolePills` never wraps, so pages add their own wrap rule.
-- **Open questions for the owner.**
-  - **Daily allowance.** D11 divides by the days after today, as the hero's "N days left after today" counts them. Including today would give a smaller figure. On the last day it reads "Last day of the period" instead of dividing by zero.
-  - **Home has no Budget figure or ring.** Home's Budget section shows category cards only, so the hero reconciles with Overview's Everyday budget used and Home's card percents, not with a Home figure.
-  - **The release suite.** Pinning it to Classic (`a127037`) restores its authored scope. Console Budget's browser coverage is `e2e/console-budget.spec.ts` on the fixture.
-- **Fixture setup.** Port 5320 serves this checkout (`halcyon-console-e2e`, with `VITE_BUDGET_V1_ENABLED=true`). Playwright reuses it. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
+  - **"At least $25".** The estimate method's fixed rule reads "$25" with balances hidden. It is policy, not the owner's money.
+- **Owner decisions recorded.** "Left unspent" for an ended period (13 December). D11 divides by the days after today, and the last day reads "Last day of the period". Home has no Budget total or ring, so the hero reconciles with Overview and Home's category cards. The release suite tests Classic only, and Console Budget's browser coverage is `e2e/console-budget.spec.ts`.
+- **Fixture setup.** Port 5320 serves this checkout (`halcyon-console-e2e`, with `VITE_BUDGET_V1_ENABLED=true`). Playwright reuses it locally and doesn't start it, so start it first. Keep the Mac awake with the lid open for the 26-minute full run. The untracked `.agents/skills/provider-coverage-verify/` belongs to the owner.
 
 ## Fresh-session resume prompt
 
@@ -271,10 +286,11 @@ Paste this into a new session to continue:
 
 ```text
 /pstack:poteto-mode
-Phase 6B-1 (Budget Overview) of the Console v2 rollout in /Users/joel/Developer/fin-app is complete on codex/console-v2-budget and waiting for my review.
+Phase 6B-1 (Budget Overview) of the Console v2 rollout in /Users/joel/Developer/fin-app is in review as a PR from codex/console-v2-budget. Phase 6A is merged.
 
 1. Read AGENTS.md, app/CLAUDE.md and SYSTEM_INTEGRITY.md.
-2. Read docs/design/console-v2-plan.md: "Ground rules", "6B checklist" and its Split, and "Latest handoff", including "Open questions for the owner".
-3. git switch codex/console-v2-budget and check git log --oneline -8 for the gate commit. The branch sits on the 6A head 0f5d07c until PR #28 merges.
-4. Act on my review. Push and open the 6B-1 PR only when I say so. Do not start 6B-2 or 6C without asking. Keep real account names, balances and figures out of commits and PR text.
+2. Read docs/design/console-v2-plan.md: "Ground rules", "Shared gate evidence", "6B checklist", "6B-2 checklist" and "Latest handoff".
+3. Check the 6B-1 PR's state and CI. Act on my review comments. Do not merge without my approval.
+4. Once I approve and it merges, start 6B-2 on a new branch from main, following the 6B-2 checklist with focused commits that stay green on the six tsc configs and npm test.
+5. Never write to the default local database. Keep real account names, balances and figures out of commits, captures and PR text. Stop for my review before pushing 6B-2.
 ```

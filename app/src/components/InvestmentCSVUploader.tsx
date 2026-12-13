@@ -1,4 +1,5 @@
 import { useConsoleDayLabel } from '../hooks/useConsoleDayLabel'
+import { useRedactBalances } from '../hooks/useRedactBalances'
 import { useEffect, useState } from 'react'
 import Papa from 'papaparse'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -10,7 +11,7 @@ import { isVanguardPersonalInvestorCsv, parseVanguardInvestmentRows } from '../l
 import type { InvestmentImport } from '../lib/investments/types'
 import { Button } from './Controls'
 import { ConsoleDialogButton } from './console/ConsoleControls'
-import { ConsoleWarning } from './console/ConsoleParts'
+import { ConsoleStat, ConsoleWarning, SignedAmount } from './console/ConsoleParts'
 import { OperationStatusPanel, OperationSteps } from './OperationStatus'
 import DropZone from './ingest/DropZone'
 import type { ImportProgress } from './ingest/ImportProgress'
@@ -30,6 +31,7 @@ export default function InvestmentCSVUploader({ accountId, accountName, onImport
   const { refreshData } = useData()
   const formatDay = useConsoleDayLabel()
   const consoleStyle = useView().theme === 'console'
+  const redacted = useRedactBalances() && consoleStyle
   const Action = consoleStyle ? ConsoleDialogButton : Button
   const [step, setStep] = useState<Step>('upload')
   const [staged, setStaged] = useState<InvestmentImport | null>(null)
@@ -154,36 +156,89 @@ export default function InvestmentCSVUploader({ accountId, accountName, onImport
         </motion.div>}
 
         {step === 'review' && staged && <motion.div key="review" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid gap-4">
-          <div className="rounded-[12px] border border-[var(--hair)] bg-black/[0.02] p-4">
-            <p className="text-[14px] font-semibold">Vanguard Personal Investor detected</p>
-            <p className="mt-2 body-copy">{staged.instrument.name} · {staged.instrument.identifier} · account ending {staged.accountSuffix}</p>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Metric label="Activities" value={String(staged.summary.activityCount)} />
-            <Metric label="Purchases" value={fmtCents(staged.summary.externalContributionsCents)} />
-            <Metric label="DRP" value={fmtCents(staged.summary.reinvestedDistributionsCents)} />
-            <Metric label="Derived units" value={staged.summary.calculatedUnits} />
-          </div>
-          <div className={`overflow-x-auto rounded-[10px] border border-[var(--hair)] ${consoleStyle ? 'console-ingestion-review-table' : ''}`}>
+          {consoleStyle ? (
+            <div className="console-ingestion-note-box">
+              <p className="font-medium text-[var(--console-ink)]">Vanguard Personal Investor detected</p>
+              <p className="mt-1" data-console-record-label>{staged.instrument.name} · {staged.instrument.identifier} · account ending {staged.accountSuffix}</p>
+            </div>
+          ) : (
+            <div className="rounded-[12px] border border-[var(--hair)] bg-black/[0.02] p-4">
+              <p className="text-[14px] font-semibold">Vanguard Personal Investor detected</p>
+              <p className="mt-2 body-copy">{staged.instrument.name} · {staged.instrument.identifier} · account ending {staged.accountSuffix}</p>
+            </div>
+          )}
+          {consoleStyle ? (
+            <div className="console-ingestion-metrics">
+              <ConsoleStat label="Activities" size="small">{String(staged.summary.activityCount)}</ConsoleStat>
+              <ConsoleStat label="Purchases" size="small"><SignedAmount cents={staged.summary.externalContributionsCents} signed={false} colour="neutral" redacted={redacted} hiddenLabel="Hidden" /></ConsoleStat>
+              <ConsoleStat label="DRP" size="small"><SignedAmount cents={staged.summary.reinvestedDistributionsCents} signed={false} colour="neutral" redacted={redacted} hiddenLabel="Hidden" /></ConsoleStat>
+              <ConsoleStat label="Derived units" size="small">{redacted ? 'Hidden' : staged.summary.calculatedUnits}</ConsoleStat>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Metric label="Activities" value={String(staged.summary.activityCount)} />
+              <Metric label="Purchases" value={fmtCents(staged.summary.externalContributionsCents)} />
+              <Metric label="DRP" value={fmtCents(staged.summary.reinvestedDistributionsCents)} />
+              <Metric label="Derived units" value={staged.summary.calculatedUnits} />
+            </div>
+          )}
+          <div className={consoleStyle ? 'console-staging-table-wrap overflow-x-auto' : 'overflow-x-auto rounded-[10px] border border-[var(--hair)]'}>
             <table className="w-full min-w-[720px] text-left text-[13px]">
               <caption className="sr-only">Managed-investment activities staged for import</caption>
-              <thead className="bg-black/[0.025] text-muted"><tr><th className="p-3">Date</th><th>Activity</th><th>Units</th><th>Unit price</th><th>Value</th><th>Status</th></tr></thead>
-              <tbody>{staged.activities.map((activity) => <tr key={activity.id} className="border-t border-[var(--hair-soft)]">
-                <td className="p-3">{activity.tradeDate ? consoleStyle ? formatDay(activity.tradeDate) : activity.tradeDate : 'Invalid'}</td><td>{activity.activityType?.replace(/_/g, ' ') ?? activity.sourceLabel}</td>
-                <td className="font-mono">{activity.quantity ?? '—'}</td><td className="font-mono">{activity.unitPrice ? `$${activity.unitPrice}` : '—'}</td>
-                <td className="font-mono">{activity.valueCents === null ? '—' : fmtCents(activity.valueCents)}</td>
-                <td className={activity.include ? 'text-pos' : 'text-neg'}>{activity.include ? 'Ready' : activity.issues.join(', ')}</td>
+              <thead className={consoleStyle ? undefined : 'bg-black/[0.025] text-muted'}><tr className={consoleStyle ? 'console-staging-head-row' : undefined}><th className="p-3">Date</th><th>Activity</th><th>Units</th><th>Unit price</th><th>Value</th><th>Status</th></tr></thead>
+              <tbody>{staged.activities.map((activity) => <tr key={activity.id} className={consoleStyle ? 'console-staging-row' : 'border-t border-[var(--hair-soft)]'}>
+                <td className="p-3">{activity.tradeDate ? consoleStyle ? formatDay(activity.tradeDate) : activity.tradeDate : 'Invalid'}</td>
+                <td data-console-record-label={consoleStyle || undefined}>{activity.activityType?.replace(/_/g, ' ') ?? activity.sourceLabel}</td>
+                <td className={consoleStyle ? 'tabular-nums' : 'font-mono'}>{redacted ? 'Hidden' : (activity.quantity ?? '—')}</td>
+                <td className={consoleStyle ? 'tabular-nums' : 'font-mono'}>{redacted ? 'Hidden' : (activity.unitPrice ? `$${activity.unitPrice}` : '—')}</td>
+                <td className={consoleStyle ? 'tabular-nums' : 'font-mono'}>
+                  {consoleStyle
+                    ? activity.valueCents === null
+                      ? '—'
+                      : <SignedAmount cents={activity.valueCents} signed={false} colour="neutral" redacted={redacted} hiddenLabel="Hidden" />
+                    : activity.valueCents === null ? '—' : fmtCents(activity.valueCents)}
+                </td>
+                <td className={consoleStyle ? undefined : (activity.include ? 'text-pos' : 'text-neg')}>
+                  {consoleStyle
+                    ? <span className="console-staging-tag" data-tone={activity.include ? 'ready' : 'bad-date'}>{activity.include ? 'Ready' : activity.issues.join(', ')}</span>
+                    : activity.include ? 'Ready' : activity.issues.join(', ')}
+                </td>
               </tr>)}</tbody>
             </table>
           </div>
-          {blocked > 0 && <p role="alert" className="text-[13px] font-medium text-neg">{blocked} blocked row{blocked === 1 ? '' : 's'} must be corrected in the source export before import.</p>}
+          {blocked > 0 && (consoleStyle ? (
+            <ConsoleWarning role="alert">{blocked} blocked row{blocked === 1 ? '' : 's'} must be corrected in the source export before import.</ConsoleWarning>
+          ) : (
+            <p role="alert" className="text-[13px] font-medium text-neg">{blocked} blocked row{blocked === 1 ? '' : 's'} must be corrected in the source export before import.</p>
+          ))}
           <div className={consoleStyle ? 'flex flex-wrap gap-2' : 'flex gap-2'}><Action onClick={() => setStep('reconcile')} disabled={importable === 0 || blocked > 0}>Continue with {importable} activities</Action><Action variant="ghost" onClick={reset}>Cancel</Action></div>
         </motion.div>}
 
         {step === 'reconcile' && staged && <motion.div key="reconcile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid gap-4">
-          <div><p className="text-[14px] font-semibold">Confirm the unit balance</p><p className="mt-1 text-[13px] text-ink2">Halcyon calculated {staged.summary.calculatedUnits} units from the complete export. Compare this once with the units Vanguard currently shows.</p></div>
-          <label className="grid max-w-[340px] gap-1.5"><span className="micro text-muted">Current units in {accountName}</span><input value={confirmedUnits} onChange={(event) => setConfirmedUnits(event.target.value)} inputMode="decimal" className="min-h-[46px] rounded-[10px] border border-[var(--hair)] bg-[var(--input-bg)] px-3.5 font-mono text-[14px] outline-none focus:border-accent" /></label>
-          {canonicalDecimal(confirmedUnits) && !decimalEquals(canonicalDecimal(confirmedUnits)!, staged.summary.calculatedUnits) && <div className="rounded-[10px] border border-[var(--color-warn)] bg-[var(--color-warn)]/5 px-3 py-2 text-[12.5px]">The confirmed balance differs from the activity by <strong>{subtractDecimals(canonicalDecimal(confirmedUnits)!, staged.summary.calculatedUnits)} units</strong>. Halcyon will record a visible unit reconciliation adjustment rather than rewriting a transaction.</div>}
+          <div>
+            {consoleStyle ? <h3 className="console-module-title" data-module-title>Confirm the unit balance</h3> : <p className="text-[14px] font-semibold">Confirm the unit balance</p>}
+            <p className={consoleStyle ? 'console-ingestion-help mt-1' : 'mt-1 text-[13px] text-ink2'}>Halcyon calculated {redacted ? 'Hidden' : staged.summary.calculatedUnits} units from the complete export. Compare this once with the units Vanguard currently shows.</p>
+          </div>
+          <label className={consoleStyle ? 'console-ingestion-field max-w-[340px]' : 'grid max-w-[340px] gap-1.5'}>
+            <span className={consoleStyle ? 'console-ingestion-field-label' : 'micro text-muted'}>Current units in {consoleStyle ? <span data-console-record-label>{accountName}</span> : accountName}</span>
+            <input
+              type={redacted ? 'password' : 'text'}
+              value={confirmedUnits}
+              onChange={(event) => setConfirmedUnits(event.target.value)}
+              inputMode="decimal"
+              data-control-variant={consoleStyle ? 'console' : undefined}
+              className={consoleStyle
+                ? 'console-control console-ingestion-input'
+                : 'min-h-[46px] rounded-[10px] border border-[var(--hair)] bg-[var(--input-bg)] px-3.5 font-mono text-[14px] outline-none focus:border-accent'}
+            />
+          </label>
+          {canonicalDecimal(confirmedUnits) && !decimalEquals(canonicalDecimal(confirmedUnits)!, staged.summary.calculatedUnits) && (consoleStyle ? (
+            <ConsoleWarning>
+              The confirmed balance differs from the activity by <strong>{redacted ? 'Hidden' : `${subtractDecimals(canonicalDecimal(confirmedUnits)!, staged.summary.calculatedUnits)} units`}</strong>. Halcyon will record a visible unit reconciliation adjustment rather than rewriting a transaction.
+            </ConsoleWarning>
+          ) : (
+            <div className="rounded-[10px] border border-[var(--color-warn)] bg-[var(--color-warn)]/5 px-3 py-2 text-[12.5px]">The confirmed balance differs from the activity by <strong>{subtractDecimals(canonicalDecimal(confirmedUnits)!, staged.summary.calculatedUnits)} units</strong>. Halcyon will record a visible unit reconciliation adjustment rather than rewriting a transaction.</div>
+          ))}
           <div className={consoleStyle ? 'flex flex-wrap gap-2' : 'flex gap-2'}><Action onClick={commit}>Confirm and import</Action><Action variant="ghost" onClick={() => setStep('review')}>Back</Action></div>
         </motion.div>}
 
@@ -193,14 +248,22 @@ export default function InvestmentCSVUploader({ accountId, accountName, onImport
           { id: 'reconcile', label: 'Reconciling valuation and cash links', state: 'upcoming' },
         ]} label="Investment import stages" /></OperationStatusPanel></motion.div>}
         {step === 'success' && result && <motion.div key="success" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid gap-3">
-          <p className="text-[15px] font-semibold">{result.inserted === 0 ? 'No new investment activity' : 'Investment activity imported'}</p>
-          <ul className="grid gap-2 body-copy"><li><strong className="text-ink">{result.inserted}</strong> activities imported</li>{result.skipped > 0 && <li><strong className="text-ink">{result.skipped}</strong> duplicates skipped</li>}<li><strong className="text-ink">{result.units}</strong> units held</li></ul>
-          {result.valuation.status === 'preserved' && <p className="text-[12.5px] text-muted">No monetary data changed. Your existing valuation of <strong className="text-ink">{fmtCents(result.valuation.value_cents)}</strong>{result.valuation.price_date ? ` as at ${formatDay(result.valuation.price_date.slice(0, 10))}` : ''} was preserved.</p>}
-          {result.valuation.status === 'revalued' && <p className="text-[12.5px] text-muted">The account was revalued from the verified NAV already on file{result.valuation.price_date ? `, dated ${formatDay(result.valuation.price_date.slice(0, 10))}` : ''}. No live provider request was required.</p>}
-          {result.valuation.status === 'awaiting_price' && <p className="text-[12.5px] text-muted">The activity is recorded, but a verified price is not yet available for all of it. Your last valid value is retained until the next NAV refresh.</p>}
-          {(result.cashLinks.auto > 0 || result.cashLinks.suggested > 0) && <p className="text-[12.5px] text-muted">
-            <strong className="text-ink">{result.cashLinks.auto}</strong> bank movement{result.cashLinks.auto === 1 ? '' : 's'} linked automatically
-            {result.cashLinks.suggested > 0 ? <> · <strong className="text-ink">{result.cashLinks.suggested}</strong> need review in Transfer review</> : null}.
+          {consoleStyle ? (
+            <h3 className="console-module-title" data-module-title>{result.inserted === 0 ? 'No new investment activity' : 'Investment activity imported'}</h3>
+          ) : (
+            <p className="text-[15px] font-semibold">{result.inserted === 0 ? 'No new investment activity' : 'Investment activity imported'}</p>
+          )}
+          <ul className={consoleStyle ? 'console-ingestion-summary-list' : 'grid gap-2 body-copy'}>
+            <li><strong className={consoleStyle ? undefined : 'text-ink'}>{result.inserted}</strong> activities imported</li>
+            {result.skipped > 0 && <li><strong className={consoleStyle ? undefined : 'text-ink'}>{result.skipped}</strong> duplicates skipped</li>}
+            <li><strong className={consoleStyle ? undefined : 'text-ink'}>{redacted ? 'Hidden' : result.units}</strong> units held</li>
+          </ul>
+          {result.valuation.status === 'preserved' && <p className={consoleStyle ? 'console-ingestion-help' : 'text-[12.5px] text-muted'}>No monetary data changed. Your existing valuation of {consoleStyle ? <SignedAmount cents={result.valuation.value_cents} signed={false} colour="neutral" redacted={redacted} hiddenLabel="Hidden" /> : <strong className="text-ink">{fmtCents(result.valuation.value_cents)}</strong>}{result.valuation.price_date ? ` as at ${formatDay(result.valuation.price_date.slice(0, 10))}` : ''} was preserved.</p>}
+          {result.valuation.status === 'revalued' && <p className={consoleStyle ? 'console-ingestion-help' : 'text-[12.5px] text-muted'}>The account was revalued from the verified NAV already on file{result.valuation.price_date ? `, dated ${formatDay(result.valuation.price_date.slice(0, 10))}` : ''}. No live provider request was required.</p>}
+          {result.valuation.status === 'awaiting_price' && <p className={consoleStyle ? 'console-ingestion-help' : 'text-[12.5px] text-muted'}>The activity is recorded, but a verified price is not yet available for all of it. Your last valid value is retained until the next NAV refresh.</p>}
+          {(result.cashLinks.auto > 0 || result.cashLinks.suggested > 0) && <p className={consoleStyle ? 'console-ingestion-help' : 'text-[12.5px] text-muted'}>
+            <strong className={consoleStyle ? undefined : 'text-ink'}>{result.cashLinks.auto}</strong> bank movement{result.cashLinks.auto === 1 ? '' : 's'} linked automatically
+            {result.cashLinks.suggested > 0 ? <> · <strong className={consoleStyle ? undefined : 'text-ink'}>{result.cashLinks.suggested}</strong> need review in Transfer review</> : null}.
           </p>}
           <div className="flex flex-wrap gap-2">
             <Action onClick={reset}>Import another export</Action>

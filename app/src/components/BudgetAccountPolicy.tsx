@@ -7,14 +7,14 @@ import {accountScopeAt,scopeNeedsQualification,scopePreviewMatches,type AccountS
 import {useBudgetInlineFocus} from '../hooks/useBudgetInlineFocus'
 
 export default function BudgetAccountPolicy({open,setOpen}:{open:boolean;setOpen:(value:boolean)=>void}){
- const {Button}=useBudgetWorkflowUI()
+ const {Button,sectionTitle}=useBudgetWorkflowUI()
  const b=useBudget(),s=b.snapshot!,l=s.details?.lifecycle,policy=s.details?.account_policy
  const region=useBudgetInlineFocus(open)
  if(!s.plan||!s.period||!l)return null
  const scope=accountScopeAt(s,s.period.start_date)
  const names=(ids:string[])=>ids.map(id=>s.accounts.find(a=>a.id===id)?.name??'Unavailable account').join(', ')||'None selected'
  return <section ref={region} aria-label="Budget account settings" className="space-y-3 border-t border-[var(--hair)] pt-4">
-  <h3 className="font-semibold">Which accounts your budget uses</h3>
+  <h3 className={sectionTitle}>Which accounts your budget uses</h3>
   <p className="body-copy">Activity in this budget: {names(scope.activity_account_ids)}. Savings destinations: {names(scope.destination_account_ids)}.</p>
   <p className="detail-copy text-muted">Activity accounts supply recorded income and spending. A savings destination names where you save; its balance is not added to your budget as new income.</p>
   {policy&&<p className="detail-copy">Last account change {policy.action==='undo'?'was undone':'saved'} · {policy.effective_from}{policy.effective_until?` through ${addDays(policy.effective_until,-1)}`:' onwards'}. Earlier account history remains in the audit record.</p>}
@@ -25,7 +25,7 @@ export default function BudgetAccountPolicy({open,setOpen}:{open:boolean;setOpen
 }
 
 function AccountForm({close}:{close:()=>void}){
- const {Button,money,table,tableScroll}=useBudgetWorkflowUI()
+ const {Button,money,table,tableScroll,sectionTitle,taskTitle}=useBudgetWorkflowUI()
  const formatDay=useConsoleDayLabel()
  const b=useBudget(),s=b.snapshot!
  const [intent,setIntent]=useState<AccountScopeIntent>(()=>({scope:'future',...accountScopeAt(s,s.period!.end_date)}))
@@ -37,13 +37,13 @@ function AccountForm({close}:{close:()=>void}){
  const start=intent.scope==='future'?s.period!.end_date:s.period!.start_date
  const allIds=[...new Set([...s.accounts.map(a=>a.id),...intent.activity_account_ids,...intent.destination_account_ids])]
  return <form aria-label="Change budget accounts preview" className="budget-settings-form budget-accounts-form space-y-5" aria-busy={working} onSubmit={async e=>{e.preventDefault();if(!preview||!scopePreviewMatches(preview,intent,s))return;const result=await b.run({action:'set_account_scope',...intent,plan_id:s.plan!.id,period_id:s.period!.id,expected_plan:s.plan!.version,preview_hash:preview.preview_hash,accept_impact:accepted,accept_incomplete:incomplete});if(result)close()}}>
-  <h4 className="font-display text-xl font-bold">Choose accounts and when the change starts</h4>
+  <h4 className={taskTitle}>Choose accounts and when the change starts</h4>
   <p className="body-copy">No transactions will be changed. Removing activity can change matches, reserves and carried amounts—even if your planned allowances stay the same. Review what would change before saving.</p>
   <fieldset disabled={!b.canWrite||working} className="space-y-4">
    <fieldset className="budget-settings-group budget-account-dates"><legend>1 · When should these choices apply?</legend>{([{value:'future',text:`Future budgets only · from ${formatDay(s.period!.end_date)}`},{value:'period',text:`Only this budget · ${formatDay(s.period!.start_date)} to ${formatDay(addDays(s.period!.end_date,-1))}`},{value:'period-and-future',text:`This and future budgets · from ${formatDay(s.period!.start_date)}`} ] as const).map(option=><label key={option.value} className="budget-settings-choice"><BudgetWorkflowInput type="radio" name="account-policy-scope" checked={intent.scope===option.value} onChange={()=>change({...intent,scope:option.value})}/><span>{option.text}</span></label>)}</fieldset>
    <p className="detail-copy">These selected accounts will apply from {formatDay(start)}{intent.scope==='period'?` through ${formatDay(addDays(s.period!.end_date,-1))}, then the already-saved future account choices resume`:'. Earlier dates stay unchanged; this replaces any already-saved future account choices'}. Activity before activation is never invented.</p>
-   <section aria-label="Choose account roles" className="space-y-4"><h5 className="font-semibold">2 · Choose account roles</h5><div className="budget-account-roles">{(['activity_account_ids','destination_account_ids'] as const).map(role=><fieldset key={role} className="budget-settings-group"><legend>{role==='activity_account_ids'?'Activity accounts':'Savings destinations'}</legend><p className="detail-copy text-muted">{role==='activity_account_ids'?'Use recorded income and spending from these accounts.':'Name where you save. Balances are not new income or proof that a contribution happened.'}</p>{allIds.length?allIds.map(id=>{const a=s.accounts.find(a=>a.id===id),checked=intent[role].includes(id);return <label key={id} className="budget-settings-choice"><BudgetWorkflowInput type="checkbox" aria-label={`${role==='activity_account_ids'?'Activity':'Destination'}: ${a?.name??'Unavailable account'}`} checked={checked} disabled={a?.currency!=='AUD'&&!checked} onChange={e=>change({...intent,[role]:e.target.checked?[...intent[role],id]:intent[role].filter(x=>x!==id)})}/><span className="body-copy break-words">{a?.name??'Unavailable account'}{a?.currency!=='AUD'?` · ${a?.currency??'missing'} — remove to continue`:''}</span></label>}):<p className="body-copy">No accounts connected. You can keep planning manually.</p>}</fieldset>)}</div></section>
-   <h5 className="font-semibold">3 · Review the effects</h5>
+   <section aria-label="Choose account roles" className="space-y-4"><h5 className={sectionTitle}>2 · Choose account roles</h5><div className="budget-account-roles">{(['activity_account_ids','destination_account_ids'] as const).map(role=><fieldset key={role} className="budget-settings-group"><legend>{role==='activity_account_ids'?'Activity accounts':'Savings destinations'}</legend><p className="detail-copy text-muted">{role==='activity_account_ids'?'Use recorded income and spending from these accounts.':'Name where you save. Balances are not new income or proof that a contribution happened.'}</p>{allIds.length?allIds.map(id=>{const a=s.accounts.find(a=>a.id===id),checked=intent[role].includes(id);return <label key={id} className="budget-settings-choice"><BudgetWorkflowInput type="checkbox" aria-label={`${role==='activity_account_ids'?'Activity':'Destination'}: ${a?.name??'Unavailable account'}`} checked={checked} disabled={a?.currency!=='AUD'&&!checked} onChange={e=>change({...intent,[role]:e.target.checked?[...intent[role],id]:intent[role].filter(x=>x!==id)})}/><span className="body-copy break-words">{a?.name??'Unavailable account'}{a?.currency!=='AUD'?` · ${a?.currency??'missing'} — remove to continue`:''}</span></label>}):<p className="body-copy">No accounts connected. You can keep planning manually.</p>}</fieldset>)}</div></section>
+   <h5 className={sectionTitle}>3 · Review the effects</h5>
    <Button variant="ghost" onClick={async()=>{const current=++generation.current;setWorking(true);setPreview(null);setError('');setAccepted(false);setIncomplete(false);try{const result=await b.previewAccountScope(intent);if(generation.current===current)setPreview(result)}catch(e){if(generation.current===current)setError(e instanceof Error?e.message:'The account preview could not be prepared.')}finally{if(generation.current===current)setWorking(false)}}}>Review account effects</Button>
    {working&&<p role="status" className="body-copy">Checking saved budgets, matches, reserves and the next date window… No account change has been saved.</p>}
    {error&&<p role="alert" className="body-copy text-neg">{error} Your choices are retained.</p>}

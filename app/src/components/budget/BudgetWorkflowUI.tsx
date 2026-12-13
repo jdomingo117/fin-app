@@ -14,6 +14,7 @@ const classic = {
   Button, Select, DateInput, fieldLabel: 'field-label',
   review: 'outcome-panel', table: 'data-table', tableScroll: 'data-table-wrap',
   formatIdleAmount: false,
+  sectionTitle: 'font-semibold', taskTitle: 'font-display text-xl font-bold',
   setup: {
     resumeClass: 'budget-setup-resume', progressClass: 'budget-setup-progress',
     heading: 'font-semibold', editorHeading: 'font-display text-xl font-bold',
@@ -27,6 +28,7 @@ const consoleUI = {
   fieldLabel: 'console-budget-field-label', review: 'console-dialog-group',
   table: 'console-budget-table', tableScroll: 'console-budget-table-scroll',
   formatIdleAmount: true,
+  sectionTitle: 'console-budget-subtitle', taskTitle: 'console-module-title',
   setup: {
     resumeClass: 'console-budget-setup-card', progressClass: 'console-budget-setup-progress',
     heading: 'console-module-title', editorHeading: 'console-module-title',

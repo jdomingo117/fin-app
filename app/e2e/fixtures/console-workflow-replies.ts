@@ -53,7 +53,7 @@ export function workflowReplies({ loseBudgetReceipt = false, ledgerRows = 0, pas
             planned_cents: allocation, used_cents: actuals.net_expense_cents, remaining_cents: remaining,
             reserve_cents: null, target_cents: null }] }],
       } }
-      const planFacts = { income_cents: 450_000, drawdown_cents: 0, allocations: [{ line_id: lineId, amount_cents: allocation }] }
+      const planFacts = { income_cents: 450_000, drawdown_cents: 0, unallocated_cents: 450_000 - allocation, allocations: [{ line_id: lineId, amount_cents: allocation }] }
       const facts = {
         period_id: period.id, start_date: period.start_date, end_date: period.end_date,
         original_plan: planFacts,
@@ -75,6 +75,9 @@ export function workflowReplies({ loseBudgetReceipt = false, ledgerRows = 0, pas
         unallocated_cents: 450_000 - allocation,
         details: { source_revision: 'fixture-revision', plan_version: planVersion, undo_operation_id: null,
           taxonomy: [], taxonomy_scopes: [], planning_goals: [], recurring: [], claims: [], limits: [],
+          sheet: { allocated_cents: allocation, groups: [{ key: 'everyday', count: 1, planned_cents: allocation,
+            used_cents: actuals.net_expense_cents, remaining_cents: remaining, reserve_cents: null,
+            purchases_cents: null, bank_confirmed_cents: null }] },
           items: [{ line_id: lineId, name: 'Everyday spending', kind: 'everyday', config: null,
             item_revision: null, opening_cents: 0, opening_date: period.start_date,
             planned_cents: allocation, used_cents: actuals.net_expense_cents, remaining_cents: remaining,

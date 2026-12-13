@@ -9,14 +9,14 @@ import {moneyEntry,parseBudgetMoney} from '../lib/budgetWorkspace'
 import {useBudgetInlineFocus} from '../hooks/useBudgetInlineFocus'
 
 export default function BudgetFrequency({open,setOpen}:{open:boolean;setOpen:(value:boolean)=>void}){
- const {Button,consoleStyle,money,review:reviewClass}=useBudgetWorkflowUI()
+ const {Button,consoleStyle,money,review:reviewClass,sectionTitle}=useBudgetWorkflowUI()
  const formatDay=useConsoleDayLabel()
  const b=useBudget(),s=b.snapshot!,l=s.details?.lifecycle,c=s.details?.frequency_change
  const region=useBudgetInlineFocus(open)
  const write=(action:string)=>b.run({action,plan_id:s.plan!.id,period_id:c?.state==='pending'?c.period_id:s.period!.id,expected_plan:s.plan!.version})
  if(!l||!s.plan||!s.period)return null
  return <section ref={region} aria-label="Budget frequency" className="space-y-3 border-t border-[var(--hair)] pt-4">
-  <h3 className="font-semibold">How often you budget</h3>
+  <h3 className={sectionTitle}>How often you budget</h3>
   <p className="body-copy">This saved budget: {s.period.frequency==='monthly'?'Monthly':'Every two weeks (14 days)'}. Changing frequency keeps its dates and amounts unchanged.</p>
   {c?.state==='pending'?<div className={`${reviewClass} space-y-3`}>
    {consoleStyle ? <>
@@ -28,7 +28,7 @@ export default function BudgetFrequency({open,setOpen}:{open:boolean;setOpen:(va
    <p className="body-copy">Saved change to {c.frequency==='monthly'?'monthly':'every two weeks'} · starts {formatDay(c.effective_date)}. First budget ends {formatDay(addDays(c.initial_end,-1))}; the next full budget is {formatDay(c.initial_end)} – {formatDay(addDays(c.continuing_end,-1))}.</p>
    <p className="body-copy">{c.needs_review?'Your plan or activity changed since this preview. Cancel it and review a fresh change before applying.':'Your current budget has not changed. When this start date arrives, apply the saved change to open its first budget.'}</p>
    </>}
-   <details><summary className="min-h-11 py-3 cursor-pointer">Inspect saved amounts</summary>{(['initial','continuing'] as const).map(key=><div key={key} className="space-y-2 py-3"><h4 className="font-semibold">{key==='initial'?'First budget':'Continuing full budgets'}</h4><dl className="budget-totals"><dt>Expected income</dt><dd>{money(c.payload[key].income_cents)}</dd>{c.payload[key].lines.map(line=><div key={line.line_id} className="contents"><dt>{s.details?.items.find(i=>i.line_id===line.line_id)?.name??s.lines?.find(i=>i.id===line.line_id)?.name??'Saved allowance'}</dt><dd>{money(line.amount_cents)}</dd></div>)}</dl></div>)}</details>
+   <details><summary className="min-h-11 py-3 cursor-pointer">Inspect saved amounts</summary>{(['initial','continuing'] as const).map(key=><div key={key} className="space-y-2 py-3"><h4 className={sectionTitle}>{key==='initial'?'First budget':'Continuing full budgets'}</h4><dl className="budget-totals"><dt>Expected income</dt><dd>{money(c.payload[key].income_cents)}</dd>{c.payload[key].lines.map(line=><div key={line.line_id} className="contents"><dt>{s.details?.items.find(i=>i.line_id===line.line_id)?.name??s.lines?.find(i=>i.id===line.line_id)?.name??'Saved allowance'}</dt><dd>{money(line.amount_cents)}</dd></div>)}</dl></div>)}</details>
    <div className="flex flex-wrap gap-3"><Button disabled={!b.canWrite||s.details?.controls?.paused||c.needs_review||l.as_of<c.effective_date} onClick={async()=>{if(!window.confirm('Apply this saved change and open its first budget? Earlier periods stay intact. The opened period cannot be deleted with Undo.'))return;const result=await write('apply_frequency');if(result)b.selectPeriod(result.result.period_id as string)}}>Apply saved frequency change</Button><Button variant="ghost" disabled={!b.canWrite} onClick={()=>{if(window.confirm('Cancel this saved frequency change? Your current budget and continuing plan will stay unchanged.'))void write('cancel_frequency')}}>Cancel saved frequency change</Button></div>
   </div>:<>{!open&&<Button variant="ghost" disabled={!b.canWrite||s.details?.controls?.paused||!l.is_latest||l.state==='past'||!l.chain_valid} onClick={()=>setOpen(true)}>Change budget frequency</Button>}
    {c&&<p className="detail-copy text-muted">Last frequency change: {c.state}. Earlier dates and saved records remain intact.</p>}
@@ -39,7 +39,7 @@ export default function BudgetFrequency({open,setOpen}:{open:boolean;setOpen:(va
 }
 
 function FrequencyForm({close}:{close:()=>void}){
- const {Button,money}=useBudgetWorkflowUI()
+ const {Button,money,sectionTitle,taskTitle}=useBudgetWorkflowUI()
  const formatDay=useConsoleDayLabel()
  const b=useBudget(),s=b.snapshot!,form=useRef<HTMLFormElement>(null)
  const [draft]=useState(()=>{try{return frequencyDraft(s)}catch{return null}})
@@ -55,13 +55,13 @@ function FrequencyForm({close}:{close:()=>void}){
  const partial=!s.details?.lifecycle?.facts.coverage_complete
  const change=()=>{setReview(false);setKeepLimits(false);setIncomplete(false)}
  return <form ref={form} className="budget-settings-form budget-frequency-form space-y-5" aria-label="Change frequency preview" onSubmit={async e=>{e.preventDefault();if(stale||!review||!first||!full)return;const r=await b.run({action:'schedule_frequency',plan_id:s.plan!.id,period_id:s.period!.id,expected_plan:s.plan!.version,frequency:draft.frequency,initial,continuing,keep_limits:keepLimits,accept_incomplete:incomplete});if(r)close()}}>
-  <h4 className="font-display text-xl font-bold">Change to {draft.frequency==='monthly'?'monthly':'every two weeks'}</h4>
+  <h4 className={taskTitle}>Change to {draft.frequency==='monthly'?'monthly':'every two weeks'}</h4>
   <p className="body-copy">Starts {formatDay(s.period!.end_date)}, after this budget ends · {s.period!.timezone}. No dates are skipped or counted twice. {draft.windows.initial.transition?'A short first budget brings you to the start of the next calendar month. Review its amounts separately from a full month.':'The first budget and continuing budgets are reviewed separately.'}</p>
   <p className="body-copy">Review two separate plans for the new dates. Amounts start from your saved future plan; they are not divided or prorated.</p><details className="budget-settings-help"><summary>What happens to payment and goal dates?</summary><p className="detail-copy">Check expected pay dates, bill dates and goals. Existing bill and goal schedules keep their saved cadence; changing budget frequency does not reschedule payments or automatically change goal contributions.</p></details>
   {stale&&<p role="alert" className="body-copy text-warn">The plan or activity changed. Your inputs are retained for reference. Close and reopen this preview to use the latest facts; this version cannot be saved.</p>}
   <fieldset disabled={!b.canWrite||s.details?.controls?.paused||stale} className="space-y-5">
    <div className="budget-frequency-windows">{([{label:'First budget',template:initial,set:setInitial,window:draft.windows.initial,preview:first},{label:'Continuing full budgets',template:continuing,set:setContinuing,window:draft.windows.continuing,preview:full}]).map(({label,template,set,window,preview})=><section key={label} aria-label={label} className="budget-frequency-window space-y-4">
-    <h5 className="font-semibold">{label}</h5><p className="detail-copy">{window.start} – {addDays(window.end,-1)}{window.transition?' · short transition':''}</p>
+    <h5 className={sectionTitle}>{label}</h5><p className="detail-copy">{window.start} – {addDays(window.end,-1)}{window.transition?' · short transition':''}</p>
     {([{title:'1 · Income & bills',group:'bills'},{title:'2 · Everyday spending',group:'everyday'},{title:'3 · Savings & goals',group:'savings'}]).map(({title,group},index)=><fieldset key={title} className="budget-settings-group"><legend>{title}</legend>
      {index===0&&<MoneyField label={`${label}: expected income (AUD)`} value={template.income_cents} onChange={amount=>{set({...template,income_cents:amount,accept_gap:false});change()}}/>}
      {template.lines.filter(line=>groupFor(line.line_id)===group).map(line=>s.details?.controls?.archives.some(a=>a.line_id===line.line_id)?<p key={line.line_id} className="detail-copy">{s.details?.items.find(i=>i.line_id===line.line_id)?.name}: archived · future allocation {money(0)}</p>:<MoneyField key={line.line_id} label={`${label}: ${s.details?.items.find(i=>i.line_id===line.line_id)?.name??s.lines?.find(i=>i.id===line.line_id)?.name??'Allowance'} (AUD)`} value={line.amount_cents} onChange={amount=>{set({...template,lines:template.lines.map(l=>l.line_id===line.line_id?{...l,amount_cents:amount}:l),accept_gap:false});change()}}/>)}

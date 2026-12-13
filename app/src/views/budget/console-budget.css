@@ -131,6 +131,9 @@
 
 .console-budget-workspace { min-inline-size: 0; }
 .console-budget-workspace fieldset { min-inline-size: 0; }
+.console-budget-workspace > .console-module + .console-module,
+.console-budget-workspace #budget-controls > .console-module + .console-module { margin-block-start: var(--console-analysis-gap); }
+.console-budget-panel :is(.console-module-title, .console-budget-subtitle) { margin-block: 0 8px; }
 .console-budget-workspace :is(#budget-figures, #budget-guide):focus { box-shadow: var(--console-ring); }
 .console-budget-save-result:focus-visible { border-radius: var(--console-button-radius); }
 .console-budget-retry { background: var(--console-ink); color: var(--console-base); }

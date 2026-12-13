@@ -23,7 +23,7 @@ const monthOf=(date:string)=>{try{return monthFmt.format(new Date(`${date}T00:00
 const assistanceAccountLimit=100
 
 export default function BudgetAssistance({baseSetup,onUse,onManual,onClose}:{baseSetup?:Setup;onUse:(setup:Setup)=>void;onManual:(setup:Setup)=>void;onClose:()=>void}){
- const {Button,Select,DateInput,consoleStyle,money,fieldLabel,review:reviewClass}=useBudgetWorkflowUI()
+ const {Button,Select,DateInput,consoleStyle,money,fieldLabel,review:reviewClass,sectionTitle}=useBudgetWorkflowUI()
   const b=useBudget(),s=b.snapshot!
   const root=useRef<HTMLElement>(null)
   const [activePart,setActivePart]=useState(1)
@@ -148,7 +148,7 @@ export default function BudgetAssistance({baseSetup,onUse,onManual,onClose}:{bas
       <div className="budget-assistance-actions"><Button onClick={()=>void check()} disabled={checking||!b.canWrite||b.loading}>{checking?'Checking complete history…':'Check my history'}</Button><Button variant="ghost" onClick={manual}>Enter my own amounts</Button><Button variant="ghost" onClick={onClose}>Cancel</Button></div></>}
     {result&&<>
       <p className="detail-copy">{result.target&&<>Budget for {at(result.target.start_date)} – {at(addDays(result.target.end_date,-1))}, </>}using {result.account_ids.length} {result.account_ids.length===1?'account':'accounts'}.</p>
-<div className={`${reviewClass} ${eligible?'':'text-warn'}`}><h3 className="font-semibold">{eligible?'Your history is ready':coverageShown?'Confirm your account history':'History needs more information'}</h3>{!coverageShown&&<p className="body-copy mt-2">{result.frequency==='monthly'
+<div className={`${reviewClass} ${eligible?'':'text-warn'}`}><h3 className={sectionTitle}>{eligible?'Your history is ready':coverageShown?'Confirm your account history':'History needs more information'}</h3>{!coverageShown&&<p className="body-copy mt-2">{result.frequency==='monthly'
         ?<>Based on {result.period_count} complete {result.period_count===1?'month':'months'}{result.periods.length>0&&<> ({monthOf(result.periods[0].start_date)} to {monthOf(result.periods[result.periods.length-1].start_date)})</>}.</>
         :<>Based on {result.period_count} complete two-week periods across {calendarMonthCount(result)??0} full months.</>}{!eligible&&<> Suggestions need at least {result.frequency==='monthly'?'3 complete months':'6 two-week periods and 3 full months'}.</>}</p>}{reasons.map(r=><p key={r} className="detail-copy mt-2">{r}</p>)}{checking&&<p role="status" className="detail-copy mt-2">Checking your history again…</p>}{coverageShown&&<div className="mt-3"><BudgetCoverageReadiness result={result} today={today({now:()=>new Date()},base.timezone)} accountName={accountName} activity={activity}
         onConfirmed={()=>setRecheck(true)} onLeaveOut={ids=>{setAccounts(selectedAccounts.filter(x=>!ids.includes(x)));setRecheck(true)}}/></div>}</div>

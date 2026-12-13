@@ -73,7 +73,13 @@ async function capture(page: Page, directory: string, name: string, options: { s
     await expect(target).toBeVisible()
     await target.evaluate(node => {
       node.scrollIntoView({ block: 'start', behavior: 'instant' })
-      if (node.matches('.console-overview-spending')) node.closest('.console-designed-scroll')?.scrollBy(0, -16)
+      const scroller = node.closest('.console-designed-scroll')
+      if (node.matches('.console-overview-spending')) scroller?.scrollBy(0, -16)
+      const dock = scroller?.matches('[data-section="budget"]') ? scroller.querySelector('.console-hub-dock') : null
+      if (dock) {
+        const overlap = dock.getBoundingClientRect().bottom + 12 - node.getBoundingClientRect().top
+        if (overlap > 0) scroller?.scrollBy({ top: -overlap, behavior: 'instant' })
+      }
     })
   }
   if (!options.keepPointer) await page.mouse.move(0, height - 1)
@@ -206,7 +212,8 @@ for (const name of selectedRoutes) {
       ? (resource, request, body) => recurringReply(resource, request, body) ?? workflow.reply(resource, request, body)
       : name === 'goals' || name === 'bills' ? planReplies({ goals: true, bills: true }).reply
       : name === 'ledger' ? workflowReplies({ ledgerRows: 60 }).reply
-      : name === 'budget' ? withBudgetItems(withBudgetLimits(withBudgetForecast(workflow.reply), budgetLimitFixtures)) : workflow.reply, 'fresh')
+      : name === 'budget' && requestedRegion !== 'workflows' ? withBudgetItems(withBudgetLimits(withBudgetForecast(workflow.reply), budgetLimitFixtures))
+      : workflow.reply, 'fresh')
     for (const width of widths) {
       await page.setViewportSize({ width, height })
       await open(page, route)

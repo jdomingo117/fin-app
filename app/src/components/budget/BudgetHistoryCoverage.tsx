@@ -5,13 +5,13 @@ import { useConsoleDayLabel } from '../../hooks/useConsoleDayLabel'
 import type { BudgetCoverage } from '../../lib/budgetWorkspace'
 
 export default function BudgetHistoryCoverage() {
-  const {Select,fieldLabel}=useBudgetWorkflowUI()
+  const {Select,fieldLabel,sectionTitle}=useBudgetWorkflowUI()
   const b = useBudget()
   const accounts = b.snapshot?.accounts.filter(account => account.currency === 'AUD') ?? []
   const [selected, setSelected] = useState('')
   const accountId = accounts.some(account => account.id === selected) ? selected : ''
   return <section className="space-y-4" aria-label="Account history dates">
-    <h4 className="font-semibold" tabIndex={-1}>Account history dates</h4>
+    <h4 className={sectionTitle} tabIndex={-1}>Account history dates</h4>
     <p className="body-copy">Confirm a date range only if all activity for that account is recorded for those dates, including days with no transactions. Budget can use those dates for suggestions and forecasts.</p>
     {accounts.length === 0 ? <p className="body-copy text-muted">There are no AUD accounts to confirm. You can still plan manually.</p> : <>
       <fieldset disabled={b.busy || !!b.pending}><label className="grid min-w-0 gap-2"><span className={fieldLabel}>Account to confirm</span>
@@ -26,7 +26,7 @@ export default function BudgetHistoryCoverage() {
 }
 
 function AccountCoverage({ accountId }: { accountId: string }) {
-  const {Button,DateInput,fieldLabel,review:reviewClass}=useBudgetWorkflowUI()
+  const {Button,DateInput,fieldLabel,review:reviewClass,sectionTitle}=useBudgetWorkflowUI()
   const formatDay = useConsoleDayLabel()
   const b = useBudget()
   const readCoverage = b.coverage, source = b.snapshot?.source_revision
@@ -65,7 +65,7 @@ function AccountCoverage({ accountId }: { accountId: string }) {
       : !fresh ? <div className="space-y-2"><p role="status">Refresh Budget before changing these confirmations.</p><Button variant="ghost" disabled={b.loading || b.busy} onClick={() => void b.refresh()}>Refresh Budget</Button></div>
       : <>
         <section className="space-y-2" aria-label="Saved history confirmations">
-          <h4 className="font-semibold">Your confirmed dates</h4>
+          <h4 className={sectionTitle}>Your confirmed dates</h4>
           {data.confirmations.length === 0 ? <p className="body-copy text-muted">You haven’t confirmed any dates for this account.</p> : <ul className="space-y-3">
             {data.confirmations.map(range => <li key={range.id} className={`${reviewClass} space-y-2`}>
               <p className="body-copy"><strong>{formatDay(range.first_date)} to {formatDay(range.last_date)}</strong> · Confirmed by you</p>
@@ -79,7 +79,7 @@ function AccountCoverage({ accountId }: { accountId: string }) {
           </ul>}
         </section>
         <form className="space-y-3" onSubmit={event => void save(event)}>
-          <h4 className="font-semibold">Confirm another date range</h4>
+          <h4 className={sectionTitle}>Confirm another date range</h4>
           <p className="detail-copy text-muted">Both dates are included. You can confirm up to 10 years at a time.</p>
           <fieldset disabled={!writable} className="grid gap-3 sm:grid-cols-2">
             <label className="grid min-w-0 gap-2"><span className={fieldLabel}>First complete date</span>

@@ -10,13 +10,13 @@ import {bulkRollover,plainLimit,rolloverDraft,rolloverMatches,type RolloverInten
 const ruleExplanation={carry:'Leftovers add to this category next time. A shortfall reduces its next allowance.',retain:'Positive money stays aside. Shortfalls reduce Other; money already kept aside stays protected.',release:'Start the next budget without this balance. The leftover or shortfall stays in history; bank balances do not change.',transfer:'Move this balance to your chosen destination. A shortfall reduces the destination’s next allowance.'}
 
 export default function BudgetRollover({open,setOpen}:{open:boolean;setOpen:(value:boolean)=>void}){
- const {Button,money,review:reviewClass}=useBudgetWorkflowUI()
+ const {Button,money,review:reviewClass,taskTitle}=useBudgetWorkflowUI()
  const b=useBudget(),s=b.snapshot!,d=s.details!,policy=d.rollover_policy,region=useRef<HTMLElement>(null)
  const ready=!!s.period&&!!s.plan&&d.lifecycle?.is_latest&&d.frequency_change?.state!=='pending'
  const held=d.rollover?.protected_cents
  function close(){setOpen(false);requestAnimationFrame(()=>region.current?.querySelector('button')?.focus())}
  return <section ref={region} aria-label="Rollover and category settings" className="border-t border-hair pt-4 space-y-3">
-  <h3 className="font-display text-xl font-bold">Rollover and category settings</h3>
+  <h3 className={taskTitle}>Rollover and category settings</h3>
   <p className="body-copy">Decide what happens to category leftovers and shortfalls when the next budget starts. Your new income and allowances stay separate.</p>
   {!!policy?.timeline.length&&<p className="detail-copy">Saved rules from {policy.timeline.at(-1)!.from}. {policy.action==='undo'?'The last change was undone.':''} Review results to check recorded spending; these rules decide what carries forward.</p>}
   {d.rollover?.enabled&&<p className={reviewClass}>Kept aside from everyday spending: {held===null?'Unavailable':money(held??0)}. This is money reserved in your plan, not a bank transfer or proof of savings.</p>}
@@ -26,7 +26,7 @@ export default function BudgetRollover({open,setOpen}:{open:boolean;setOpen:(val
 }
 
 function RolloverForm({close}:{close:()=>void}){
- const {Button,Select,money:formatMoney,fieldLabel,table,tableScroll}=useBudgetWorkflowUI()
+ const {Button,Select,money:formatMoney,fieldLabel,table,tableScroll,sectionTitle,taskTitle}=useBudgetWorkflowUI()
  const formatDay=useConsoleDayLabel()
  const b=useBudget(),s=b.snapshot!,d=s.details!,generation=useRef(0),mounted=useRef(true),formRef=useRef<HTMLFormElement>(null)
  const [intent,setIntent]=useState<RolloverIntent>(()=>rolloverDraft(d.limits,d.rollover_policy,s.period!.end_date))
@@ -45,7 +45,7 @@ function RolloverForm({close}:{close:()=>void}){
  const money=(n:number|null|undefined)=>n===null||n===undefined?'Unavailable':formatMoney(n)
  async function review(){if(!formRef.current?.reportValidity())return;const id=++generation.current;setPreview(null);setAccept(false);setQualified(false);setWorking(true);setError('');try{const result=await b.previewRollover(intent);if(mounted.current&&id===generation.current)setPreview(result)}catch(e){if(mounted.current&&id===generation.current)setError(e instanceof Error?e.message:'Could not review these rules.')}finally{if(mounted.current&&id===generation.current)setWorking(false)}}
  return <form ref={formRef} aria-label="Rollover rules preview" aria-busy={working} className="budget-settings-form budget-rollover-form space-y-5" onSubmit={async e=>{e.preventDefault();if(!fresh||!accept||incomplete&&!qualified)return;const receipt=await b.run({action:'set_rollover',...intent,plan_id:s.plan!.id,period_id:s.period!.id,expected_plan:s.plan!.version,preview_hash:preview!.preview_hash,accept_impact:accept,accept_incomplete:qualified});if(receipt)close()}}>
-  <h4 className="font-display text-xl font-bold">Choose what carries into your next budget</h4>
+  <h4 className={taskTitle}>Choose what carries into your next budget</h4>
   <p className="body-copy">Applies from {formatDay(s.period!.end_date)}, then each budget until you change the rules. Changes replace any rules already saved for that date or later. Today’s categories and spending stay as recorded.</p>
   <fieldset disabled={!b.canWrite||working} className="space-y-4">
    <details className="budget-settings-help budget-rollover-categories"><summary className="font-semibold">Categories in the next budget</summary><div className="space-y-3">
@@ -61,7 +61,7 @@ function RolloverForm({close}:{close:()=>void}){
    {intent.rules.map(r=>{const exists=r.id==='other'||intent.limits.some(l=>l.id===r.id);return <div key={r.id} className="budget-rollover-rule space-y-2"><label className="grid gap-2"><span className={fieldLabel}>{name(r.id)}{!exists?' · removed from next budget':''}</span><Select ariaLabel={`Balance rule for ${name(r.id)}`} value={r.mode} onChange={v=>rule(r.id,v as RolloverRule['mode'],v==='transfer'?(r.id==='other'?intent.limits[0]?.id??null:'other'):null)}>{exists&&<option value="carry">Roll the signed balance into this category</option>}<option value="retain">Keep positive money aside; shortfalls reduce Other</option><option value="release">Start fresh; keep the signed variance in history</option>{targets.some(t=>t.id!==r.id)&&<option value="transfer">Move the signed balance to another category</option>}</Select></label><p className="detail-copy text-muted">{ruleExplanation[r.mode]}</p>{r.mode==='transfer'&&<label className="grid gap-2"><span className={fieldLabel}>Where should it go?</span><Select ariaLabel={`Balance destination for ${name(r.id)}`} value={r.target??''} onChange={v=>rule(r.id,'transfer',v)}><option value="">Choose destination</option>{targets.filter(t=>t.id!==r.id).map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</Select></label>}</div>})}
    <p className="detail-copy text-muted">Kept-aside money cannot be spent through an everyday category. To use it later, change its rule to roll forward or move it to a named category. Starting fresh releases its budget reservation and records any positive or negative variance; it does not transfer bank money.</p>
    </fieldset>
-   <h5 className="font-semibold">2 · Review the signed balance effects</h5>
+   <h5 className={sectionTitle}>2 · Review the signed balance effects</h5>
    <Button disabled={total>BigInt(pool)||intent.rules.some(r=>r.mode==='transfer'&&!r.target)} onClick={()=>void review()}>Review rollover effects</Button>
   </fieldset>
   {working&&<div role="status" className="space-y-3"><p>Checking category balances and the next budget… No rollover change has been saved.</p>{b.impactPreparation&&<OperationProgress label="Complete checks saved" progress={{kind:'determinate',current:b.impactPreparation.completed,total:b.impactPreparation.total}}/>}</div>}{error&&<p role="alert" className="text-neg">{error}</p>}

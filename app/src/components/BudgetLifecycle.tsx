@@ -2,7 +2,7 @@ import { BudgetWorkflowInput, useBudgetWorkflowUI } from './budget/BudgetWorkflo
 import { ConsoleModule } from './console/ConsoleHub'
 import { ConsoleDialogButton, ConsoleLink } from './console/ConsoleControls'
 import { ConsoleWarning } from './console/ConsoleParts'
-import { useMoney } from '../views/budget/useMoney'
+import { useMoney } from './budget/useBudgetMoney'
 import { useConsoleDayLabel } from '../hooks/useConsoleDayLabel'
 import BudgetMonths from './budget/BudgetMonths'
 import {useEffect,useRef,useState} from 'react'

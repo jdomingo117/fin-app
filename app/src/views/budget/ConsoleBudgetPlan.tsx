@@ -8,7 +8,7 @@ import { ConsolePills } from '../../components/console/ConsolePills'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
 import { budgetValueQualification, type BudgetPresentation, type BudgetValue as Value } from '../../lib/budgetPresentation'
 import { budgetSheet, budgetSplit, evenPace } from '../../lib/budgetSheet'
-import { useMoney } from './useMoney'
+import { useMoney } from '../../components/budget/useBudgetMoney'
 
 const columns = [
   { value: 'planned', label: 'Planned' },

@@ -1,5 +1,5 @@
 import { ConsoleWarning, ConsoleRow } from '../console/ConsoleParts'
-import { useMoney } from '../../views/budget/useMoney'
+import { useMoney } from './useBudgetMoney'
 import type {Snapshot} from '../../lib/budgetWorkspace'
 import {fmtCents} from '../../data'
 

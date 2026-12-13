@@ -1,7 +1,7 @@
 import { ConsoleModule } from '../console/ConsoleHub'
 import { ConsoleButton } from '../console/ConsoleControls'
 import { ConsoleMeter, ConsoleWarning } from '../console/ConsoleParts'
-import { useMoney } from '../../views/budget/useMoney'
+import { useMoney } from './useBudgetMoney'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
 import { useEffect, useRef, useState } from 'react'
 import { useBudget } from '../../contexts/BudgetContext'

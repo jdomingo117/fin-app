@@ -9,11 +9,11 @@ export default function BudgetAmountInput({ label, value, onChange, column, onKe
   column?: string
   onKeyDown?: KeyboardEventHandler<HTMLInputElement>
 }) {
-  const { consoleStyle, redacted, money } = useBudgetWorkflowUI()
+  const { formatIdleAmount, redacted, money } = useBudgetWorkflowUI()
   const [entry, setEntry] = useState(() => moneyEntry(value))
   const [focused, setFocused] = useState(false)
   const amount = parseBudgetMoney(entry)
-  const formatted = consoleStyle && !redacted && !focused && amount !== null
+  const formatted = formatIdleAmount && !redacted && !focused && amount !== null
   return <BudgetWorkflowInput className={`budget-input tabular-nums${column ? ' budget-sheet-input' : ''}`} aria-label={label}
     inputMode="decimal" required pattern={formatted ? undefined : '[0-9]+(\\.[0-9]{1,2})?'}
     value={formatted ? money(amount) : entry} data-sheet-input={column} onKeyDown={onKeyDown}

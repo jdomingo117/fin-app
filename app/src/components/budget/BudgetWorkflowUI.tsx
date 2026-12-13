@@ -1,5 +1,5 @@
 import { createContext, useContext, type ComponentProps, type ComponentPropsWithoutRef } from 'react'
-import { fmtCents } from '../../data'
+import { budgetMoney } from './useBudgetMoney'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
 import { Button, DateInput, Select } from '../Controls'
 import { ConsoleDialogButton, ConsoleSelect } from '../console/ConsoleControls'
@@ -13,11 +13,27 @@ function ConsoleDateInput({ className = '', ...props }: ComponentProps<typeof Da
 const classic = {
   Button, Select, DateInput, fieldLabel: 'field-label',
   review: 'outcome-panel', table: 'data-table', tableScroll: 'data-table-wrap',
+  formatIdleAmount: false,
+  setup: {
+    resumeClass: 'budget-setup-resume', progressClass: 'budget-setup-progress',
+    heading: 'font-semibold', editorHeading: 'font-display text-xl font-bold',
+    savedHeading: 'font-display text-xl font-semibold', card: 'glass p-5',
+    savedCard: 'budget-saved-draft', surface: undefined,
+    protectInlineEdits: false, retryInsideEditor: false, fundingHeading: false,
+  },
 }
 const consoleUI = {
   Button: ConsoleDialogButton, Select: ConsoleSelect, DateInput: ConsoleDateInput,
   fieldLabel: 'console-budget-field-label', review: 'console-dialog-group',
   table: 'console-budget-table', tableScroll: 'console-budget-table-scroll',
+  formatIdleAmount: true,
+  setup: {
+    resumeClass: 'console-budget-setup-card', progressClass: 'console-budget-setup-progress',
+    heading: 'console-module-title', editorHeading: 'console-module-title',
+    savedHeading: 'console-module-title', card: 'console-budget-setup-card',
+    savedCard: 'console-budget-setup-card', surface: 'hub',
+    protectInlineEdits: true, retryInsideEditor: true, fundingHeading: true,
+  },
 }
 
 export function useBudgetWorkflowUI() {
@@ -26,7 +42,7 @@ export function useBudgetWorkflowUI() {
   return {
     ...(consoleStyle ? consoleUI : classic),
     consoleStyle, redacted,
-    money: redacted ? () => 'Hidden' : fmtCents,
+    money: budgetMoney(redacted),
   }
 }
 

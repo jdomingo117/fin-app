@@ -16,7 +16,7 @@ const routes = {
   income: { path: '/income', ready: '.console-module' },
   expenses: { path: '/expenses', ready: '.console-spending .console-module' },
   recurring: { path: '/expenses', ready: '.console-recurring .console-module', tab: 'Recurring' },
-  budget: { path: '/budget', ready: '.console-budget-workflows .console-module' },
+  budget: { path: '/budget', ready: '.console-budget-workspace .console-module' },
   goals: { path: '/goals', ready: '.console-plan .console-module' },
   bills: { path: '/bills', ready: '.console-plan .console-module' },
   ledger: { path: '/ledger', ready: '.console-ledger-table' },
@@ -37,7 +37,7 @@ const routeRegions: Partial<Record<keyof typeof routes, Record<string, string>>>
     bills: '[aria-label="Bills & commitments"]', goals: '[aria-label="Savings goals"]' },
 }
 // Regions that open a sheet over the route instead of scrolling to a module.
-const sheetRegions: Partial<Record<keyof typeof routes, string[]>> = { ledger: ['detail', 'dialogs'] }
+const sheetRegions: Partial<Record<keyof typeof routes, string[]>> = { ledger: ['detail', 'dialogs'], budget: ['workflows'] }
 const widths = [320, 390, 768, 1024, 1440] as const
 const height = 900
 const layer = (page: Page) => page.locator('.console-route-layer:not([inert])')
@@ -79,11 +79,39 @@ async function capture(page: Page, directory: string, name: string, options: { s
   if (!options.keepPointer) await page.mouse.move(0, height - 1)
   await settle(page)
   const overflow = await layer(page).evaluate(node => [
-    document.documentElement, ...node.querySelectorAll('.console-designed-scroll, .console-hub-scroll, .console-home'),
+    document.documentElement, ...node.querySelectorAll('.console-designed-scroll, .console-hub-scroll, .console-home, .console-budget-workspace'),
     ...document.querySelectorAll('[aria-modal="true"]'),
   ].some(container => container.scrollWidth > container.clientWidth + 1))
   expect(overflow, name + ' scrolls horizontally').toBe(false)
   await page.screenshot({ path: resolve(directory, name + '.jpg'), quality: 85, animations: 'disabled' })
+}
+
+async function captureBudgetWorkflows(page: Page, directory: string, width: number) {
+  const budget = layer(page)
+  const views = budget.getByRole('group', { name: 'Budget views' })
+  await views.getByRole('button', { name: 'My plan' }).click()
+  await capture(page, directory, width + '-my-plan', { selector: '[aria-label="Your allowances"]' })
+  await views.getByRole('button', { name: 'Look back' }).click()
+  await expect(budget.locator('[data-months-line]').first()).toBeVisible()
+  await capture(page, directory, width + '-look-back', { selector: '[aria-label="Month by month"]' })
+  const settings = budget.getByRole('button', { name: 'Accounts & settings' })
+  await captureSheet(page, directory, width + '-settings', settings, page.getByRole('dialog', { name: 'Budget settings' }), 'Close')
+  await settings.click()
+  await page.getByRole('button', { name: 'Change budget frequency' }).click()
+  const frequency = page.getByRole('dialog', { name: 'Budget frequency' })
+  await expect(frequency.getByRole('form', { name: 'Change frequency preview' })).toBeVisible()
+  await capture(page, directory, width + '-frequency')
+  await page.evaluate(() => document.documentElement.classList.add('redacted'))
+  await expect(frequency).not.toContainText(/[$]\d/)
+  await capture(page, directory, width + '-frequency-hidden')
+  await frequency.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(frequency).toHaveCount(0)
+  await views.getByRole('button', { name: 'My plan' }).click()
+  const allowances = budget.getByRole('region', { name: 'Your allowances' })
+  await expect(allowances).not.toContainText(/[$]\d/)
+  await expect(allowances.locator('[data-meter]')).toHaveCount(0)
+  await capture(page, directory, width + '-my-plan-hidden', { selector: '[aria-label="Your allowances"]' })
+  await page.evaluate(() => document.documentElement.classList.remove('redacted'))
 }
 
 async function captureChartStates(page: Page, directory: string) {
@@ -186,6 +214,7 @@ for (const name of selectedRoutes) {
       for (const [region, selector] of Object.entries(regions)) {
         if (!requestedRegion || requestedRegion === region) await capture(page, directory, width + '-' + region, { selector })
       }
+      if (name === 'budget' && requestedRegion === 'workflows') await captureBudgetWorkflows(page, directory, width)
       if (sheets.includes('detail') && (!requestedRegion || requestedRegion === 'detail')) {
         await captureSheet(page, directory, width + '-detail', ledgerRow(page), page.getByRole('dialog', { name: 'Market grocer' }),
           'Close transaction detail')
@@ -228,8 +257,7 @@ for (const name of selectedRoutes) {
     if (name === 'budget') {
       const budget = layer(page)
       await expect(budget.locator('figcaption', { hasText: 'Progress hidden' })).toHaveCount(1)
-      // Rendered text only: Look back stays in the page, hidden, and 6B-2 rebuilds it. The estimate's
-      // "at least $25" is the fixed rule threshold, not an amount of the owner's.
+      // The estimate's fixed policy threshold remains visible with balances hidden.
       const shown = await budget.evaluate(node => (node as HTMLElement).innerText.replace('at least $25', ''))
       expect(shown).not.toMatch(/\$[\d,]+/)
       await expect(budget.locator('.console-orb-progress, .console-meter, [data-meter]')).toHaveCount(0)

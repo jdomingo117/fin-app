@@ -128,3 +128,9 @@
   .console-budget-table-edit :is(th, td) { padding-inline: 5px; }
   .console-budget-table-edit .console-budget-input { padding-inline: 5px; }
 }
+
+.console-budget-workspace { min-inline-size: 0; }
+.console-budget-workspace fieldset { min-inline-size: 0; }
+.console-budget-workspace :is(#budget-figures, #budget-guide):focus { box-shadow: var(--console-ring); }
+.console-budget-save-result:focus-visible { border-radius: var(--console-button-radius); }
+.console-budget-panel .budget-assistance-milestones { display: flex; flex-wrap: wrap; gap: 8px; }

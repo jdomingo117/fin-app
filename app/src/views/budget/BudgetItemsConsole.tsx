@@ -13,7 +13,7 @@ import { useConsoleDayLabel } from '../../hooks/useConsoleDayLabel'
 import { IMPORT_GAP_NOTE } from '../../lib/budgetBillSuggestions'
 import type { BudgetItem, BudgetItemConfig } from '../../lib/budgetItems'
 import type { BudgetPresentation } from '../../lib/budgetPresentation'
-import { useMoney } from './useMoney'
+import { useMoney } from '../../components/budget/useBudgetMoney'
 
 const typeLabel = { bill: 'Regular bill', reserve: 'Set-aside fund', goal: 'Savings goal', contribution: 'Planned transfer' }
 

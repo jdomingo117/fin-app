@@ -2,7 +2,6 @@ import ConsoleBudgetEntry from './ConsoleBudgetEntry'
 import { BudgetWorkflowConsole } from '../../components/budget/BudgetWorkflowUI'
 import { useOutletContext } from 'react-router-dom'
 import { BUDGET_ENABLED } from '../../lib/budgetWorkspace'
-import '../budget.css'
 import { useBudgetItems } from '../../components/BudgetItems'
 import BudgetItemsConsole from './BudgetItemsConsole'
 import BudgetCategories from './BudgetCategories'
@@ -68,8 +67,7 @@ export default function ConsoleBudget() {
     tabs={s?.plan ? <BudgetViewPills view={view} onView={setView}/> : undefined}
     filters={s ? <BudgetPeriodControls presentation={presentation} onSettings={() => setSettingsOpen(true)}/> : undefined}
     entry={route?.entry?.id === 'budget' ? route.entry : undefined} onBack={() => route?.back()} redacted={redacted}>
-  {/* Setup, My plan, Look back and the save banners keep their workflow-hub look in console-budget-workflows until 6B-2. */}
-  <div className="console-budget-workflows"><div ref={root} className="budget-workspace console-budget-workspace">
+  <div ref={root} className="console-budget-workspace">
     {settingsOpen&&s?.plan&&<BudgetSettings consoleStyle onClose={()=>setSettingsOpen(false)}/>}
     {coverageOpen&&s&&!s.plan&&role==='owner'&&<BudgetTaskPanel consoleStyle title="Account history coverage" onClose={()=>setCoverageOpen(false)} resetKey={s.source_revision} completion="recovery"><BudgetHistoryCoverage/></BudgetTaskPanel>}
     <ConsoleBudgetNotices workspace={w} unavailable={unavailable}/>
@@ -91,6 +89,6 @@ export default function ConsoleBudget() {
       <div hidden={view!=='overview'}>{items&&<BudgetItemsConsole model={items} redacted={redacted}/>}</div>
       <div id="budget-controls" tabIndex={-1}><BudgetLifecycle consoleStyle active={view==='history'} onOpen={()=>setView('history')}/></div>
     </>:s&&!loading?<ConsoleBudgetEntry workspace={w}/>:null}
-  </div></div>
+  </div>
   </ConsoleHub></BudgetWorkflowConsole.Provider>
 }

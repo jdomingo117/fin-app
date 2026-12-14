@@ -14,6 +14,7 @@ const routes = {
   overview: { path: '/dashboard?hub=overview', ready: '.console-overview .console-row' },
   accounts: { path: '/accounts', ready: '.console-module' },
   income: { path: '/income', ready: '.console-module' },
+  projections: { path: '/income', ready: '.console-income-projections :is(#goal-assumptions-heading, [aria-label="Strategic projections"])', tab: 'Strategic projections' },
   expenses: { path: '/expenses', ready: '.console-spending .console-module' },
   recurring: { path: '/expenses', ready: '.console-recurring .console-module', tab: 'Recurring' },
   budget: { path: '/budget', ready: '.console-budget-workspace .console-module' },
@@ -357,6 +358,10 @@ for (const name of selectedRoutes) {
       await expect(income).not.toContainText(/\$[\d,]+/)
       await expect(income.locator('.console-plot-scrubber, .console-chart-values, .console-meter')).toHaveCount(0)
     }
+    if (name === 'projections') {
+      await expect(layer(page).getByText('Show balances to view projections.')).toBeVisible()
+      await expect(layer(page)).not.toContainText(/\$[\d,]+/)
+    }
     if (name === 'budget') {
       const budget = layer(page)
       await expect(budget.locator('figcaption', { hasText: 'Progress hidden' })).toHaveCount(1)
@@ -404,7 +409,7 @@ for (const name of selectedRoutes) {
     }
     const selector = requestedRegion ? regions[requestedRegion] : undefined
     await capture(page, directory, selector ? `1440-${requestedRegion}-redacted` : '1440-redacted', { selector })
-    if (['home', 'overview', 'accounts', 'income', 'expenses', 'recurring', 'goals', 'bills', 'ledger', 'ingestion', 'transfers', 'settings'].includes(name) && !requestedRegion) {
+    if (['home', 'overview', 'accounts', 'income', 'projections', 'expenses', 'recurring', 'goals', 'bills', 'ledger', 'ingestion', 'transfers', 'settings'].includes(name) && !requestedRegion) {
       await page.setViewportSize({ width: 390, height })
       await capture(page, directory, '390-redacted')
     }

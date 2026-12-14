@@ -410,7 +410,7 @@ test('Accounts & settings opens a Console sheet and restores focus from a nested
   const coverage = settings.getByRole('button', { name: 'Review account history coverage' })
   await coverage.press('Enter')
   const task = page.getByRole('dialog', { name: 'Account history coverage' })
-  await expect(task).toBeVisible()
+  await expect(task.getByRole('heading', { name: 'Account history dates' })).toBeFocused()
   await task.getByRole('button', { name: 'Back to budget settings' }).press('Enter')
   await expect(coverage).toBeFocused()
   await page.keyboard.press('Escape')

@@ -90,14 +90,11 @@ Classic removal needs separate owner approval after the window.
   `c5ffa64` through PR #30, Phase 6B-2 (Budget workflows) squash-merged as `e6a0d4d` through
   PR #31, and Phase 6C (Ingestion and Transfers) passed all five CI checks at `7778c37` and
   squash-merged as `198adc3` through PR #32. Phase 6D (Settings, Control Centre, Home polish
-  and application-wide balance redaction persistence) is complete and gate-verified on
-  `codex/console-v2-settings-home`, awaiting owner review before pushing, opening a PR,
-  merging, or starting Phase 7 close-out. Its checklist, captures, Classic verification and
-  real-data check are in the plan's latest handoff, and all deferred reliability and close-out
-  items (throttled Budget refresh wording, Month by month stale-source retry, intermittent
-  frequency-preview watch item, Ledger copy and narrow-screen polish, `console-accounts.spec.ts:305`
-  mid-animation axe flake, and Classic retirement) remain preserved. Classic removal still needs
-  separate approval.
+  and application-wide balance redaction persistence) passed all five CI checks at `241d677`
+  and squash-merged through PR #33 as `4745360`. Phase 7 starts from that revision on
+  `codex/console-v2-closeout`. Follow the
+  [Phase 7 checklist](docs/design/console-v2-plan.md#phase-7--close-out) for the remaining
+  presentation, reliability and verification work. Classic retirement needs separate approval.
 - **CI note.** WebKit has crashed during `page.goto` in three recent CI runs
   ("Page crashed" or "internal error"), on different tests. It's a browser
   failure, not an assertion, but it makes WebKit results noisy.

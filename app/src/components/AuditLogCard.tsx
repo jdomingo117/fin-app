@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient'
 import Tile from './Tile'
 import { InlineActivity } from './OperationStatus'
 
-interface AuditRow {
+export interface AuditRow {
   id: number
   occurred_at: string
   action: string
@@ -13,15 +13,7 @@ interface AuditRow {
   metadata: Record<string, unknown>
 }
 
-/**
- * Security event viewer.
- *
- * Read-only by construction, not by convention: `authenticated` holds SELECT
- * on audit_log and nothing else, and the rows visible here are limited by RLS
- * to tenants the viewer administers. There is no UI for editing an entry
- * because the database rejects the attempt.
- */
-export default function AuditLogCard() {
+export function useAuditLog() {
   const [rows, setRows] = useState<AuditRow[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -37,6 +29,20 @@ export default function AuditLogCard() {
     }
     void load()
   }, [])
+
+  return { rows, loading }
+}
+
+/**
+ * Security event viewer.
+ *
+ * Read-only by construction, not by convention: `authenticated` holds SELECT
+ * on audit_log and nothing else, and the rows visible here are limited by RLS
+ * to tenants the viewer administers. There is no UI for editing an entry
+ * because the database rejects the attempt.
+ */
+export default function AuditLogCard() {
+  const { rows, loading } = useAuditLog()
 
   return (
     <Tile title="Security log" span={3}>

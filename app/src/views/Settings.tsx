@@ -3,17 +3,12 @@ import { Screen, ViewHeader, Grid } from '../components/Screen'
 import Tile from '../components/Tile'
 import { Button, Switch } from '../components/Controls'
 import { useView } from '../router'
-import { useData } from '../contexts/DataContext'
-import { useAuth } from '../contexts/AuthContext'
-import { supabase } from '../lib/supabaseClient'
 import {
   PasswordCard, EmailCard, SessionsCard, DangerZoneCard,
 } from '../components/AccountSecurity'
 import AuditLogCard from '../components/AuditLogCard'
-import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
-import { useRedactBalances } from '../hooks/useRedactBalances'
-import { ConsoleSettingsControls } from '../components/console/ConsolePreferences'
-import './console-settings.css'
+import ConsoleSettings from './settings/ConsoleSettings'
+import { useSettingsWorkspace } from './settings/useSettingsWorkspace'
 
 const ACCENTS = [
   { name: 'Mint', accent: '#11b596', ink: '#0a7d67' },
@@ -23,63 +18,41 @@ const ACCENTS = [
 ]
 
 export default function Settings() {
-  const { motionOn, setMotionOn, dark, setDark, toast, theme, setTheme } = useView()
-  const { profile, isAdmin, refreshProfile } = useData()
-  const { user, signOut: doSignOut } = useAuth()
-  const redact = useRedactBalances()
-  const consoleStyle = theme === 'console'
+  const { theme } = useView()
+  if (theme === 'console') return <ConsoleSettings />
+  return <ClassicSettings />
+}
+
+function ClassicSettings() {
+  const { motionOn, setMotionOn, dark, setDark, setTheme } = useView()
+  const {
+    profile,
+    isAdmin,
+    user,
+    redact,
+    toggleRedact,
+    initials,
+    editingCallsign,
+    newCallsign,
+    setNewCallsign,
+    isSaving,
+    startEditingCallsign,
+    cancelEditingCallsign,
+    saveCallsign,
+    signOut,
+  } = useSettingsWorkspace()
   const [accent, setAccent] = useState('Mint')
-  
-  const [editingCallsign, setEditingCallsign] = useState(false)
-  const [newCallsign, setNewCallsign] = useState(profile.callsign)
-  const [isSaving, setIsSaving] = useState(false)
-  useUnsavedChanges(editingCallsign && newCallsign !== profile.callsign)
-
-  const saveCallsign = async () => {
-    if (!newCallsign.trim() || newCallsign === profile.callsign) {
-      setEditingCallsign(false)
-      return
-    }
-    setIsSaving(true)
-    try {
-      const { error } = await supabase.functions.invoke('update-callsign', { body: { callsign: newCallsign } })
-      if (error) throw error
-      await refreshProfile()
-      setEditingCallsign(false)
-    } catch (error) {
-      toast({ title: 'Error updating callsign', sub: error instanceof Error ? error.message : 'Could not refresh your profile.', tone: 'error' })
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
-  const initials =
-    profile.callsign
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase() ?? '')
-      .join('') || '—'
-
-  // AuthContext revokes every refresh token for this user (scope: 'global')
-  // and clears state; the route guards then redirect to /login.
-  const signOut = () => doSignOut()
 
   const pickAccent = (a: (typeof ACCENTS)[number]) => {
     setAccent(a.name)
     document.documentElement.style.setProperty('--color-accent', a.accent)
     document.documentElement.style.setProperty('--color-accent-ink', a.ink)
   }
-  const toggleRedact = () => {
-    document.documentElement.classList.toggle('redacted', !redact)
-  }
 
   return (
     <Screen>
-      {!consoleStyle && <ViewHeader index="⚙ — Configuration" title="Settings" sub="Interface, identity & preferences" />}
-      {consoleStyle && <ConsoleSettingsControls redact={redact} toggleRedact={toggleRedact} />}
+      <ViewHeader index="⚙ — Configuration" title="Settings" sub="Interface, identity & preferences" />
       <Grid>
-        {!consoleStyle && <>
         <Tile title="Interface" span={2}>
           <Switch on={dark} onToggle={() => setDark(!dark)} label="Dark mode" />
           <div className="border-t border-[var(--hair-soft)]" />
@@ -104,8 +77,6 @@ export default function Settings() {
           <div className="mt-4 detail-copy">{accent}</div>
         </Tile>
 
-        </>}
-
         <Tile title="Profile" span={3}>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
@@ -123,13 +94,13 @@ export default function Settings() {
                       className="bg-[var(--input-bg)] border border-[var(--hair)] rounded px-2 py-1 text-[16px] font-semibold text-ink outline-none focus:border-accent flex-1"
                       autoFocus
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter') saveCallsign()
-                        if (e.key === 'Escape') setEditingCallsign(false)
+                        if (e.key === 'Enter') void saveCallsign()
+                        if (e.key === 'Escape') cancelEditingCallsign()
                       }}
                       disabled={isSaving}
                     />
-                    <button 
-                      onClick={saveCallsign} 
+                    <button
+                      onClick={() => void saveCallsign()}
                       disabled={isSaving}
                       className="text-[12px] font-bold text-accent hover:opacity-80 disabled:opacity-50"
                     >
@@ -139,8 +110,8 @@ export default function Settings() {
                 ) : (
                   <div className="flex items-center gap-2 group">
                     <div className="text-[16px] font-semibold">{profile.callsign}</div>
-                    <button 
-                      onClick={() => { setNewCallsign(profile.callsign); setEditingCallsign(true); }}
+                    <button
+                      onClick={startEditingCallsign}
                       className="min-h-11 min-w-11 grid place-items-center text-muted hover:text-ink"
                       aria-label="Edit callsign"
                     >

@@ -11,8 +11,8 @@ import { InlineActivity } from '../components/OperationStatus'
 const INPUT =
   'min-h-[42px] w-full rounded-[10px] border border-[var(--hair)] bg-[var(--input-bg)] px-3 text-[14px] outline-none focus:border-accent focus:ring-4 focus:ring-[var(--accent-wash)]'
 
-/** Password rotation, with the current password re-verified first. */
-export function PasswordCard() {
+/** Shared password rotation state and submit handler. */
+export function usePasswordRotation() {
   const { user } = useAuth()
   const { toast } = useView()
   const [current, setCurrent] = useState('')
@@ -46,6 +46,13 @@ export function PasswordCard() {
     await supabase.auth.signOut({ scope: 'others' })
     toast({ title: 'Password updated', sub: 'Other devices have been signed out.' })
   }
+
+  return { hasPassword, current, setCurrent, next, setNext, confirm, setConfirm, saving, problems, mismatch, canSubmit, submit }
+}
+
+/** Password rotation, with the current password re-verified first. */
+export function PasswordCard() {
+  const { hasPassword, current, setCurrent, next, setNext, confirm, setConfirm, saving, problems, mismatch, canSubmit, submit } = usePasswordRotation()
 
   if (!hasPassword) {
     return (
@@ -89,8 +96,8 @@ export function PasswordCard() {
   )
 }
 
-/** Email change, confirmed at both the old and new address. */
-export function EmailCard() {
+/** Shared email change state and submit handler. */
+export function useEmailChange() {
   const { user } = useAuth()
   const { toast } = useView()
   const [email, setEmail] = useState('')
@@ -107,10 +114,17 @@ export function EmailCard() {
     if (result.ok) setEmail('')
   }
 
+  return { currentEmail: user?.email ?? '—', email, setEmail, saving, submit }
+}
+
+/** Email change, confirmed at both the old and new address. */
+export function EmailCard() {
+  const { currentEmail, email, setEmail, saving, submit } = useEmailChange()
+
   return (
     <Tile title="Email" span={2}>
       <p className="text-[13px] text-muted">
-        Currently <span className="font-medium text-ink">{user?.email ?? '—'}</span>
+        Currently <span className="font-medium text-ink">{currentEmail}</span>
       </p>
       <form onSubmit={submit} className="mt-3 grid gap-3">
         <label className="grid gap-1.5">
@@ -128,7 +142,7 @@ export function EmailCard() {
   )
 }
 
-interface SessionRow {
+export interface SessionRow {
   id: string
   user_agent: string | null
   ip: string | null
@@ -137,8 +151,8 @@ interface SessionRow {
   revoked_at: string | null
 }
 
-/** Signed-in devices, with remote revocation. */
-export function SessionsCard() {
+/** Shared signed-in session list and remote revocation handler. */
+export function useActiveSessions() {
   const { toast } = useView()
   const [rows, setRows] = useState<SessionRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -173,6 +187,13 @@ export function SessionsCard() {
     void load()
   }
 
+  return { rows, loading, revokeOthers }
+}
+
+/** Signed-in devices, with remote revocation. */
+export function SessionsCard() {
+  const { rows, loading, revokeOthers } = useActiveSessions()
+
   return (
     <Tile title="Active sessions" span={3}>
       {loading ? (
@@ -202,8 +223,8 @@ export function SessionsCard() {
   )
 }
 
-/** Data export and account deletion. */
-export function DangerZoneCard() {
+/** Shared JSON export and account deletion handlers. */
+export function useAccountData() {
   const { user, signOut } = useAuth()
   const { toast } = useView()
   const [confirmText, setConfirmText] = useState('')
@@ -252,6 +273,13 @@ export function DangerZoneCard() {
     await signOut()
   }
 
+  return { email: user?.email ?? 'this account', confirmText, setConfirmText, busy, exportData, deleteAccount }
+}
+
+/** Data export and account deletion. */
+export function DangerZoneCard() {
+  const { email, confirmText, setConfirmText, busy, exportData, deleteAccount } = useAccountData()
+
   return (
     <Tile title="Your data" span={3}>
       <div className="grid gap-4 pt-1">
@@ -267,7 +295,7 @@ export function DangerZoneCard() {
         <div className="border-t border-[var(--hair-soft)] pt-4">
           <p className="text-[13px]">Delete account</p>
           <p className="mt-1 text-[12px] text-muted">
-            Permanently removes {user?.email ?? 'this account'} and all its financial records
+            Permanently removes {email} and all its financial records
             after a 30-day grace period. Sign in during that window to cancel.
             Type <kbd className="font-mono font-medium text-ink">DELETE</kbd> to confirm.
           </p>

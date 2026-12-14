@@ -68,3 +68,215 @@
   gap: 10px;
   padding-block: 10px;
 }
+
+.console-settings-stack {
+  display: grid;
+  gap: var(--console-workflow-gap);
+}
+.console-settings-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--console-workflow-gap);
+}
+@media (max-width: 800px) {
+  .console-settings-pair { grid-template-columns: minmax(0, 1fr); }
+}
+
+.console-settings-profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.console-settings-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-inline-size: 0;
+  flex: 1 1 240px;
+}
+.console-settings-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 56px;
+  block-size: 56px;
+  border: 1px solid var(--console-line);
+  border-radius: 16px;
+  background: var(--console-fill);
+  color: var(--console-ink);
+  font: 500 18px/1 var(--font-display);
+}
+.console-settings-profile-copy {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+  flex: 1;
+}
+.console-settings-callsign-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+.console-settings-callsign {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--console-ink);
+  overflow-wrap: anywhere;
+}
+.console-settings-icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--console-control-size);
+  block-size: var(--console-control-size);
+  border-radius: var(--console-button-radius);
+  color: var(--console-label);
+  cursor: pointer;
+}
+.console-settings-icon-button:hover {
+  background: var(--console-fill);
+  color: var(--console-ink);
+}
+.console-settings-callsign-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.console-settings-meta {
+  color: var(--console-label);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.console-settings-strong {
+  color: var(--console-ink);
+  font-weight: 500;
+}
+.console-settings-form {
+  display: grid;
+  gap: 12px;
+}
+.console-settings-form-spaced {
+  margin-block-start: 12px;
+}
+.console-settings-input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding-inline: 12px;
+  font-size: 14px;
+}
+.console-settings-callsign-edit .console-settings-input {
+  flex: 1 1 160px;
+}
+.console-settings-problems {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-inline-start: 18px;
+  color: var(--console-label);
+  font-size: 13px;
+}
+.console-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block-start: 4px;
+}
+.console-settings-list {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.console-settings-list-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding-block-end: 10px;
+  border-block-end: 1px solid var(--console-line);
+}
+.console-settings-list-item:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+.console-settings-row-main {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  flex: 1 1 200px;
+}
+.console-settings-row-title {
+  color: var(--console-ink);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.console-settings-row-meta {
+  color: var(--console-label);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.console-settings-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--console-ink);
+  overflow-wrap: anywhere;
+}
+.console-settings-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 48px;
+  color: var(--console-label);
+  font-size: 13px;
+}
+.console-settings-log-scroll {
+  max-block-size: 320px;
+  overflow-y: auto;
+}
+.console-settings-log-time {
+  flex: none;
+}
+.console-settings-data {
+  display: grid;
+  gap: 16px;
+}
+.console-settings-data-block {
+  display: grid;
+  gap: 8px;
+}
+.console-settings-data-danger {
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--console-line);
+}
+.console-settings-subheading {
+  color: var(--console-ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.console-settings-kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--console-line);
+  border-radius: 6px;
+  background: var(--console-fill);
+  color: var(--console-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+}
+.console-settings-danger-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-block-start: 4px;
+}
+.console-settings-confirm-input {
+  inline-size: min(100%, 160px);
+}

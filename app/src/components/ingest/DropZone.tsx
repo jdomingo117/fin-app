@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { useView } from '../../router'
+import { IconChip, uploadLook } from '../console/IconChip'
 
 /**
  * Drag-and-drop file input.
@@ -18,11 +20,52 @@ export default function DropZone({
 }) {
   const [dragging, setDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const consoleStyle = useView().theme === 'console'
 
   const handle = (file: File | undefined) => {
     if (!file || disabled) return
     if (!/\.csv$/i.test(file.name) && file.type !== 'text/csv') return
     onFile(file)
+  }
+
+  if (consoleStyle) {
+    return (
+      <div
+        onDragOver={(e) => { e.preventDefault(); if (!disabled) setDragging(true) }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDragging(false)
+          handle(e.dataTransfer.files?.[0])
+        }}
+        onClick={() => !disabled && inputRef.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inputRef.current?.click() }
+        }}
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-disabled={disabled}
+        data-dragging={dragging || undefined}
+        data-disabled={disabled || undefined}
+        className="console-dropzone"
+      >
+        <input
+          ref={inputRef}
+          type="file"
+          accept={accept}
+          className="hidden"
+          disabled={disabled}
+          onChange={(e) => { handle(e.target.files?.[0]); e.target.value = '' }}
+        />
+        <IconChip look={uploadLook} />
+        <div className="console-dropzone-copy">
+          <p className="console-dropzone-title">
+            {dragging ? 'Release to upload' : 'Drop a CSV here'}
+          </p>
+          <p className="console-dropzone-sub">or click to browse</p>
+        </div>
+      </div>
+    )
   }
 
   return (

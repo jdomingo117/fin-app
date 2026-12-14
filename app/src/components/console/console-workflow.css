@@ -28,6 +28,7 @@
   gap: var(--console-workflow-gap);
   align-items: start;
 }
+.console-workflow-grid > *, .console-workflow-grid .console-module { min-inline-size: 0; }
 
 .console-workflow-companions { display: grid; gap: var(--console-workflow-gap); min-inline-size: 0; }
 .console-workflow-skeleton > div {

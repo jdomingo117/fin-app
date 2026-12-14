@@ -1,30 +1,19 @@
-import './console-transfers.css'
 import { Screen, ViewHeader, Grid } from '../components/Screen'
 import Tile from '../components/Tile'
 import OskoLinker from '../components/OskoLinker'
 import { Button } from '../components/Controls'
-import { ConsoleModule } from '../components/console/ConsoleHub'
 import { useView, navNumber } from '../router'
+import ConsoleTransfers from './transfers/ConsoleTransfers'
 
 /** Dedicated decision inbox for bank-to-bank and bank-to-investment movements.
  * Statement import deliberately lives elsewhere: this page can be revisited
  * whenever the rail badge reports pending work, without carrying upload state. */
 export default function TransferReview() {
-  const { go, theme } = useView()
-  if (theme === 'console') return <Screen>
-    <div className="console-workflow-grid">
-      <Tile title="Reconciliation queue" className="workflow-surface min-w-0"><OskoLinker /></Tile>
-      <aside className="console-workflow-companions" aria-label="Transfer context">
-        <ConsoleModule title="How decisions work">
-          <div className="grid justify-items-start gap-3">
-            <p className="text-muted">Confirm movements between your accounts as internal transfers. Halcyon excludes them from income and spending.</p>
-            <p className="text-muted">Choose “Count as regular activity” for payments or deposits that belong in income or spending.</p>
-            <Button variant="ghost" onClick={() => go('ingestion')}>Import a statement</Button>
-          </div>
-        </ConsoleModule>
-      </aside>
-    </div>
-  </Screen>
+  return useView().theme === 'console' ? <ConsoleTransfers /> : <ClassicTransferReview />
+}
+
+function ClassicTransferReview() {
+  const { go } = useView()
 
   return (
     <Screen>

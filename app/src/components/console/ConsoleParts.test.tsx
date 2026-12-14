@@ -4,7 +4,8 @@ import { ConsoleBarChart, ConsoleLineChart } from './ConsoleCharts'
 import { ConsoleButton, ConsoleLink, ConsoleSelect, ConsoleSwitch } from './ConsoleControls'
 import { ConsoleEmpty, ConsoleMeter, ConsoleRow, ConsoleStat, SignedAmount } from './ConsoleParts'
 import { ConsolePills } from './ConsolePills'
-import { accountLook, billLook, budgetCategoryLook, goalLook } from './IconChip'
+import { accountLook, billLook, budgetCategoryLook, goalLook, transferLook, uploadLook } from './IconChip'
+import { ConsoleConfirmDialog } from './ConsoleConfirmDialog'
 
 describe('Console amounts and meters', () => {
   it('formats cents and marks the sign, with zero left neutral', () => {
@@ -81,11 +82,27 @@ it('presents a labelled stat and an empty state with an action', () => {
   expect(html).toContain('href="/ingestion"')
 })
 
-it('provides stable chip looks for categories and every account type', () => {
+it('provides stable chip looks for categories, workflows and every account type', () => {
   expect(budgetCategoryLook('Custom').hue).toBe(budgetCategoryLook('Custom').hue)
   expect(budgetCategoryLook('Groceries').glyph).toBe('bag')
   expect(goalLook.glyph).not.toBe(billLook.glyph)
+  expect(uploadLook.glyph).toBe('doc')
+  expect(transferLook.glyph).toBe('transfer')
   for (const type of ['Liquid', 'Savings', 'Invest', 'Credit Card', 'Debt', 'Loan'] as const) {
     expect(accountLook(type).glyph).toBeTruthy()
   }
+})
+
+it('renders nothing when ConsoleConfirmDialog is closed', () => {
+  const html = renderToStaticMarkup(
+    <ConsoleConfirmDialog
+      open={false}
+      title="Confirm transfer"
+      description="Exclude from income and spending."
+      confirmLabel="Confirm"
+      onConfirm={() => undefined}
+      onCancel={() => undefined}
+    />,
+  )
+  expect(html).toBe('')
 })

@@ -34,7 +34,8 @@ a.console-link { display: inline-flex; align-items: center; }
 .console-stat-value { font: 200 clamp(38px, 5vw, 48px)/1.05 var(--font-display); letter-spacing: -.025em; }
 .console-stat[data-size="small"] .console-stat-value { font: 300 22px/1.25 var(--font-display); letter-spacing: normal; }
 
-.console-rows { display: grid; gap: 2px; margin-inline: -10px; }
+.console-rows { display: grid; gap: 2px; margin-inline: -10px; min-inline-size: 0; }
+.console-rows > li { min-inline-size: 0; }
 .console-row {
   inline-size: 100%;
   display: flex;
@@ -185,8 +186,8 @@ button.console-row:is(:hover, [aria-pressed="true"]) { background: rgb(255 255 2
 .console-dialog input[type="checkbox"] { accent-color: #fff; }
 .console-dialog-field { display: grid; gap: 6px; color: var(--console-label); font-size: 13px; }
 .console-dialog-field :is(select, input) { color: var(--console-ink); }
-.console-warning { display: flex; align-items: flex-start; gap: 8px; color: var(--color-warn); font-size: 13px; line-height: 1.5; }
-.console-warning svg { flex: none; margin-block-start: 2px; }
+.console-warning { display: flex; align-items: flex-start; gap: 8px; color: var(--console-ink); font-size: 13px; line-height: 1.5; }
+.console-warning svg { flex: none; margin-block-start: 2px; color: var(--color-warn); }
 .console-impact { display: grid; gap: 12px; font-size: 14px; }
 .console-impact dl { display: grid; gap: 8px; }
 .console-impact dt { color: var(--console-label); font-size: 13px; }
@@ -289,3 +290,33 @@ button.console-row:is(:hover, [aria-pressed="true"]) { background: rgb(255 255 2
 .console-category-delta { inline-size: 6ch; text-align: end; font-size: 13px; color: var(--console-label); white-space: nowrap; }
 .console-category-delta[data-tone="worse"] { color: var(--color-console-neg); }
 .console-category-delta[data-tone="better"] { color: var(--color-console-pos); }
+
+/* Operation status panels inside Console workflows: Console fill, white progress and no Classic accent wash. */
+.console-operation-panel {
+  border-color: var(--console-line);
+  border-radius: var(--console-card-radius);
+  background: var(--console-fill);
+  color: var(--console-ink);
+}
+.console-operation-panel .control-label { color: var(--console-ink); font-weight: 500; }
+.console-operation-panel .body-copy,
+.console-operation-panel .detail-copy { color: var(--console-label); }
+.console-operation-panel .operation-activity {
+  border-color: var(--console-line);
+  background: var(--console-fill);
+  color: var(--console-ink);
+}
+.console-operation-panel .operation-steps__item { color: var(--console-label); }
+.console-operation-panel .operation-steps__item--current { background: var(--console-fill); color: var(--console-ink); }
+.console-operation-panel .operation-steps__label { font-weight: 500; }
+.console-operation-panel .operation-steps__detail { color: var(--console-label); }
+.console-operation-panel .operation-steps__mark--upcoming { border-color: var(--console-line); background: transparent; }
+.console-operation-panel .operation-progress__count { color: var(--console-ink); }
+.console-operation-panel .operation-progress__meter {
+  background: rgb(255 255 255 / .14);
+  color: var(--console-ink);
+  accent-color: #fff;
+}
+.console-operation-panel .operation-progress__meter::-webkit-progress-bar { background: rgb(255 255 255 / .14); }
+.console-operation-panel .operation-progress__meter::-webkit-progress-value { background: var(--console-ink); }
+.console-operation-panel .operation-progress__meter::-moz-progress-bar { background: var(--console-ink); }

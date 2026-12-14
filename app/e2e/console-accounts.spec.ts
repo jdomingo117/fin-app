@@ -319,6 +319,10 @@ test('each account dialog is a Console sheet that passes the leftover audit and 
   async function check(name: string) {
     const dialog = page.getByRole('dialog', { name })
     await expect(dialog).toHaveAttribute('data-console-surface', 'sheet')
+    // Axe needs the final paint of both the sheet and its animated backdrop.
+    await expect(dialog.locator('..')).toHaveCSS('opacity', '1')
+    await expect(dialog).toHaveCSS('opacity', '1')
+    await expect(dialog).toHaveCSS('transform', 'none')
     await page.keyboard.press('Tab')
     await auditConsoleChrome(dialog, name)
     await checkDialogAxe(page)

@@ -260,23 +260,27 @@ export function ControlCentre({ onOpenChange, onRest }: { onOpenChange: (open: b
 }
 
 function NoticeStrip({ notices, onOpen }: { notices: ConsoleNotices; onOpen: (kind: NoticeKind) => void }) {
-  if (notices.state === 'checking') return <p className="console-centre-status" role="status" data-console-notices="checking">Checking for notices…</p>
+  if (notices.state === 'checking') {
+    return <GlassSurface as="div" material="hub" className="console-centre-status" role="status" data-console-notices="checking">
+      Checking for notices…
+    </GlassSurface>
+  }
   const gap = noticeGapText(notices.gaps)
   if (notices.state === 'clear') {
     // Only a source that failed stops this being "All caught up". An unopened Budget is named instead.
     const caughtUp = !notices.gaps.failed.length
-    return <div className="console-centre-status" role="status" data-console-notices={caughtUp ? 'clear' : 'incomplete'}>
+    return <GlassSurface as="div" material="hub" className="console-centre-status" role="status" data-console-notices={caughtUp ? 'clear' : 'incomplete'}>
       <strong>{caughtUp ? 'All caught up' : 'Nothing to show'}</strong>
       <span>{caughtUp ? 'Nothing needs your attention right now.' : 'Nothing needs attention in what could be checked.'}{gap ? ` ${gap}` : ''}</span>
-    </div>
+    </GlassSurface>
   }
   return <>
     <FocusRow label="Notices" className="console-centre-cards">
-      {notices.notices.map(item => <button key={item.kind} type="button" data-console-row-item data-console-notice={item.kind}
+      {notices.notices.map(item => <GlassSurface as="button" material="hub" key={item.kind} data-console-row-item data-console-notice={item.kind}
         onClick={() => onOpen(item.kind)}>
         <Icon path={noticeIcons[item.kind]} /><span>{item.label}</span><strong className="tabular-nums">{item.status}</strong>
         <small>{item.detail}</small>
-      </button>)}
+      </GlassSurface>)}
     </FocusRow>
     {(notices.total > notices.notices.length || gap) && <p className="console-centre-note" data-console-notice-note>
       {[notices.total > notices.notices.length ? `Showing ${notices.notices.length} of ${notices.total} notices.` : '', gap].filter(Boolean).join(' ')}

@@ -4,7 +4,6 @@
   --centre-blur: blur(14px);
   --centre-radius: 24px;
   --centre-action-size: 60px;
-  --centre-attention-paint: linear-gradient(155deg, #273349, #1a2234);
   position: fixed;
   inset: 0;
   margin: 0;
@@ -50,12 +49,10 @@
   align-content: center;
   justify-items: start;
   gap: 4px;
-  background: var(--centre-attention-paint);
-  border: 1px solid var(--console-line);
-  border-radius: var(--console-card-radius);
   text-align: start;
   cursor: pointer;
 }
+.console-centre-cards button:hover { border-color: rgb(255 255 255 / .26); }
 .console-centre :is(.console-centre-cards, .console-centre-actions) svg {
   width: 21px;
   fill: none;
@@ -82,9 +79,6 @@
   align-content: center;
   margin: 0 0 12px;
   padding: 15px;
-  border: 1px solid var(--console-line);
-  border-radius: var(--console-card-radius);
-  background: var(--centre-attention-paint);
   font-size: 15px;
   color: var(--console-label);
 }

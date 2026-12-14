@@ -6,12 +6,9 @@
   margin-block-end: var(--console-workflow-gap);
 }
 .console-settings-preferences > :first-child { grid-column: 1 / -1; }
-.console-settings-choices { display: flex; flex-wrap: wrap; gap: 8px; }
-@media (forced-colors: none) {
-  html[data-theme="console"] .console-settings-choices [aria-pressed="true"] {
-    background-color: var(--console-ink);
-    color: var(--console-base);
-  }
+.console-settings-preferences .console-pills {
+  flex-wrap: wrap;
+  margin-block-end: 8px;
 }
 @media (min-width: 1150px) {
   .console-settings-preferences { grid-template-columns: repeat(3, minmax(0, 1fr)); }

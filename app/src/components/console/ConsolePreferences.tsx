@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type SyntheticEvent } from 'react'
-import { Chip } from '../Controls'
 import { useView } from '../../router'
 import { ConsoleSelect, ConsoleSwitch } from './ConsoleControls'
 import { ConsoleModule } from './ConsoleHub'
+import { ConsolePills } from './ConsolePills'
 import { type ConsoleCue } from './SoundEngine'
 import { useConsoleSound } from './ConsoleSound'
 import { effectsTiers, useDefaultEffectsTier, type EffectsTier } from './effectsTier'
@@ -185,7 +185,7 @@ function OverviewRingSetting({ goalId, onChange }: { goalId: string | null; onCh
 
 export function ConsoleSettingsControls({ redact, toggleRedact }: { redact: boolean; toggleRedact: () => void }) {
   const audio = useConsolePreferences()
-  const { setTheme, motionOn, setMotionOn } = useView()
+  const { theme, setTheme, motionOn, setMotionOn } = useView()
   if (!audio) return null
   const { preferences, defaultTier, effectsTier, soundAllowed, setSound, toggle, update, unlock, playFromGesture } = audio
   const motionLocked = effectsTier === 'reduce'
@@ -194,10 +194,15 @@ export function ConsoleSettingsControls({ redact, toggleRedact }: { redact: bool
     : undefined
   return <div className="console-settings-preferences">
     <ConsoleModule title="Appearance">
-      <div className="console-settings-choices" role="group" aria-label="Appearance">
-        <Chip active>Console</Chip>
-        <Chip active={false} onClick={() => setTheme('classic')}>Classic</Chip>
-      </div>
+      <ConsolePills
+        label="Appearance"
+        value={theme}
+        onChange={setTheme}
+        options={[
+          { value: 'console', label: 'Console' },
+          { value: 'classic', label: 'Classic' },
+        ]}
+      />
       <ConsoleSwitch on={redact} onToggle={toggleRedact} label="Redact balances" />
       <OverviewRingSetting goalId={preferences.overviewGoal} onChange={overviewGoal => {
         update({ overviewGoal })

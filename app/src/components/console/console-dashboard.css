@@ -253,6 +253,10 @@
 }
 .console-card-emblem { display: grid; place-items: center; align-self: start; inline-size: 40px; block-size: 40px; border-radius: 50%; background: var(--console-fill); }
 .console-card-emblem svg, .console-utility svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.console-activity-card > .console-icon-chip { align-self: start; }
+.console-card-head { display: flex; align-items: center; gap: 10px; min-inline-size: 0; }
+.console-card-head .console-icon-chip { inline-size: 32px; block-size: 32px; border-radius: 9px; }
+.console-card-head .console-icon-chip svg { inline-size: 16px; block-size: 16px; }
 .console-card-category { color: var(--console-label); font-size: 13px; }
 .console-card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .console-activity-card strong { font-size: 34px; font-weight: 200; letter-spacing: -.02em; line-height: 1.08; }
@@ -391,6 +395,8 @@
   .console-activity-row { padding-block: 8px; }
   .console-activity-card { max-block-size: 145px; padding-block: 12px; }
   .console-card-emblem { inline-size: 30px; block-size: 30px; }
+  .console-activity-card .console-icon-chip { inline-size: 28px; block-size: 28px; border-radius: 8px; }
+  .console-activity-card .console-icon-chip svg { inline-size: 15px; block-size: 15px; }
   .console-category-list { gap: 4px; }
   .console-category-share { font-size: 13px; }
   .console-key-hints { margin-block-start: 4px; }

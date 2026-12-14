@@ -87,13 +87,16 @@ Classic removal needs separate owner approval after the window.
 - **Console v2.** The owner confirmed the [Console v2 plan](docs/design/console-v2-plan.md)
   on 7 December 2026 and accepted the shared foundation gate on 8 December.
   Budget Overview merged as `fbbc9d7` through PR #29, the Budget reliability fix merged as
-  `c5ffa64` through PR #30, and Phase 6B-2 (Budget workflows) passed CI and squash-merged as
-  `e6a0d4d` through PR #31. Phase 6C (Ingestion and Transfers) is complete and gate-verified on
-  `codex/console-v2-ingestion-transfers`, awaiting owner review before pushing, opening a PR,
-  merging, or starting Phase 6D. Its checklist, captures, Classic diff and real-data check are
-  in the plan's latest handoff, and all deferred reliability and privacy items (throttled Budget
-  refresh wording, Month by month stale-source retry, intermittent frequency-preview watch item
-  and Phase 6D hard-reload redaction proposal) remain preserved. Classic removal still needs
+  `c5ffa64` through PR #30, Phase 6B-2 (Budget workflows) squash-merged as `e6a0d4d` through
+  PR #31, and Phase 6C (Ingestion and Transfers) passed all five CI checks at `7778c37` and
+  squash-merged as `198adc3` through PR #32. Phase 6D (Settings, Control Centre, Home polish
+  and application-wide balance redaction persistence) is complete and gate-verified on
+  `codex/console-v2-settings-home`, awaiting owner review before pushing, opening a PR,
+  merging, or starting Phase 7 close-out. Its checklist, captures, Classic verification and
+  real-data check are in the plan's latest handoff, and all deferred reliability and close-out
+  items (throttled Budget refresh wording, Month by month stale-source retry, intermittent
+  frequency-preview watch item, Ledger copy and narrow-screen polish, `console-accounts.spec.ts:305`
+  mid-animation axe flake, and Classic retirement) remain preserved. Classic removal still needs
   separate approval.
 - **CI note.** WebKit has crashed during `page.goto` in three recent CI runs
   ("Page crashed" or "internal error"), on different tests. It's a browser

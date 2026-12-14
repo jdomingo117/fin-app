@@ -181,7 +181,7 @@ html[data-theme="console"] .console-designed-scroll :is(.micro, .uppercase, .fie
   border-radius: 0;
 }
 .console-workflow-hub .console-hub-scroll { padding: 12px var(--console-gutter) max(24px, env(safe-area-inset-bottom)); }
-html[data-theme="console"] :is(.console-workflow-hub, [aria-modal="true"]) :is(.uppercase, .micro, .field-label) { text-transform: none; letter-spacing: normal; }
+html[data-theme="console"] [aria-modal="true"] :is(.uppercase, .micro, .field-label) { text-transform: none; letter-spacing: normal; }
 html[data-theme="console"] :is(.console-workflow-hub, .console-dialog) [data-shared-button] {
   border-radius: var(--console-button-radius);
   min-block-size: var(--console-control-size);

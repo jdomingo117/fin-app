@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type SyntheticEvent } from 'react'
-import { Chip, Select, Switch } from '../Controls'
 import { useView } from '../../router'
+import { ConsoleSelect, ConsoleSwitch } from './ConsoleControls'
 import { ConsoleModule } from './ConsoleHub'
+import { ConsolePills } from './ConsolePills'
 import { type ConsoleCue } from './SoundEngine'
 import { useConsoleSound } from './ConsoleSound'
 import { effectsTiers, useDefaultEffectsTier, type EffectsTier } from './effectsTier'
@@ -172,19 +173,19 @@ function OverviewRingSetting({ goalId, onChange }: { goalId: string | null; onCh
   return <>
     <label className="console-effects-setting">
       <span>Overview ring</span>
-      <Select value={chosen?.id ?? ''} disabled={!goals && !planning.error} describedBy={status ? 'console-overview-ring-status' : undefined}
+      <ConsoleSelect value={chosen?.id ?? ''} disabled={!goals && !planning.error} describedBy={status ? 'console-overview-ring-status' : undefined}
         onChange={value => onChange(value || null)}>
         <option value="">{!goals && !planning.error ? 'Loading goals' : 'Net worth trend'}</option>
         {goals?.map(goal => <option key={goal.id} value={goal.id}>{goal.name}</option>)}
-      </Select>
+      </ConsoleSelect>
     </label>
-    {status && <p id="console-overview-ring-status" className="detail-copy">{status}</p>}
+    {status && <p id="console-overview-ring-status" className="console-dialog-note">{status}</p>}
   </>
 }
 
 export function ConsoleSettingsControls({ redact, toggleRedact }: { redact: boolean; toggleRedact: () => void }) {
   const audio = useConsolePreferences()
-  const { setTheme, motionOn, setMotionOn } = useView()
+  const { theme, setTheme, motionOn, setMotionOn } = useView()
   if (!audio) return null
   const { preferences, defaultTier, effectsTier, soundAllowed, setSound, toggle, update, unlock, playFromGesture } = audio
   const motionLocked = effectsTier === 'reduce'
@@ -193,11 +194,16 @@ export function ConsoleSettingsControls({ redact, toggleRedact }: { redact: bool
     : undefined
   return <div className="console-settings-preferences">
     <ConsoleModule title="Appearance">
-      <div className="console-settings-choices" role="group" aria-label="Appearance">
-        <Chip active>Console</Chip>
-        <Chip active={false} onClick={() => setTheme('classic')}>Classic</Chip>
-      </div>
-      <Switch on={redact} onToggle={toggleRedact} label="Redact balances" />
+      <ConsolePills
+        label="Appearance"
+        value={theme}
+        onChange={setTheme}
+        options={[
+          { value: 'console', label: 'Console' },
+          { value: 'classic', label: 'Classic' },
+        ]}
+      />
+      <ConsoleSwitch on={redact} onToggle={toggleRedact} label="Redact balances" />
       <OverviewRingSetting goalId={preferences.overviewGoal} onChange={overviewGoal => {
         update({ overviewGoal })
         playFromGesture('tab')
@@ -206,7 +212,7 @@ export function ConsoleSettingsControls({ redact, toggleRedact }: { redact: bool
     <ConsoleModule title="Effects and navigation">
       <label className="console-effects-setting">
         <span>Effects tier</span>
-        <Select value={preferences.effectsTier ?? ''} onChange={value => {
+        <ConsoleSelect value={preferences.effectsTier ?? ''} onChange={value => {
           update({ effectsTier: (value || null) as EffectsTier | null })
           playFromGesture('tab')
         }}>
@@ -214,20 +220,20 @@ export function ConsoleSettingsControls({ redact, toggleRedact }: { redact: bool
           <option value="full">Full</option>
           <option value="balanced">Balanced</option>
           <option value="reduce">Reduce effects</option>
-        </Select>
+        </ConsoleSelect>
       </label>
-      <Switch on={motionOn && !motionLocked} disabled={motionLocked}
+      <ConsoleSwitch on={motionOn && !motionLocked} disabled={motionLocked}
         describedBy={motionLocked ? 'console-ambient-motion-status' : undefined}
         onToggle={() => setMotionOn(!motionOn)} label="Ambient motion" />
-      {motionLocked && <p id="console-ambient-motion-status" className="detail-copy">Reduce effects turns off ambient motion.</p>}
-      <Switch on={preferences.startScreen} onToggle={() => toggle('startScreen')} label="Show start screen" />
-      <Switch on={preferences.centreShortcut} onToggle={() => toggle('centreShortcut')} label="Control Centre keyboard shortcut (C)" />
+      {motionLocked && <p id="console-ambient-motion-status" className="console-dialog-note">Reduce effects turns off ambient motion.</p>}
+      <ConsoleSwitch on={preferences.startScreen} onToggle={() => toggle('startScreen')} label="Show start screen" />
+      <ConsoleSwitch on={preferences.centreShortcut} onToggle={() => toggle('centreShortcut')} label="Control Centre keyboard shortcut (C)" />
     </ConsoleModule>
     <ConsoleModule title="Sound">
-      <Switch on={soundAllowed} onToggle={() => setSound(!soundAllowed)} label="Console sound"
+      <ConsoleSwitch on={soundAllowed} onToggle={() => setSound(!soundAllowed)} label="Console sound"
         describedBy={soundStatus ? 'console-sound-status' : undefined} />
-      {soundStatus && <p id="console-sound-status" className="detail-copy">{soundStatus}</p>}
-      <Switch on={preferences.music} onToggle={() => toggle('music')} label="Ambient music" />
+      {soundStatus && <p id="console-sound-status" className="console-dialog-note">{soundStatus}</p>}
+      <ConsoleSwitch on={preferences.music} onToggle={() => toggle('music')} label="Ambient music" />
       <label className="console-volume">
         <span>Master volume</span>
         <span className="console-volume-track"><input aria-label="Master volume" type="range" min={0} max={100} value={preferences.volume} onChange={event => {

@@ -38,10 +38,12 @@ const routeRegions: Partial<Record<keyof typeof routes, Record<string, string>>>
 }
 // Regions that open a sheet over the route instead of scrolling to a module.
 const sheetRegions: Partial<Record<keyof typeof routes, string[]>> = {
+  home: ['cards'],
   ledger: ['detail', 'dialogs'],
   budget: ['workflows'],
   ingestion: ['staged'],
   transfers: ['expanded'],
+  settings: ['centre'],
 }
 const widths = [320, 390, 768, 1024, 1440] as const
 const height = 900
@@ -232,17 +234,67 @@ for (const name of selectedRoutes) {
       }
       return workflow.reply(resource, request, fallback)
     }
+    const plan = planReplies({ goals: true, bills: true })
+    const homeAndBudgetReply = (resource: string, request: Parameters<typeof workflow.reply>[1], fallback: unknown) => {
+      if (resource === 'query-budget') return withBudgetLimits(workflow.reply, budgetLimitFixtures)(resource, request, fallback)
+      return plan.reply(resource, request, fallback)
+    }
     await signInForConsole(page, true, undefined, name === 'recurring'
       ? (resource, request, body) => recurringReply(resource, request, body) ?? workflow.reply(resource, request, body)
-      : name === 'goals' || name === 'bills' ? planReplies({ goals: true, bills: true }).reply
+      : name === 'goals' || name === 'bills' ? plan.reply
+      : name === 'home' ? homeAndBudgetReply
       : name === 'ledger' ? workflowReplies({ ledgerRows: 60 }).reply
       : name === 'ingestion' ? replyWithUploads
       : name === 'budget' && requestedRegion !== 'workflows' ? withBudgetItems(withBudgetLimits(withBudgetForecast(workflow.reply), budgetLimitFixtures))
       : workflow.reply, 'fresh')
+    if (name === 'home') {
+      // Prime Budget, Goals and Bills once so Home renders its populated IconChip cards.
+      for (const path of ['/budget', '/goals', '/bills']) {
+        await open(page, { path, ready: '.console-module' }, true)
+      }
+      await open(page, route, true)
+    }
     for (const width of widths) {
       await page.setViewportSize({ width, height })
-      await open(page, route)
+      await open(page, route, name === 'home')
       if (!requestedRegion || requestedRegion === 'top') await capture(page, directory, width + '-top')
+      if (name === 'home' && (!requestedRegion || requestedRegion === 'cards')) {
+        const homeRoot = layer(page).locator('.console-home')
+        const pickSection = async (toolbarName: string, order: readonly string[], target: string) => {
+          const toolbar = homeRoot.getByRole('toolbar', { name: toolbarName })
+          const active = toolbar.locator('.console-section[data-active="true"]')
+          const from = order.indexOf((await active.getAttribute('aria-label'))!)
+          const to = order.indexOf(target)
+          await active.focus()
+          for (let i = from; i !== to; i += to > from ? 1 : -1) {
+            await page.keyboard.press(to > from ? 'ArrowRight' : 'ArrowLeft')
+          }
+          await expect(toolbar.getByRole('button', { name: target, exact: true })).toHaveAttribute('aria-pressed', 'true')
+        }
+        await homeRoot.getByRole('tab', { name: 'Money', exact: true }).click()
+        await pickSection('Money sections', ['Overview', 'Accounts', 'Income', 'Spending', 'Budget'], 'Budget')
+        await expect(homeRoot.locator('[data-budget-home-card]').first()).toBeVisible()
+        await capture(page, directory, width + '-budget-cards')
+        await homeRoot.getByRole('tab', { name: 'Plan', exact: true }).click()
+        await pickSection('Plan sections', ['Goals', 'Bills'], 'Goals')
+        await expect(homeRoot.locator('[data-goal-home-card]').first()).toBeVisible()
+        await capture(page, directory, width + '-goals-cards')
+        await pickSection('Plan sections', ['Goals', 'Bills'], 'Bills')
+        await expect(homeRoot.locator('[data-bill-home-card]').first()).toBeVisible()
+        await capture(page, directory, width + '-bills-cards')
+        await homeRoot.getByRole('tab', { name: 'Money', exact: true }).click()
+        await pickSection('Money sections', ['Overview', 'Accounts', 'Income', 'Spending', 'Budget'], 'Overview')
+      }
+      if (name === 'settings' && (!requestedRegion || requestedRegion === 'centre')) {
+        const trigger = page.locator('.console-topbar').getByRole('button', { name: 'Control Centre', exact: true })
+        const centre = page.getByRole('dialog', { name: 'Control Centre' })
+        await trigger.click()
+        await expect(centre).toBeVisible()
+        await expect(centre.getByRole('group', { name: 'Notices' })).toBeVisible()
+        await capture(page, directory, width + '-control-centre')
+        await centre.getByRole('button', { name: 'Close Control Centre' }).click()
+        await expect(centre).toHaveCount(0)
+      }
       for (const [region, selector] of Object.entries(regions)) {
         if (!requestedRegion || requestedRegion === region) await capture(page, directory, width + '-' + region, { selector })
       }
@@ -352,7 +404,7 @@ for (const name of selectedRoutes) {
     }
     const selector = requestedRegion ? regions[requestedRegion] : undefined
     await capture(page, directory, selector ? `1440-${requestedRegion}-redacted` : '1440-redacted', { selector })
-    if (['overview', 'accounts', 'income', 'expenses', 'recurring', 'goals', 'bills', 'ledger', 'ingestion', 'transfers'].includes(name) && !requestedRegion) {
+    if (['home', 'overview', 'accounts', 'income', 'expenses', 'recurring', 'goals', 'bills', 'ledger', 'ingestion', 'transfers', 'settings'].includes(name) && !requestedRegion) {
       await page.setViewportSize({ width: 390, height })
       await capture(page, directory, '390-redacted')
     }

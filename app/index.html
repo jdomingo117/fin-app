@@ -42,11 +42,18 @@
   </head>
   <body>
     <script>
-      // Apply the persisted theme before first paint to avoid a flash of the
-      // wrong mode. Mirrors the `halcyon-theme` key written in src/App.tsx.
+      // Apply persisted theme and balance-redaction preferences before first
+      // paint to avoid a flash of the wrong mode or unredacted amounts.
+      // Mirrors `halcyon-theme` in appearance.ts and `halcyon-redact-balances`
+      // in hooks/useRedactBalances.ts.
       try {
         if (localStorage.getItem('halcyon-theme') === 'dark') {
           document.documentElement.classList.add('dark')
+        }
+      } catch (e) {}
+      try {
+        if (localStorage.getItem('halcyon-redact-balances') === 'true') {
+          document.documentElement.classList.add('redacted')
         }
       } catch (e) {}
     </script>

@@ -9,7 +9,7 @@ type Props = { index: string; title: string; sub?: string; children: ReactNode }
 
 export function ViewLoadingState({ index, title, sub }: Omit<Props, 'children'>) {
   const { theme, view } = useView()
-  if (theme === 'console' && ['budget', 'ledger', 'ingestion', 'transfers'].includes(view)) {
+  if (theme === 'console' && ['budget', 'ledger', 'ingestion', 'transfers', 'settings'].includes(view)) {
     return <Screen><WorkflowSkeleton label={`Loading ${title}`} /></Screen>
   }
   return <Screen><ViewHeader index={index} title={title} sub={sub} /><Grid>

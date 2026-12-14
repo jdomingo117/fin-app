@@ -21,7 +21,7 @@ related:
 
 ## Resume here for Console v2 close-out
 
-Phase 7 implementation is at `5d49e75` on `codex/console-v2-closeout`. PR #33 merged Phase 6D at `4745360`. The Phase 7 branch contains the final Console CSS cleanup, Ledger and account sheet polish, the Accounts axe timing fix, Strategic projections redaction, and Budget read recovery. The [Phase 7 verification record](docs/design/console-v2-phase-7-review.md) tracks the remaining gate evidence. Classic retirement needs separate owner approval. See the [Classic retirement inventory](docs/design/console-v2-classic-retirement.md).
+Phase 7 implementation is at `5d49e75` on `codex/console-v2-closeout`. PR #33 merged Phase 6D at `4745360`. The Phase 7 branch contains the final Console CSS cleanup, Ledger and account sheet polish, the Accounts axe timing fix, Strategic projections redaction, and Budget read recovery. The owner paused after the full Console browser gate and fictional captures passed. The isolated Budget release was allowed to finish and clean up. The [verification record](docs/design/console-v2-phase-7-review.md) lists the remaining Golden candidate and real-data review. Classic retirement needs separate owner approval. See the [Classic retirement inventory](docs/design/console-v2-classic-retirement.md).
 
 ## Console default-switch history from 29 November 2026
 

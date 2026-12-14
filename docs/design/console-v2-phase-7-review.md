@@ -19,16 +19,27 @@ The Desktop run on `96e53f2` was stopped after the nested projections casing and
 
 ## Final gate
 
-| Check | Status at the start of the gate |
+| Check | Status at the pause checkpoint |
 | --- | --- |
 | Six TypeScript configurations | Passed on `5d49e75`. |
 | Offline suite and sample corpora | 117 files and 942 tests passed on `5d49e75`. The CSV and transfer statement corpora also passed a focused run of 62 tests. |
 | Production build | Passed on `5d49e75` with the existing bundle-size advisory. |
-| Desktop Chrome, Phone Chrome and WebKit | Running sequentially on the fictional server at `127.0.0.1:5320`. |
+| Desktop Chrome | 178 passed, 8 expected skips, no failures or retries on `5d49e75`. |
+| Phone Chrome | 154 passed, 16 expected skips, no failures or retries on `5d49e75`. |
+| WebKit | 113 passed, 7 expected skips, no failures or retries on `5d49e75`. |
 | Classic smoke | Included in the Console fixture gate. Budget release and Golden candidate suites cover Classic workflow preservation separately. |
-| Isolated Budget release | Pending. |
-| Isolated Golden Budget candidate | Pending. |
-| Fictional captures, rendered leftovers, axe and overflow | Pending final gate. The 320px application matrix passed during item c. |
-| Real-data review | Owner sign-in pending on the guarded local origin `127.0.0.1:5300`. |
+| Isolated Budget release | Running on disposable project `halcyon-budget-m2-3dd017a997fd4d2e`, API 57521 and DB 57522. See `/tmp/halcyon-phase7-final-budget-release.log`. The running harness was left in charge of cleanup. |
+| Isolated Golden Budget candidate | Queued stage cancelled before launch at the owner’s pause. |
+| Fictional captures, rendered leftovers, axe and overflow | All 14 capture cases passed. Verified 239 fictional JPEGs at 320, 390, 768, 1024 and 1440, with 27 hidden-balance images and no horizontal overflow. See [Phase 7 captures](captures/console-v2-7/). |
+| Real-data review | Paused before inspection. The guarded local origin is `127.0.0.1:5300`. Resume after the owner returns browser control following sign-in. |
+
+The Console suite passed 445 cases with 31 expected exclusions across Chrome Desktop, Chrome Phone, and WebKit. Exclusions cover input mode, fixed viewport and browser-specific cases, and capture or walkthrough specs that run separately.
 
 The [Classic retirement inventory](console-v2-classic-retirement.md) records the remaining appearance branches, Classic dependencies and removal order. The [decision log](console-v2-phase-7-decisions.tsv) records per-item checks and changes of approach.
+
+## Resume after the pause
+
+1. Read the Budget release log and confirm the isolated project finished and cleaned up. Repair or rerun only if needed.
+2. Run `npm run test:golden:budget-candidate` from `app/` with the same pinned v2 CLI and provider disabled. The earlier runner is `/tmp/halcyon-phase7-final-gate.sh`. Use its Golden stage only. Keep both owner-owned paths out of staging.
+3. Complete the guarded real-data review after the owner returns control. Record only observations, with no real-data captures or financial or account-security writes.
+4. Update the remaining Phase 7 checklist, this evidence record, and Latest handoff. Commit locally for owner review.

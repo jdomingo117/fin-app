@@ -19,7 +19,11 @@ related:
 
 # Halcyon — Current status
 
-## Resume here — 29 November 2026
+## Resume here for Console v2 close-out
+
+Phase 7 implementation is at `5d49e75` on `codex/console-v2-closeout`. PR #33 merged Phase 6D at `4745360`. The Phase 7 branch contains the final Console CSS cleanup, Ledger and account sheet polish, the Accounts axe timing fix, Strategic projections redaction, and Budget read recovery. The [Phase 7 verification record](docs/design/console-v2-phase-7-review.md) tracks the remaining gate evidence. Classic retirement needs separate owner approval. See the [Classic retirement inventory](docs/design/console-v2-classic-retirement.md).
+
+## Console default-switch history from 29 November 2026
 
 Console is the default appearance on `main`. The owner approved the switch on
 26 November 2026, and PR #12 merged it as `c2fd2a0`. A profile with no saved

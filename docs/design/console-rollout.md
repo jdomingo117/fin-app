@@ -152,6 +152,12 @@ The owner signs off on Safari before the default switch. Classic removal require
 Anime.js v4 dependency and chart parity work are tracked as a separate follow-up. Framer Motion 11 and CSS consume the same console motion tokens while the chart adapter stays on v3.
 
 
+## Console v2 close-out
+
+Phase 6D passed all five CI checks at `241d677` and squash-merged through PR #33 as `4745360` with owner approval on 14 December 2026. The default-switch observation window closed on 10 December. The Phase 7 branch starts at that merge. [PR #33](https://github.com/jdomingo117/fin-app/pull/33).
+
+The Phase 7 checklist covers final Console presentation, the Budget read retries, and the verification results. Classic remains selectable in Settings. A separate owner decision governs any Classic removal. [Phase 7 checklist](console-v2-plan.md#phase-7--close-out) · [Verification](console-v2-phase-7-review.md) · [Classic retirement inventory](console-v2-classic-retirement.md).
+
 ## Phase 2a review
 
 In the Phase 2a spike, the signed-in Dashboard offered **Console** in the top bar. Hover a section and click once to open it. Use the arrow keys in the section row and Enter to open, or tap a tile twice on touch. The header control returns to the saved classic appearance. This slice includes the section tiles, Overview, Income and Expenses activity, existing Dashboard totals, and directional ambient light. The full material stack, sound, Control Centre and primitive demos come after the feel review.

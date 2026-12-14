@@ -296,7 +296,7 @@ The owner confirmed D1 to D12 on 7 December 2026 and D13 on 9 December 2026.
 
 - **Date.** 14 December 2026.
 - **Phase 6C merged.** [PR #32](https://github.com/jdomingo117/fin-app/pull/32) passed all five CI checks at `7778c37` and was squash-merged into `main` as `198adc3` with owner approval. The default-switch observation window ended on 10 December 2026, so the observation log in `docs/design/console-rollout.md` remains closed.
-- **Phase 7 implementation ready for the final gate.** Items a through f are complete. The CLI, browser, and capture evidence is recorded by item in the [decision log](console-v2-phase-7-decisions.tsv).
+- **Phase 7 final gate.** Items a through f are complete. The replacement gate candidate is `5d49e75`, which closes the Strategic projections casing and redaction gap found during the first Desktop run. It also waits for the nested Budget task to receive focus before testing keyboard return. See the [verification record](console-v2-phase-7-review.md) and [decision log](console-v2-phase-7-decisions.tsv).
 - **Phase 7 baseline.** Started `codex/console-v2-closeout` from updated `main` at `4745360`. The lettered [close-out checklist](#phase-7--close-out) governs remaining work. The owner-owned Golden report and provider coverage skill stay outside Phase 7 changes.
 - **Phase 6D merged.** [PR #33](https://github.com/jdomingo117/fin-app/pull/33) passed all five CI checks at `241d677` and was squash-merged as `4745360` with owner approval on 14 December 2026. Settings, Control Centre, Home polish and application-wide balance redaction persistence are on `main`. The default-switch observation log closed on 10 December.
 - **6D gate (production code `a9c9605`, full suite `cc74889`, targeted follow-up tests added on top).** Each browser suite ran sequentially.
@@ -362,7 +362,7 @@ Paste this into a new session to continue:
 Continue Console v2 Phase 7 on codex/console-v2-closeout in /Users/joel/Developer/fin-app. Phase 6D passed all five CI checks at 241d677 and merged through PR #33 as 4745360.
 
 1. Read AGENTS.md, app/CLAUDE.md, SYSTEM_INTEGRITY.md, and the relevant INDEX.md and CURRENT_STATUS.md sections.
-2. Read the Phase 7 checklist, Shared gate evidence and Latest handoff above. Resume at the first incomplete item and check console-v2-phase-7-decisions.tsv.
+2. Read the Phase 7 checklist, Shared gate evidence and Latest handoff above. Use console-v2-phase-7-review.md and console-v2-phase-7-decisions.tsv to resume at the first incomplete check.
 3. Preserve Classic and the owner-owned Golden report and provider coverage skill. Use isolated fixtures for every write test and keep real-data review read-only after sign-in.
 4. Commit locally and stop for owner review. Pushing, opening a PR, merging and Classic retirement need owner approval.
 ```

@@ -83,6 +83,8 @@ hand to find the transfer-linker gap.
 
 ## Recent changes
 
+- 2026-12-14 — Console close-out removes obsolete casing overrides, polishes Ledger and account sheets, hides Strategic projections with balances, and improves Budget read recovery.
+
 - 2026-12-14 — Console Settings uses Console modules, ConsolePills appearance and Console controls; Control Centre notices use Console glass; Home Budget, Goals and Bills cards use IconChips; hidden-balances preference persists application-wide before first paint.
 
 - 2026-12-14 — Console Ingestion and Transfers use Console modules, step strip, ConsoleRow upload history, sentence-case staging tags, human-readable reconciliation dates, full balance redaction and ConsoleConfirmDialog in place of browser confirm prompts.
@@ -100,6 +102,3 @@ hand to find the transfer-linker gap.
 - 2026-12-11 — Console Income shows income over time, by category as bars, and paged income activity with the drawer and a Ledger hand-off, all on the shared Console filters.
 
 - 2026-12-10 — Console Accounts shows one account at a time, with a picker, card art, facts by kind, balance history, money in and out, where it went, transactions by day, investment modules and Console account dialogs.
-
-- 2026-12-09 — Console Spending's Recurring tab shows the monthly commitment, the next 30 days, six months by type, price changes and charges outside the totals.
-

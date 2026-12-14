@@ -60,7 +60,6 @@ export function ledgerRow(transaction: Txn) {
     source && `Category source: ${source}`].filter(Boolean).join(' · ')
   return {
     id: transaction.id, name: transaction.merchant, date, account, category,
-    meta: [account, date, category].filter(Boolean).join(' · '),
     notes, review, split, pending, source, cents: transaction.amount,
     selectLabel: `Select ${transaction.merchant} on ${date}`,
   }

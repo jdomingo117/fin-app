@@ -139,7 +139,7 @@ test('Correct categories opens a Console sheet whose impact amounts read Hidden 
   await layer(page).getByRole('checkbox', { name: 'Select Market grocer on 21 Nov' }).check()
   const opener = layer(page).getByRole('button', { name: 'Correct categories (1)' })
   await opener.click()
-  const dialog = page.getByRole('dialog', { name: 'Correct 1 transactions' })
+  const dialog = page.getByRole('dialog', { name: 'Correct 1 transaction' })
   await expect(dialog).not.toContainText('Selected transactions')
   await dialog.getByRole('combobox', { name: 'Bulk category' }).selectOption('Transfer')
   await dialog.getByRole('combobox', { name: 'Bulk subcategory' }).selectOption('')
@@ -191,6 +191,7 @@ test('Review categories opens a Console setup sheet, and focus returns to the to
   const setup = page.getByRole('dialog', { name: 'Find suggestions worth a look' })
   await expect(setup).not.toContainText('Category review')
   await expect(setup.getByRole('radio', { name: /^Review unclassified/ })).toBeChecked()
+  await expect(setup.getByText('1 candidate · 1 batch', { exact: true })).toBeVisible()
   await expect(setup.getByRole('combobox', { name: 'Choose a batch' })).toHaveClass(/console-control/)
   for (const name of ['Cancel', 'Close review setup']) await expect(setup.getByRole('button', { name, exact: true })).toHaveClass(/console-button/)
   await expect(setup.getByRole('button', { name: /^Preview suggestions/ })).toHaveClass(/console-button/)
@@ -209,6 +210,7 @@ test('Review selected opens a Console preview whose amounts read Hidden with bal
   await expect(dialog.getByRole('button', { name: 'Apply accepted (1)' })).toHaveClass(/console-button/)
   await expect(dialog).toContainText('Selected transactions')
   const row = dialog.locator('article').filter({ hasText: 'Market grocer' })
+  await expect(row.getByText('Current · AI', { exact: true })).toBeVisible()
   await expect(row.locator('[data-sign]')).toHaveText('−$315.00')
   const impact = dialog.getByRole('region', { name: 'Accepted impact' })
   await expect(impact).toContainText('Expense reporting decreases by $315.00.')
@@ -227,20 +229,21 @@ test('Review selected opens a Console preview whose amounts read Hidden with bal
   await expect(opener).toBeFocused()
 })
 
-test('Manage category rules opens a Console sheet, and focus returns to its button after it closes', async ({ page }) => {
+test('Category rules and review policy opens a Console sheet, and focus returns to its button after it closes', async ({ page }) => {
   await openLedger(page)
-  const opener = page.getByRole('button', { name: /^Manage category rules/ })
+  const opener = page.getByRole('button', { name: /^Category rules and review policy/ })
   await opener.click()
-  const dialog = page.getByRole('dialog', { name: 'Rules & review policy' })
+  const dialog = page.getByRole('dialog', { name: 'Category rules and review policy' })
   await expect(dialog).not.toContainText('Classification intelligence')
   await expect(dialog.getByRole('listitem')).toHaveText(['Market grocerGroceries · used 4 timesDelete rule'])
+  await expect(dialog.getByText('1 rule', { exact: true })).toBeVisible()
   await expect(dialog.getByRole('combobox', { name: 'Minimum AI confidence' })).toHaveClass(/console-control/)
   await expect(dialog.getByRole('switch', { name: 'Review AI rows missing a subcategory' })).toHaveAttribute('data-control-variant', 'console')
-  for (const name of ['Save review policy', 'Delete rule', 'Close rules and review policy']) {
+  for (const name of ['Save review policy', 'Delete rule', 'Close category rules and review policy']) {
     await expect(dialog.getByRole('button', { name, exact: true })).toHaveClass(/console-button/)
   }
   await auditSheet(page, dialog, '[aria-labelledby="rule-manager-title"]', 'console rules dialog')
-  await dialog.getByRole('button', { name: 'Close rules and review policy' }).click()
+  await dialog.getByRole('button', { name: 'Close category rules and review policy' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(opener).toBeFocused()
 })

@@ -4,7 +4,7 @@ import { ConsoleMeter, ConsoleWarning } from '../console/ConsoleParts'
 import { useMoney } from './useBudgetMoney'
 import { useRedactBalances } from '../../hooks/useRedactBalances'
 import { useEffect, useRef, useState } from 'react'
-import { useBudget } from '../../contexts/BudgetContext'
+import { BudgetApiError, useBudget } from '../../contexts/BudgetContext'
 import { fmtCents } from '../../data'
 import { addDays } from '../../lib/budget'
 import { budgetMonthsRows, MONTHS_GROUP_TITLES, type BudgetMonths as Months, type MonthsCell, type MonthsGroupKey } from '../../lib/budgetMonths'
@@ -14,6 +14,8 @@ import { Button } from '../Controls'
 function periodLabel(start:string,endExclusive:string){
   return start.slice(8)==='01'&&endExclusive.slice(8)==='01'?budgetDate(start,true):`${budgetDate(start)} – ${budgetDate(addDays(endExclusive,-1))}`
 }
+const monthsKey = (plan: string, period: string, source: string, version: string) => `${plan}|${period}|${source}|${version}`
+
 const usedLabel:Record<MonthsGroupKey,string>={fixed:'paid',everyday:'spent',reserve:'set aside',goal:'saved',contribution:'planned'}
 
 function Cell({cell,group}:{cell:MonthsCell;group:MonthsGroupKey}){
@@ -33,26 +35,44 @@ export default function BudgetMonths({active,consoleStyle=false}:{active:boolean
   const redacted=useRedactBalances()
   const b=useBudget(),s=b.snapshot
   const read=useRef(b.months);read.current=b.months
-  const key=s?.plan&&s.period?`${s.plan.id}|${s.period.id}|${s.source_revision}|${s.plan.version}`:null
-  const [state,setState]=useState<{key:string;data:Months|null;error:string|null}|null>(null)
+  const key=s?.plan&&s.period?monthsKey(s.plan.id,s.period.id,s.source_revision,s.plan.version):null
+  const [state,setState]=useState<{key:string;data:Months|null;error:string|null;staleSource?:boolean}|null>(null)
   const [attempt,setAttempt]=useState(0)
+  const [reading,setReading]=useState(false)
+  const refreshSource=useRef(false)
+  const retry = () => {
+    refreshSource.current = consoleStyle && !!state?.staleSource
+    setAttempt(n => n+1)
+  }
   // One read each time Look back opens (or on request). Changes made while it's open don't trigger
   // another read: the page's own refresh already uses the read budget, so this view says it may be
   // out of date and offers an explicit update instead.
   const loaded=useRef<string|null>(null),ready=b.readState==='ready',mounted=useRef(true)
   useEffect(()=>()=>{mounted.current=false},[])
   useEffect(()=>{
-    if(!active){loaded.current=null;return}
+    if(!active){loaded.current=null;refreshSource.current=false;return}
     // Opening Look back or asking to update reads again; other changes only mark the view out of date.
     const marker=String(attempt)
     if(!key||!ready||loaded.current===marker)return
     loaded.current=marker
     // A refresh flipping readState mustn't discard this read, or the view would stay on "Reading…".
-    read.current().then(data=>{if(!data){loaded.current=null;return}if(mounted.current)setState({key,data,error:null})},
-      ()=>{if(mounted.current)setState({key,data:null,error:'The month-by-month view couldn’t be read. Your budget is unchanged.'})})
-  },[active,attempt,ready,key!==null])
+    const options = { refreshSource: refreshSource.current }
+    refreshSource.current = false
+    setReading(true)
+    read.current(options).then(data=>{
+      if(!data){loaded.current=null;return}
+      if(mounted.current)setState({key,data,error:null})
+    },error=>{
+      if(!mounted.current)return
+      const staleSource = consoleStyle && error instanceof BudgetApiError && error.code === 'budget_stale_source'
+      setState({key,data:null,staleSource,error:staleSource
+        ? 'Account activity changed. Try again to load the latest figures.'
+        : 'The month-by-month view couldn’t be read. Your budget is unchanged.'})
+    }).finally(()=>{if(mounted.current)setReading(false)})
+  },[active,attempt,consoleStyle,ready,key!==null])
   if(!active||!s?.plan)return null
-  const data=state?.data??null,outdated=!!state&&state.key!==key
+  const data=state?.data??null
+  const outdated=!!data&&state?.key!==key&&monthsKey(data.plan_id,data.period_id,data.source_revision,data.plan_version)!==key
   const rows=data?budgetMonthsRows(data):[]
   const groups=(['fixed','everyday','reserve','goal','contribution'] as const).map(g=>({g,rows:rows.filter(r=>r.group===g)})).filter(x=>x.rows.length)
   if (consoleStyle) return <ConsoleModule title="Month by month">
@@ -62,7 +82,7 @@ export default function BudgetMonths({active,consoleStyle=false}:{active:boolean
       <ConsoleButton onClick={() => setAttempt(n => n+1)}>Update month by month</ConsoleButton>
     </div>}
     {state?.error ? <div className="console-budget-actions"><ConsoleWarning role="alert">{state.error}</ConsoleWarning>
-      <ConsoleButton onClick={() => setAttempt(n => n+1)}>Try again</ConsoleButton></div>
+      <ConsoleButton disabled={reading} onClick={retry}>{reading ? 'Reading recent budgets…' : 'Try again'}</ConsoleButton></div>
       : !data ? <p role="status" className="console-plan-note">Reading your recent budgets…</p>
       : <>
         {data.periods.length<2 && <p className="console-plan-note">This fills in as you complete more budgets.</p>}

@@ -3,7 +3,7 @@ import ReportStatus from '../../components/ReportStatus'
 import StrategicProjections from '../../components/StrategicProjections'
 import { ConsoleButton, ConsoleMenu } from '../../components/console/ConsoleControls'
 import { AccountScopeMenu, DateRangeMenu, type AccountScope } from '../../components/console/ConsoleFilters'
-import ConsoleHub, { type ConsoleEntry } from '../../components/console/ConsoleHub'
+import ConsoleHub, { ConsoleModule, type ConsoleEntry } from '../../components/console/ConsoleHub'
 import { ConsoleEmpty } from '../../components/console/ConsoleParts'
 import { FlowTransactions } from '../../components/console/FlowTransactions'
 import { FocusRow } from '../../components/console/FocusRow'
@@ -91,7 +91,12 @@ export default function ConsoleIncomeHub({ entry, onBack, tabs, projections }: {
       { label: 'Income payments', text: String(summary.payments) },
     ] : []}
     art={balance?.keptPct != null ? { label: 'Kept after net spending', percent: balance.keptPct } : entry?.art}>
-    {projections ? <StrategicProjections /> : !ready ? <ConsoleEmpty as="p">Add an account to see your income.</ConsoleEmpty> : <>
+    {projections ? <div className="console-income-projections">
+      {redacted && <ConsoleModule title="Strategic projections">
+        <ConsoleEmpty as="p">Show balances to view projections.</ConsoleEmpty>
+      </ConsoleModule>}
+      <StrategicProjections hidden={redacted} />
+    </div> : !ready ? <ConsoleEmpty as="p">Add an account to see your income.</ConsoleEmpty> : <>
       <ReportStatus report={current} label="Income" />
       <ReportStatus report={compared} label="Comparison income" />
       {current.data && <div className="console-income">

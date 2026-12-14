@@ -6,7 +6,7 @@ import { budgetLimitFixtures, withBudgetAttention, withBudgetForecast, withBudge
 
 // The fictional fixture: a November plan on 22 November, with one account behind, with $950.00 for everyday spending,
 // $372.20 spent and $577.80 left, and $3,550.00 of $4,500.00 expected pay not planned yet.
-async function openBudget(page: Page, reply = workflowReplies().reply) {
+async function openBudget(page: Page, reply: Parameters<typeof signInForConsole>[3] = workflowReplies().reply) {
   await signInForConsole(page, true, undefined, reply, 'fresh')
   await page.goto(new URL('/budget', dashboard).href)
   await expect(hero(page).locator('.console-hero-amount')).toContainText('$578')
@@ -306,6 +306,79 @@ test('My plan reconciles with Overview and hides formulas, future allowances and
   await expect(views.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('a throttled Budget refresh explains both the automatic and manual retry', async ({ page }) => {
+  const fixture = workflowReplies()
+  let workspaceReads = 0
+  await signInForConsole(page, true, undefined, (resource, request, fallback) => {
+    if (resource === 'query-budget' && request.postDataJSON()?.action === 'workspace' && ++workspaceReads <= 2) {
+      return { status: 429, json: { code: 'rate_limited', retry_after: workspaceReads === 1 ? 3 : 12 } }
+    }
+    return fixture.reply(resource, request, fallback)
+  }, 'fresh')
+  await page.goto(new URL('/budget', dashboard).href)
+
+  await expect(layer(page).getByText('Budget refresh is temporarily limited. Budget will retry automatically.')).toBeVisible()
+  const error = layer(page).getByRole('alert').filter({ hasText: 'Budget refresh is temporarily limited.' })
+  await expect(error).toContainText('Try again in about 12 seconds.')
+  expect(workspaceReads).toBe(2)
+  await error.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await expect(hero(page).locator('.console-hero-amount')).toContainText('$578')
+  await expect(error).toHaveCount(0)
+  expect(workspaceReads).toBe(3)
+  expect(fixture.writes).toEqual([])
+})
+
+for (const outcome of ['updated figures', 'another stale response', 'history preparation required'] as const) {
+  test(`Month by month retry reads the latest revision once: ${outcome}`, async ({ page }) => {
+    const fixture = workflowReplies()
+    const expectedSources: string[] = []
+    const recoveryActions: string[] = []
+    const nextSource = 'fixture-revision-after-import'
+    const stale = { status: 409, json: { code: 'budget_stale_source' } }
+    await openBudget(page, (resource, request, fallback) => {
+      const reply = fixture.reply(resource, request, fallback)
+      if (resource !== 'query-budget') return reply
+      const body = request.postDataJSON()
+      if (expectedSources.length && ['workspace', 'months', 'prepare_history'].includes(body.action)) recoveryActions.push(body.action)
+      if (body.action === 'months') {
+        expectedSources.push(body.expected_source)
+        if (body.expected_source !== nextSource || outcome === 'another stale response') return stale
+        return { json: { ...reply?.json, source_revision: nextSource } }
+      }
+      if (!expectedSources.length || body.action !== 'workspace') return reply
+      const snapshot = reply?.json
+      if (!snapshot || !('tenant_id' in snapshot)) return reply
+      if (outcome === 'history preparation required') return { json: {
+        state: 'preparing', tenant_id: snapshot.tenant_id,
+        preparation: { plan_id: 'fixture-plan', period_id: 'fixture-period', source_revision: nextSource,
+          plan_version: '1', completed: 0, total: 1, ready: false },
+      } }
+      return { json: { ...snapshot, source_revision: nextSource } }
+    })
+
+    await layer(page).getByRole('button', { name: 'Look back', exact: true }).click()
+    const months = layer(page).getByRole('region', { name: 'Month by month', exact: true })
+    const retry = months.getByRole('button', { name: 'Try again', exact: true })
+    await expect(months.getByRole('alert')).toContainText('Account activity changed')
+    await expect.poll(() => expectedSources).toEqual(['fixture-revision'])
+    const historyNeeded = outcome === 'history preparation required'
+    const retried = page.waitForResponse(response => response.url().endsWith('/query-budget') &&
+      response.request().postDataJSON()?.action === (historyNeeded ? 'workspace' : 'months'))
+    await retry.click()
+    await retried
+    if (outcome === 'updated figures') {
+      await expect(months.getByRole('table')).toContainText('$372.20')
+      await expect(months.getByRole('alert')).toHaveCount(0)
+    } else {
+      await expect(retry).toBeEnabled()
+      await expect(months.getByRole('table')).toHaveCount(0)
+    }
+    expect(expectedSources).toEqual(historyNeeded ? ['fixture-revision'] : ['fixture-revision', nextSource])
+    expect(recoveryActions).toEqual(historyNeeded ? ['workspace'] : ['workspace', 'months'])
+    expect(fixture.writes).toEqual([])
+  })
+}
+
 test('Look back mounts only the selected history and hides its comparison amounts', async ({ page }) => {
   await openBudget(page)
   const views = layer(page).getByRole('group', { name: 'Budget views' })
@@ -337,7 +410,7 @@ test('Accounts & settings opens a Console sheet and restores focus from a nested
   const coverage = settings.getByRole('button', { name: 'Review account history coverage' })
   await coverage.press('Enter')
   const task = page.getByRole('dialog', { name: 'Account history coverage' })
-  await expect(task).toBeVisible()
+  await expect(task.getByRole('heading', { name: 'Account history dates' })).toBeFocused()
   await task.getByRole('button', { name: 'Back to budget settings' }).press('Enter')
   await expect(coverage).toBeFocused()
   await page.keyboard.press('Escape')

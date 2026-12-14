@@ -68,7 +68,7 @@ const describeTimingImpact = (baseline: ProjectionPoint | null, scenario: Projec
   return `The goal moves ${count} ${count === 1 ? 'month' : 'months'} ${delta < 0 ? 'sooner' : 'later'} than the baseline.`
 }
 
-export default function StrategicProjections() {
+export default function StrategicProjections({ hidden = false }: { hidden?: boolean }) {
   const { accounts, refreshData } = useData()
   const planning = usePlanning()
   const { planningGoals = [], planningScenarios = [], planningEvents = [] } = planning.data ?? {}
@@ -296,6 +296,7 @@ export default function StrategicProjections() {
   const noHistory = baseline.monthsUsed === 0
   const resultTone = mode === 'byDate' ? (gap >= 0 ? 'pos' : 'neg') : targetPoint ? 'pos' : 'neg'
 
+  if (hidden) return null
   const unavailable = [planning,recurrence,movements,...(needsMonthly ? [monthlyReport] : [])].find(r=>r.error || r.pending || !r.data)
   if (unavailable) return <Grid><Tile span={3}><ReportStatus report={unavailable} label="Projection inputs" /></Tile></Grid>
 

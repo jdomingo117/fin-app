@@ -14,6 +14,7 @@ import {
   type CategorizationReviewResponse, type CategorizationReviewRow, type CategorizationReviewScope, type ReviewChoice, type ReviewStatus,
 } from '../lib/categorizationReview'
 import { KIND_LABELS } from '../lib/classification'
+import { sourceName } from '../lib/ledgerView'
 import { useDialogFocus } from '../hooks/useDialogFocus'
 import { Button } from './Controls'
 import { InlineActivity, OperationProgress, OperationStatusPanel, OperationSteps } from './OperationStatus'
@@ -346,7 +347,7 @@ export default function CategorizationReviewDialog({
                     {transaction?.originalDescription && transaction.originalDescription !== row.merchant && <p className={consoleStyle ? 'console-dialog-note mt-1 break-words' : 'mt-1 break-words detail-copy'}>{transaction.originalDescription}</p>}
                     <p className={consoleStyle ? 'mt-2 text-[13px] font-medium' : 'mt-2 text-[13px] font-semibold text-ink2'}>{excluded ? 'Opened in Ledger — excluded from this preview' : statusLabel(row)}</p>
                     {consoleStyle ? <dl className="console-review-compare mt-3 grid gap-2 sm:grid-cols-2">
-                      <div className="console-dialog-group"><dt>Current · {row.current.source ?? 'Unknown source'}</dt><dd>{pair(row.current.category, row.current.subcategory)}</dd></div>
+                      <div className="console-dialog-group"><dt>{`Current · ${row.current.source ? sourceName(row.current.source) : 'Unknown source'}`}</dt><dd>{pair(row.current.category, row.current.subcategory)}</dd></div>
                       <div className="console-dialog-group"><dt>Engine suggestion{row.proposed ? ` · ${confidence(row.proposed.confidence)}` : ''}</dt><dd>{row.proposed ? pair(row.proposed.category, row.proposed.subcategory) : 'No suggestion'}</dd></div>
                     </dl> : <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       <div className="rounded-lg bg-[var(--input-bg)] p-3"><span className="block text-[12px] text-muted">Current · {row.current.source ?? 'Unknown source'}</span><strong className="text-[14px] text-ink">{pair(row.current.category, row.current.subcategory)}</strong></div>

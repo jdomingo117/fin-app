@@ -19,7 +19,11 @@ related:
 
 # Halcyon — Current status
 
-## Resume here — 29 November 2026
+## Resume here for Console v2 close-out
+
+Phase 7 close-out verification is complete on `codex/console-v2-closeout` against implementation revision `5d49e75`, based on the PR #33 squash merge at `4745360`. Subsequent commits contain documentation and fictional capture records only. All six TypeScript checks, 942 unit and corpus tests, production build, 445 Console Playwright passes (31 expected skips), 239 five-width fictional captures, 598 isolated Budget release checks, 8 of 8 provider-disabled Golden Budget candidate checks and the guarded read-only real-data review on port 5300 passed. Nothing has been pushed, opened as a PR or merged; the branch is stopped locally for owner review. Classic remains selectable in Settings and its retirement requires separate owner approval. See the [verification record](docs/design/console-v2-phase-7-review.md) and [Classic retirement inventory](docs/design/console-v2-classic-retirement.md).
+
+## Console default-switch history from 29 November 2026
 
 Console is the default appearance on `main`. The owner approved the switch on
 26 November 2026, and PR #12 merged it as `c2fd2a0`. A profile with no saved
@@ -90,14 +94,11 @@ Classic removal needs separate owner approval after the window.
   `c5ffa64` through PR #30, Phase 6B-2 (Budget workflows) squash-merged as `e6a0d4d` through
   PR #31, and Phase 6C (Ingestion and Transfers) passed all five CI checks at `7778c37` and
   squash-merged as `198adc3` through PR #32. Phase 6D (Settings, Control Centre, Home polish
-  and application-wide balance redaction persistence) is complete and gate-verified on
-  `codex/console-v2-settings-home`, awaiting owner review before pushing, opening a PR,
-  merging, or starting Phase 7 close-out. Its checklist, captures, Classic verification and
-  real-data check are in the plan's latest handoff, and all deferred reliability and close-out
-  items (throttled Budget refresh wording, Month by month stale-source retry, intermittent
-  frequency-preview watch item, Ledger copy and narrow-screen polish, `console-accounts.spec.ts:305`
-  mid-animation axe flake, and Classic retirement) remain preserved. Classic removal still needs
-  separate approval.
+  and application-wide balance redaction persistence) passed all five CI checks at `241d677`
+  and squash-merged through PR #33 as `4745360`. Phase 7 starts from that revision on
+  `codex/console-v2-closeout`. Follow the
+  [Phase 7 checklist](docs/design/console-v2-plan.md#phase-7--close-out) for the remaining
+  presentation, reliability and verification work. Classic retirement needs separate approval.
 - **CI note.** WebKit has crashed during `page.goto` in three recent CI runs
   ("Page crashed" or "internal error"), on different tests. It's a browser
   failure, not an assertion, but it makes WebKit results noisy.
@@ -960,21 +961,22 @@ than a single mandatory sequence.
    implemented and typechecked, while execution of that browser test requires a separately
    identified isolated Supabase target. The remaining closure tasks are that isolated run, the
    owner-led authenticated visual review, and the concept-route disposition.
-9. **Throttled Budget refresh wording (deferred, 13 December 2026).** When a Budget refresh
-   reaches the `query-budget` read limit, `BudgetContext` waits the server's `retry_after` (up to
-   about a minute) and reads once more. Meanwhile the page shows only "Loading your saved budget"
-   with its controls disabled. Say that Budget is waiting and when it will read again. The owner
-   deferred this wording when approving the shared activity read and the corrected retry time.
-10. **Intermittent frequency-preview failure (monitored, 13 December 2026).** The Budget release
+9. **Throttled Budget refresh wording (resolved in Phase 7, 14 December 2026).** Commit `96e53f2`
+   on `codex/console-v2-closeout` updates `ConsoleBudgetNotices.tsx` to explain when Budget is
+   waiting for its automatic retry and when the user can retry manually using `BudgetContext`'s
+   existing `retry_after` timing, covered by unit and Console browser regressions without changing
+   server enforcement or Classic wording.
+10. **Intermittent frequency-preview failure (monitored, 14 December 2026).** The Budget release
    suite once stopped at `app/scripts/test-budget-m5-interactions.mjs:86`: after the test cleared
    the frequency preview's First budget Everyday field, it read `100.00` again. It happened in one of
    two full runs on the 6B-1 branch. A bounded baseline of four runs, two on `main` and two on the
    branch, didn't reproduce it, so whether it predates 6B-1 is not established. The owner accepted it
-   as a verification exception for 6B-1. In 6B-2, the release assertion remained intact and passed
-   in the 598-check isolated release run, and the new Console browser test retained blank and edited
+   as a verification exception for 6B-1. In both 6B-2 and Phase 7 (`5d49e75`, disposable target
+   `halcyon-budget-m2-3dd017a997fd4d2e`), the original release assertion remained intact and passed
+   in the 598-check isolated release run, and Console browser regressions retained blank and edited
    inputs through refresh, preview changes and a changed source revision across Desktop, Phone and
    WebKit. The earlier 6B-1 intermittent failure still has no established root cause, so continue
-   watching for any repeat. See the plan's latest handoff for run results.
+   watching for any repeat. See the plan's latest handoff and Phase 7 review for run results.
 
 ## First commands when resuming
 

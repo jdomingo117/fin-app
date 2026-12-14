@@ -14,6 +14,7 @@ const routes = {
   overview: { path: '/dashboard?hub=overview', ready: '.console-overview .console-row' },
   accounts: { path: '/accounts', ready: '.console-module' },
   income: { path: '/income', ready: '.console-module' },
+  projections: { path: '/income', ready: '.console-income-projections :is(#goal-assumptions-heading, [aria-label="Strategic projections"])', tab: 'Strategic projections' },
   expenses: { path: '/expenses', ready: '.console-spending .console-module' },
   recurring: { path: '/expenses', ready: '.console-recurring .console-module', tab: 'Recurring' },
   budget: { path: '/budget', ready: '.console-budget-workspace .console-module' },
@@ -175,7 +176,7 @@ async function captureLedgerDialogs(page: Page, directory: string, width: number
   const select = ledger.getByRole('checkbox', { name: 'Select Market grocer on 21 Nov' })
   if (!await select.isChecked()) await select.check()
   await captureSheet(page, directory, width + '-dialog-correct-categories', ledger.getByRole('button', { name: 'Correct categories (1)' }),
-    page.getByRole('dialog', { name: 'Correct 1 transactions' }), 'Close bulk correction', async () => {
+    page.getByRole('dialog', { name: 'Correct 1 transaction' }), 'Close bulk correction', async () => {
       await page.getByRole('combobox', { name: 'Bulk category' }).selectOption('Transfer')
       await page.getByRole('combobox', { name: 'Bulk subcategory' }).selectOption('')
       await expect(page.getByRole('region', { name: 'Impact preview' })).toContainText('Expense reporting decreases')
@@ -190,9 +191,9 @@ async function captureLedgerDialogs(page: Page, directory: string, width: number
   await captureSheet(page, directory, width + '-dialog-review-preview', ledger.getByRole('button', { name: 'Review selected (1)' }),
     page.getByRole('dialog', { name: 'Review with categorisation engine' }), 'Close preview',
     () => expect(page.getByRole('button', { name: 'Apply accepted (1)' })).toBeVisible())
-  await captureSheet(page, directory, width + '-dialog-rules', ledger.getByRole('button', { name: /^Manage category rules/ }),
-    page.getByRole('dialog', { name: 'Rules & review policy' }), 'Close rules and review policy',
-    () => expect(page.getByRole('dialog', { name: 'Rules & review policy' })).toContainText('used 4 times'))
+  await captureSheet(page, directory, width + '-dialog-rules', ledger.getByRole('button', { name: /^Category rules and review policy/ }),
+    page.getByRole('dialog', { name: 'Category rules and review policy' }), 'Close category rules and review policy',
+    () => expect(page.getByRole('dialog', { name: 'Category rules and review policy' })).toContainText('used 4 times'))
 }
 
 const selectedRoutes = (process.env.CONSOLE_CAPTURE_ROUTE || 'overview').split(',')
@@ -357,6 +358,10 @@ for (const name of selectedRoutes) {
       await expect(income).not.toContainText(/\$[\d,]+/)
       await expect(income.locator('.console-plot-scrubber, .console-chart-values, .console-meter')).toHaveCount(0)
     }
+    if (name === 'projections') {
+      await expect(layer(page).getByText('Show balances to view projections.')).toBeVisible()
+      await expect(layer(page)).not.toContainText(/\$[\d,]+/)
+    }
     if (name === 'budget') {
       const budget = layer(page)
       await expect(budget.locator('figcaption', { hasText: 'Progress hidden' })).toHaveCount(1)
@@ -404,7 +409,7 @@ for (const name of selectedRoutes) {
     }
     const selector = requestedRegion ? regions[requestedRegion] : undefined
     await capture(page, directory, selector ? `1440-${requestedRegion}-redacted` : '1440-redacted', { selector })
-    if (['home', 'overview', 'accounts', 'income', 'expenses', 'recurring', 'goals', 'bills', 'ledger', 'ingestion', 'transfers', 'settings'].includes(name) && !requestedRegion) {
+    if (['home', 'overview', 'accounts', 'income', 'projections', 'expenses', 'recurring', 'goals', 'bills', 'ledger', 'ingestion', 'transfers', 'settings'].includes(name) && !requestedRegion) {
       await page.setViewportSize({ width: 390, height })
       await capture(page, directory, '390-redacted')
     }

@@ -459,7 +459,7 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
                     {extendOpen && (
                       <div className="mt-3 rounded-lg border border-[var(--hair)] bg-black/[0.02] p-3">
                         <label className="grid gap-1">
-                          <span className="text-[11px] font-semibold tracking-wide text-ink2 uppercase">Pull history back to</span>
+                          <span className={consoleStyle ? 'text-[11px] font-semibold text-ink2' : 'text-[11px] font-semibold tracking-wide text-ink2 uppercase'}>Pull history back to</span>
                           <input
                             type="date"
                             value={extendDate}
@@ -558,7 +558,7 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
                         <span className="font-mono text-ink">
                           ····{id.value.length > 4 ? id.value.slice(-4) : id.value}
                         </span>
-                        <span className="text-[11px] uppercase tracking-wide text-muted">{id.source}</span>
+                        <span className={consoleStyle ? 'text-[11px] text-muted' : 'text-[11px] uppercase tracking-wide text-muted'}>{id.source}</span>
                         <button
                           type="button"
                           onClick={() => removeIdentifier(id.id)}
@@ -603,7 +603,7 @@ export default function EditAccountModal({ account, isOpen, onClose, startSync }
                 </p>
 
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">
+                  <span className={consoleStyle ? 'text-[12px] font-semibold text-ink2' : 'text-[12px] font-semibold tracking-wide text-ink2 uppercase'}>
                     Type 'DELETE' to confirm
                   </span>
                   <input

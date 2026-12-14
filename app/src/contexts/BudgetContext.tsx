@@ -12,7 +12,7 @@ import type {AssistanceRequest,AssistanceResult} from '../lib/budgetAssistance'
 import { useBudgetNavigationGuard, type BudgetNavigationGuard } from '../hooks/useBudgetNavigationGuard'
 import { FunctionsFetchError } from '@supabase/supabase-js'
 
-class BudgetApiError extends Error {
+export class BudgetApiError extends Error {
   constructor(message:string,readonly definitive:boolean,readonly code?:string,readonly retryAfter?:number){super(message)}
 }
 // A refresh that is rate limited waits this long at most before one more try.
@@ -37,10 +37,18 @@ async function invoke<T>(name:string,body:unknown):Promise<T> {
   if(!data||typeof data!=='object')throw new BudgetApiError('The Budget response was incomplete. Please check again.',false)
   return data as T
 }
+function readWorkspace(periodId: string | null) {
+  return invoke<Snapshot | PreparingWorkspace>('query-budget', {
+    action: 'workspace',
+    ...(periodId ? { period_id: periodId } : {}),
+  })
+}
+
 export type Workspace = {
   snapshot:Snapshot|null; draft:Draft|null; editing:Setup|null; setEditing:(s:Setup|null)=>void;
   loading:boolean; busy:boolean; error:string; notice:string; pending:Command|null; canWrite:boolean;
   errorKind:'read'|'save'|undefined;
+  refreshRateLimit?:{retryAfter?:number};
   readState:BudgetReadState;
   preparation:HistoryPreparation|null;
   impactPreparation:ImpactPreparation|null;
@@ -54,7 +62,7 @@ export type Workspace = {
   assistedSetup:(input:AssistanceRequest)=>Promise<AssistanceResult>;
   coverage:(accountId:string)=>Promise<BudgetCoverage>;
   accountActivity:()=>Promise<BudgetAccountActivity>;
-  months:()=>Promise<import('../lib/budgetMonths').BudgetMonths|null>;
+  months:(options?:{refreshSource?:boolean})=>Promise<import('../lib/budgetMonths').BudgetMonths|null>;
 }
 export const BudgetContext=createContext<Workspace|null>(null)
 export function useBudget(){const ctx=useContext(BudgetContext);if(!ctx)throw new Error('Budget workspace is unavailable');return ctx}
@@ -75,6 +83,7 @@ function BudgetSession({children,identity,tenantId,owner,guardResolver,requestNa
   const [editing,setEditing]=useState<Setup|null>(null),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false)
   const [readState,setReadState]=useState<BudgetReadState>('idle')
   const [failure,setFailure]=useState<{kind:'read'|'save';message:string}|null>(null),[notice,setNotice]=useState('')
+  const [refreshRateLimit,setRefreshRateLimit]=useState<Workspace['refreshRateLimit']>()
   const [preparation,setPreparation]=useState<HistoryPreparation|null>(null)
   const [impactPreparation,setImpactPreparation]=useState<ImpactPreparation|null>(null)
   const [selectedPeriod,setSelectedPeriod]=useState<string|null>(()=>new URLSearchParams(window.location.search).get('budgetPeriod'))
@@ -118,10 +127,10 @@ function BudgetSession({children,identity,tenantId,owner,guardResolver,requestNa
   },[editing,pending])
   const refresh=useCallback(async()=>{
     if(!identity)return
-    const generation=++sequence.current;setLoading(true);setReadState('loading')
+    const generation=++sequence.current;setLoading(true);setReadState('loading');setRefreshRateLimit(undefined)
     let checkingHistory=false
     const load=()=>Promise.all([
-      invoke<Snapshot|PreparingWorkspace>('query-budget',{action:'workspace',...(selectedPeriod?{period_id:selectedPeriod}:{})}),
+      readWorkspace(selectedPeriod),
       owner?invoke<Draft>('query-budget',{action:'draft'}):Promise.resolve(null),
     ])
     try {
@@ -132,6 +141,8 @@ function BudgetSession({children,identity,tenantId,owner,guardResolver,requestNa
         // limit. Wait for the window the server names and read once more, so the
         // owner sees the saved figures instead of a stale "may be out of date" view.
         if(!(e instanceof BudgetApiError&&e.code==='rate_limited'&&e.retryAfter&&e.retryAfter<=READ_RETRY_LIMIT_SECONDS))throw e
+        if(!mounted.current||generation!==sequence.current)return
+        setRefreshRateLimit({retryAfter:e.retryAfter})
         await new Promise(r=>setTimeout(r,e.retryAfter!*1000+250))
         if(!mounted.current||generation!==sequence.current)return
         first=await load()
@@ -144,14 +155,16 @@ function BudgetSession({children,identity,tenantId,owner,guardResolver,requestNa
         checkingHistory=true
         setPreparation(next.preparation)
         next=await invoke<PreparingWorkspace>('query-budget',historyRequest(next.preparation))
-        if(isPreparing(next)&&next.preparation.ready)next=await invoke<Snapshot|PreparingWorkspace>('query-budget',{action:'workspace',...(selectedPeriod?{period_id:selectedPeriod}:{})})
+        if(isPreparing(next)&&next.preparation.ready)next=await readWorkspace(selectedPeriod)
       }
       if(!mounted.current||generation!==sequence.current)return
       if(next.tenant_id!==tenantId)throw new Error('Your workspace changed. Sign in again before continuing.')
-      setDraft(nextDraft);setFailure(null)
+      setDraft(nextDraft);setFailure(null);setRefreshRateLimit(undefined)
       if(isPreparing(next)){setPreparation(next.preparation);setReadState('preparing');return}
       setSnapshot(next as Snapshot);setPreparation(null);setReadState('ready')
-    }catch(e){if(mounted.current&&generation===sequence.current){setReadState('failed');setFailure({kind:'read',message:checkingHistory&&!(e instanceof BudgetApiError&&(e.definitive||e.code==='unreachable'))?'We couldn’t finish checking your history. Completed batches are saved. Continue loading when the connection is ready.':e instanceof Error?e.message:'Budget could not load.'})}}
+    }catch(e){if(mounted.current&&generation===sequence.current){
+      setRefreshRateLimit(e instanceof BudgetApiError&&e.code==='rate_limited'?{retryAfter:e.retryAfter}:undefined)
+      setReadState('failed');setFailure({kind:'read',message:checkingHistory&&!(e instanceof BudgetApiError&&(e.definitive||e.code==='unreachable'))?'We couldn’t finish checking your history. Completed batches are saved. Continue loading when the connection is ready.':e instanceof Error?e.message:'Budget could not load.'})}}
     finally{if(mounted.current&&generation===sequence.current)setLoading(false)}
   },[identity,owner,tenantId,selectedPeriod])
   // Load only when the Budget page requests it, not on every authenticated route.
@@ -201,12 +214,26 @@ function BudgetSession({children,identity,tenantId,owner,guardResolver,requestNa
     try{return await prepareImpact<T>(body,b=>invoke<T|ImpactPreparation>('query-budget',b),p=>{if(mounted.current)setImpactPreparation(p)},()=>mounted.current&&generation===sequence.current)}
     catch(e){if(e instanceof BudgetApiError&&!e.definitive)throw Error('We couldn’t finish checking the budget effects. Completed checks are saved. Review the effects again to continue; no budget change has been saved.');throw e}
   }
-  return <BudgetContext.Provider value={{snapshot,draft,editing,setEditing,loading,busy,error:failure?.message??'',errorKind:failure?.kind,notice,pending,readState,preparation,impactPreparation,canWrite:BUDGET_ENABLED&&owner&&!!snapshot?.write_enabled&&!pending&&!preparation&&!busy&&!loading,
+  return <BudgetContext.Provider value={{snapshot,draft,editing,setEditing,loading,busy,error:failure?.message??'',errorKind:failure?.kind,refreshRateLimit,notice,pending,readState,preparation,impactPreparation,canWrite:BUDGET_ENABLED&&owner&&!!snapshot?.write_enabled&&!pending&&!preparation&&!busy&&!loading,
     refresh,run,sources,coverage,accountActivity,
-    months:async()=>{
-      // Read-only; skipped while a write, history preparation or refresh could make the window inconsistent.
+    months:async({refreshSource=false}={})=>{
       if(!snapshot?.plan||!snapshot.period||pending||preparation||loading)return null
-      return invoke<import('../lib/budgetMonths').BudgetMonths>('query-budget',{action:'months',plan_id:snapshot.plan.id,period_id:snapshot.period.id,expected_source:snapshot.source_revision,expected_plan:snapshot.plan.version})
+      const planId=snapshot.plan.id,periodId=snapshot.period.id
+      let source=snapshot.source_revision,version=snapshot.plan.version
+      if(refreshSource){
+        const generation=sequence.current
+        // Read the workspace once without running refresh's history preparation or replacing its draft.
+        const latest=await readWorkspace(periodId)
+        if(!mounted.current||generation!==sequence.current)return null
+        if(latest.tenant_id!==tenantId||isPreparing(latest)||latest.plan?.id!==planId||latest.period?.id!==periodId){
+          throw new BudgetApiError('This budget window is not ready to read. Try again when your budget history is ready.',true,'budget_stale_source')
+        }
+        source=latest.source_revision
+        version=latest.plan.version
+      }
+      return invoke<import('../lib/budgetMonths').BudgetMonths>('query-budget',{
+        action:'months',plan_id:planId,period_id:periodId,expected_source:source,expected_plan:version,
+      })
     },
     assistedSetup:async input=>{
       if(!owner||pending||working.current||loading)throw Error('Load the latest Budget workspace before checking history.')

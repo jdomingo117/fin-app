@@ -21,7 +21,7 @@ related:
 
 ## Resume here for Console v2 close-out
 
-Phase 7 implementation is at `5d49e75` on `codex/console-v2-closeout`. PR #33 merged Phase 6D at `4745360`. The Phase 7 branch contains the final Console CSS cleanup, Ledger and account sheet polish, the Accounts axe timing fix, Strategic projections redaction, and Budget read recovery. The owner paused after the full Console browser gate and fictional captures passed. The isolated Budget release was allowed to finish and clean up. The [verification record](docs/design/console-v2-phase-7-review.md) lists the remaining Golden candidate and real-data review. Classic retirement needs separate owner approval. See the [Classic retirement inventory](docs/design/console-v2-classic-retirement.md).
+Phase 7 close-out verification is complete on `codex/console-v2-closeout` against implementation revision `5d49e75`, based on the PR #33 squash merge at `4745360`. Subsequent commits contain documentation and fictional capture records only. All six TypeScript checks, 942 unit and corpus tests, production build, 445 Console Playwright passes (31 expected skips), 239 five-width fictional captures, 598 isolated Budget release checks, 8 of 8 provider-disabled Golden Budget candidate checks and the guarded read-only real-data review on port 5300 passed. Nothing has been pushed, opened as a PR or merged; the branch is stopped locally for owner review. Classic remains selectable in Settings and its retirement requires separate owner approval. See the [verification record](docs/design/console-v2-phase-7-review.md) and [Classic retirement inventory](docs/design/console-v2-classic-retirement.md).
 
 ## Console default-switch history from 29 November 2026
 
@@ -961,21 +961,22 @@ than a single mandatory sequence.
    implemented and typechecked, while execution of that browser test requires a separately
    identified isolated Supabase target. The remaining closure tasks are that isolated run, the
    owner-led authenticated visual review, and the concept-route disposition.
-9. **Throttled Budget refresh wording (deferred, 13 December 2026).** When a Budget refresh
-   reaches the `query-budget` read limit, `BudgetContext` waits the server's `retry_after` (up to
-   about a minute) and reads once more. Meanwhile the page shows only "Loading your saved budget"
-   with its controls disabled. Say that Budget is waiting and when it will read again. The owner
-   deferred this wording when approving the shared activity read and the corrected retry time.
-10. **Intermittent frequency-preview failure (monitored, 13 December 2026).** The Budget release
+9. **Throttled Budget refresh wording (resolved in Phase 7, 14 December 2026).** Commit `96e53f2`
+   on `codex/console-v2-closeout` updates `ConsoleBudgetNotices.tsx` to explain when Budget is
+   waiting for its automatic retry and when the user can retry manually using `BudgetContext`'s
+   existing `retry_after` timing, covered by unit and Console browser regressions without changing
+   server enforcement or Classic wording.
+10. **Intermittent frequency-preview failure (monitored, 14 December 2026).** The Budget release
    suite once stopped at `app/scripts/test-budget-m5-interactions.mjs:86`: after the test cleared
    the frequency preview's First budget Everyday field, it read `100.00` again. It happened in one of
    two full runs on the 6B-1 branch. A bounded baseline of four runs, two on `main` and two on the
    branch, didn't reproduce it, so whether it predates 6B-1 is not established. The owner accepted it
-   as a verification exception for 6B-1. In 6B-2, the release assertion remained intact and passed
-   in the 598-check isolated release run, and the new Console browser test retained blank and edited
+   as a verification exception for 6B-1. In both 6B-2 and Phase 7 (`5d49e75`, disposable target
+   `halcyon-budget-m2-3dd017a997fd4d2e`), the original release assertion remained intact and passed
+   in the 598-check isolated release run, and Console browser regressions retained blank and edited
    inputs through refresh, preview changes and a changed source revision across Desktop, Phone and
    WebKit. The earlier 6B-1 intermittent failure still has no established root cause, so continue
-   watching for any repeat. See the plan's latest handoff for run results.
+   watching for any repeat. See the plan's latest handoff and Phase 7 review for run results.
 
 ## First commands when resuming
 

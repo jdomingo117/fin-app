@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useData } from '../../contexts/DataContext'
-import { useRedactBalances } from '../../hooks/useRedactBalances'
+import { setRedactBalances, useRedactBalances } from '../../hooks/useRedactBalances'
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 import { supabase } from '../../lib/supabaseClient'
 import { useView } from '../../router'
@@ -72,7 +72,7 @@ export function useSettingsWorkspace() {
   }
 
   const toggleRedact = () => {
-    document.documentElement.classList.toggle('redacted', !redact)
+    setRedactBalances(!redact)
   }
 
   // AuthContext revokes every refresh token for this user (scope: 'global')

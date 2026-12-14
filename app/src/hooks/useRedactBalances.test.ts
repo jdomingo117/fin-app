@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
+import { createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   REDACT_BALANCES_KEY,
   initRedactBalances,
   initialRedactBalances,
   setRedactBalances,
+  useRedactBalances,
 } from './useRedactBalances'
 
 function createMemoryStorage(): Storage {
@@ -50,6 +54,7 @@ describe('balance redaction persistence', () => {
 
   beforeEach(() => {
     memoryStorage = createMemoryStorage()
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     vi.stubGlobal('localStorage', memoryStorage)
     document.documentElement.classList.remove('redacted')
   })
@@ -92,5 +97,56 @@ describe('balance redaction persistence', () => {
     expect(() => setRedactBalances(true)).not.toThrow()
     expect(document.documentElement.classList.contains('redacted')).toBe(true)
     expect(initRedactBalances()).toBe(true)
+  })
+
+  it('synchronises across tabs via storage events and ignores unrelated keys', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    function Probe() {
+      return createElement('span', { 'data-redacted': String(useRedactBalances()) })
+    }
+
+    act(() => {
+      root.render(createElement(Probe))
+    })
+    expect(container.querySelector('[data-redacted="false"]')).not.toBeNull()
+
+    // Unrelated storage key does not change redaction state.
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'other-key', newValue: 'true' }))
+    })
+    expect(document.documentElement.classList.contains('redacted')).toBe(false)
+    expect(container.querySelector('[data-redacted="false"]')).not.toBeNull()
+
+    // Enabling in another tab updates this tab immediately.
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: REDACT_BALANCES_KEY, newValue: 'true' }))
+    })
+    expect(document.documentElement.classList.contains('redacted')).toBe(true)
+    expect(container.querySelector('[data-redacted="true"]')).not.toBeNull()
+
+    // Disabling in another tab updates this tab immediately.
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: REDACT_BALANCES_KEY, newValue: 'false' }))
+    })
+    expect(document.documentElement.classList.contains('redacted')).toBe(false)
+    expect(container.querySelector('[data-redacted="false"]')).not.toBeNull()
+
+    // Clearing storage (key: null) resets back to default off.
+    act(() => {
+      setRedactBalances(true)
+    })
+    expect(document.documentElement.classList.contains('redacted')).toBe(true)
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: null }))
+    })
+    expect(document.documentElement.classList.contains('redacted')).toBe(false)
+    expect(container.querySelector('[data-redacted="false"]')).not.toBeNull()
+
+    act(() => {
+      root.unmount()
+    })
+    container.remove()
   })
 })

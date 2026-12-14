@@ -294,15 +294,25 @@ test('balance redaction persists before first paint across reloads, reopen, them
   await page.keyboard.press('Escape')
   await expect(drawer).toHaveCount(0)
 
-  // Reopen in a second tab of the same browser profile: preference persists before first paint.
+  // Reopen in a second tab of the same browser profile: preference persists before first paint
+  // and synchronises live when toggled in the first tab.
   const secondTab = await page.context().newPage()
   await secondTab.goto(new URL('/dashboard', dashboard).href)
+  await expect(secondTab.locator('.console-home .console-hero-amount')).toHaveText('Hidden')
+  await expect(secondTab.locator('.console-home')).not.toContainText(/\$[\d,]+/)
+
+  // Toggle redaction OFF in Tab 1 while Tab 2 stays open -> Tab 2 updates live via storage event.
+  await settingsBtn(page).click()
+  await layer(page).getByRole('switch', { name: 'Redact balances' }).click()
+  await expect(secondTab.locator('.console-home .console-hero-amount')).toContainText('$')
+
+  // Toggle redaction back ON in Tab 1 -> Tab 2 hides balances live again.
+  await layer(page).getByRole('switch', { name: 'Redact balances' }).click()
   await expect(secondTab.locator('.console-home .console-hero-amount')).toHaveText('Hidden')
   await expect(secondTab.locator('.console-home')).not.toContainText(/\$[\d,]+/)
   await secondTab.close()
 
   // Theme switch (Console -> Classic -> reload -> Console) preserves hidden-balances preference.
-  await settingsBtn(page).click()
   await layer(page).getByRole('group', { name: 'Appearance' }).getByRole('button', { name: 'Classic', exact: true }).click()
   await expect(page.locator('html')).toHaveClass(/\bredacted\b/)
   await expect(page.getByRole('switch', { name: 'Redact balances' })).toHaveAttribute('aria-checked', 'true')
@@ -325,4 +335,192 @@ test('balance redaction persists before first paint across reloads, reopen, them
   expect(await page.evaluate(() => localStorage.getItem('halcyon-redact-balances'))).toBe('false')
   await page.goto(new URL('/dashboard', dashboard).href)
   await expect(home(page).locator('.console-hero-amount')).toContainText('$')
+})
+
+test('Console Settings preserves password, email, active sessions, admin audit log, data export and delete-account workflows', async ({ page }) => {
+  const origin = process.env.CONSOLE_REVIEW_ORIGIN ?? 'http://127.0.0.1:5320'
+  const cors = {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'GET, POST, PUT, HEAD, OPTIONS',
+    'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info, x-supabase-api-version, prefer, range, range-unit, accept-profile, content-profile',
+  }
+  const calls = {
+    passwordUpdates: 0,
+    emailUpdates: 0,
+    logoutOthers: 0,
+    revokeRecords: 0,
+    deleteAccount: 0,
+  }
+  let failRevokeRecords = false
+  let failDeleteAccount = true
+  let failEmailUpdate = false
+  let delayNextUserUpdate = false
+
+  // Provide an isolated fictional admin session with an email identity so Password rotation and Security log both mount.
+  const fixtureExpiry = Date.parse('2099-01-01T00:00:00Z') / 1000
+  const adminUser = {
+    id: '47800c24-353a-46d7-ba4f-3b28e367f51f',
+    aud: 'authenticated',
+    role: 'authenticated',
+    email: 'console-review@example.invalid',
+    app_metadata: { admin: true },
+    user_metadata: {},
+    identities: [{ id: 'id-email', user_id: '47800c24-353a-46d7-ba4f-3b28e367f51f', identity_data: {}, provider: 'email', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' }],
+  }
+  const adminSession = {
+    access_token: [{ alg: 'HS256', typ: 'JWT' }, { sub: adminUser.id, role: 'authenticated', exp: fixtureExpiry }]
+      .map(value => Buffer.from(JSON.stringify(value)).toString('base64url')).join('.') + '.fictional',
+    refresh_token: 'console-fixture-refresh',
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: fixtureExpiry,
+    user: adminUser,
+  }
+
+  await page.route('http://127.0.0.1:54321/auth/v1/**', async route => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (request.method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: { ...cors, 'access-control-allow-headers': request.headers()['access-control-request-headers'] ?? cors['access-control-allow-headers'] } })
+    }
+    if (url.pathname === '/auth/v1/token') {
+      const credentials = request.postDataJSON() as { email?: string; password?: string } | null
+      if (credentials?.email === 'console-review@example.invalid' && credentials?.password === 'fictional-password-not-a-credential') {
+        return route.fulfill({ headers: cors, json: adminSession })
+      }
+      return route.fulfill({ status: 400, headers: cors, json: { message: 'Invalid login credentials' } })
+    }
+    if (url.pathname === '/auth/v1/user' && request.method() === 'PUT') {
+      const body = request.postDataJSON() as { password?: string; email?: string } | null
+      if (delayNextUserUpdate) {
+        delayNextUserUpdate = false
+        await new Promise(resolve => setTimeout(resolve, 250))
+      }
+      if (body?.password) {
+        calls.passwordUpdates++
+        return route.fulfill({ headers: cors, json: adminUser })
+      }
+      if (body?.email) {
+        calls.emailUpdates++
+        if (failEmailUpdate) return route.fulfill({ status: 429, headers: cors, json: { message: 'Too many requests' } })
+        return route.fulfill({ headers: cors, json: adminUser })
+      }
+    }
+    if (url.pathname === '/auth/v1/logout') {
+      if (url.searchParams.get('scope') === 'others') calls.logoutOthers++
+      return route.fulfill({ status: 204, headers: cors })
+    }
+    return route.fallback()
+  })
+
+  const baseReplies = settingsReplies()
+  await signInForConsole(page, true, undefined, (resource, request, fallback) => {
+    if (resource === 'revoke-other-session-records') {
+      calls.revokeRecords++
+      if (failRevokeRecords) return { status: 500, json: { error: 'Fixture revoke error' } }
+      return { json: { ok: true } }
+    }
+    if (resource === 'delete-user-account') {
+      calls.deleteAccount++
+      const body = request.postDataJSON() as { confirm?: string } | null
+      if (body?.confirm !== 'DELETE') return { status: 400, json: { error: 'Missing confirmation' } }
+      if (failDeleteAccount) return { status: 500, json: { error: 'Fixture delete error' } }
+      return { json: { ok: true } }
+    }
+    return baseReplies(resource, request, fallback)
+  }, 'fresh')
+
+  await settingsBtn(page).click()
+  const view = layer(page)
+
+  // Admin-only Security log renders on ConsoleModule glass with formatted timestamps and passes leftover/axe audits.
+  const securityLog = view.getByRole('region', { name: 'Security log' })
+  await expect(securityLog).toBeVisible()
+  await expect(securityLog).toHaveAttribute('data-console-surface', 'hub')
+  await expect(securityLog).toContainText('profile.callsign_updated')
+  await expect(securityLog).toContainText('22 Nov 2026')
+  await settle(view)
+  await auditConsoleChrome(view, 'Settings admin glass with Password form')
+  await axe(page, 'Settings admin glass with Password form')
+
+  // Password validation, mismatch warning, wrong current password error, and duplicate-guarded rotation.
+  const passwordRegion = view.getByRole('region', { name: 'Password' })
+  const changePwBtn = passwordRegion.getByRole('button', { name: 'Change password' })
+  await expect(changePwBtn).toBeDisabled()
+  await passwordRegion.getByLabel('Current password').fill('wrong-password')
+  await passwordRegion.getByLabel('New password', { exact: true }).fill('short')
+  await passwordRegion.getByLabel('Confirm new password').fill('different')
+  await expect(passwordRegion).toContainText('Use at least 12 characters.')
+  await expect(passwordRegion).toContainText('Passwords do not match.')
+  await expect(changePwBtn).toBeDisabled()
+
+  await passwordRegion.getByLabel('New password', { exact: true }).fill('new-fictional-passphrase-2026')
+  await passwordRegion.getByLabel('Confirm new password').fill('new-fictional-passphrase-2026')
+  await expect(changePwBtn).toBeEnabled()
+  await changePwBtn.click()
+  await expect(page.getByText('Current password is incorrect.')).toBeVisible()
+  expect(calls.passwordUpdates).toBe(0)
+
+  await passwordRegion.getByLabel('Current password').fill('fictional-password-not-a-credential')
+  delayNextUserUpdate = true
+  await changePwBtn.click()
+  await expect(passwordRegion.getByRole('button', { name: /Changing password/ })).toBeDisabled()
+  await expect(page.getByText('Password updated')).toBeVisible()
+  expect(calls.passwordUpdates).toBe(1)
+  expect(calls.logoutOthers).toBe(1)
+  await expect(passwordRegion.getByLabel('Current password')).toHaveValue('')
+
+  // Email change: same-email no-op, error handling, and duplicate-guarded confirmation send.
+  const emailRegion = view.getByRole('region', { name: 'Email' })
+  const changeEmailBtn = emailRegion.getByRole('button', { name: 'Change email' })
+  await expect(changeEmailBtn).toBeDisabled()
+  await emailRegion.getByLabel('New email address').fill('console-review@example.invalid')
+  await changeEmailBtn.click()
+  expect(calls.emailUpdates).toBe(0)
+
+  failEmailUpdate = true
+  await emailRegion.getByLabel('New email address').fill('updated-review@example.invalid')
+  await changeEmailBtn.click()
+  await expect(page.getByText('Too many requests. Wait a moment and try again.')).toBeVisible()
+  expect(calls.emailUpdates).toBe(1)
+
+  failEmailUpdate = false
+  delayNextUserUpdate = true
+  await changeEmailBtn.click()
+  await expect(emailRegion.getByRole('button', { name: /Sending confirmation/ })).toBeDisabled()
+  await expect(page.getByText('Confirmation sent', { exact: true })).toBeVisible()
+  expect(calls.emailUpdates).toBe(2)
+  await expect(emailRegion.getByLabel('New email address')).toHaveValue('')
+
+  // Active sessions: error handling on revoke-other-session-records, then success.
+  const sessionsRegion = view.getByRole('region', { name: 'Active sessions' })
+  failRevokeRecords = true
+  await sessionsRegion.getByRole('button', { name: 'Sign out all other devices' }).click()
+  await expect(page.getByText('Sessions were signed out, but the session list could not update')).toBeVisible()
+  expect(calls.revokeRecords).toBe(1)
+
+  failRevokeRecords = false
+  await sessionsRegion.getByRole('button', { name: 'Sign out all other devices' }).click()
+  await expect(page.getByText('Other devices signed out')).toBeVisible()
+  expect(calls.revokeRecords).toBe(2)
+
+  // Account-data actions: JSON export and DELETE-gated account deletion with error then sign-out on success.
+  const dataRegion = view.getByRole('region', { name: 'Your data' })
+  await dataRegion.getByRole('button', { name: 'Export my data' }).click()
+  await expect(page.getByText('Export ready')).toBeVisible()
+
+  const deleteBtn = dataRegion.getByRole('button', { name: 'Delete my account' })
+  await expect(deleteBtn).toBeDisabled()
+  await dataRegion.getByRole('textbox', { name: 'Type DELETE to confirm' }).fill('delete')
+  await expect(deleteBtn).toBeDisabled()
+  await dataRegion.getByRole('textbox', { name: 'Type DELETE to confirm' }).fill('DELETE')
+  await expect(deleteBtn).toBeEnabled()
+  await deleteBtn.click()
+  await expect(page.getByText('Could not delete account')).toBeVisible()
+  expect(calls.deleteAccount).toBe(1)
+
+  failDeleteAccount = false
+  await deleteBtn.click()
+  await expect(page).toHaveURL(/\/login$/)
+  expect(calls.deleteAccount).toBe(2)
 })

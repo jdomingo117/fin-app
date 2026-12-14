@@ -306,6 +306,28 @@ test('My plan reconciles with Overview and hides formulas, future allowances and
   await expect(views.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('a throttled Budget refresh explains both the automatic and manual retry', async ({ page }) => {
+  const fixture = workflowReplies()
+  let workspaceReads = 0
+  await signInForConsole(page, true, undefined, (resource, request, fallback) => {
+    if (resource === 'query-budget' && request.postDataJSON()?.action === 'workspace' && ++workspaceReads <= 2) {
+      return { status: 429, json: { code: 'rate_limited', retry_after: workspaceReads === 1 ? 3 : 12 } }
+    }
+    return fixture.reply(resource, request, fallback)
+  }, 'fresh')
+  await page.goto(new URL('/budget', dashboard).href)
+
+  await expect(layer(page).getByText('Budget refresh is temporarily limited. Budget will retry automatically.')).toBeVisible()
+  const error = layer(page).getByRole('alert').filter({ hasText: 'Budget refresh is temporarily limited.' })
+  await expect(error).toContainText('Try again in about 12 seconds.')
+  expect(workspaceReads).toBe(2)
+  await error.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await expect(hero(page).locator('.console-hero-amount')).toContainText('$578')
+  await expect(error).toHaveCount(0)
+  expect(workspaceReads).toBe(3)
+  expect(fixture.writes).toEqual([])
+})
+
 for (const outcome of ['updated figures', 'another stale response', 'history preparation required'] as const) {
   test(`Month by month retry reads the latest revision once: ${outcome}`, async ({ page }) => {
     const fixture = workflowReplies()

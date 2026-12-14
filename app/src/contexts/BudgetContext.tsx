@@ -48,6 +48,7 @@ export type Workspace = {
   snapshot:Snapshot|null; draft:Draft|null; editing:Setup|null; setEditing:(s:Setup|null)=>void;
   loading:boolean; busy:boolean; error:string; notice:string; pending:Command|null; canWrite:boolean;
   errorKind:'read'|'save'|undefined;
+  refreshRateLimit?:{retryAfter?:number};
   readState:BudgetReadState;
   preparation:HistoryPreparation|null;
   impactPreparation:ImpactPreparation|null;
@@ -82,6 +83,7 @@ function BudgetSession({children,identity,tenantId,owner,guardResolver,requestNa
   const [editing,setEditing]=useState<Setup|null>(null),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false)
   const [readState,setReadState]=useState<BudgetReadState>('idle')
   const [failure,setFailure]=useState<{kind:'read'|'save';message:string}|null>(null),[notice,setNotice]=useState('')
+  const [refreshRateLimit,setRefreshRateLimit]=useState<Workspace['refreshRateLimit']>()
   const [preparation,setPreparation]=useState<HistoryPreparation|null>(null)
   const [impactPreparation,setImpactPreparation]=useState<ImpactPreparation|null>(null)
   const [selectedPeriod,setSelectedPeriod]=useState<string|null>(()=>new URLSearchParams(window.location.search).get('budgetPeriod'))
@@ -125,7 +127,7 @@ function BudgetSession({children,identity,tenantId,owner,guardResolver,requestNa
   },[editing,pending])
   const refresh=useCallback(async()=>{
     if(!identity)return
-    const generation=++sequence.current;setLoading(true);setReadState('loading')
+    const generation=++sequence.current;setLoading(true);setReadState('loading');setRefreshRateLimit(undefined)
     let checkingHistory=false
     const load=()=>Promise.all([
       readWorkspace(selectedPeriod),
@@ -139,6 +141,8 @@ function BudgetSession({children,identity,tenantId,owner,guardResolver,requestNa
         // limit. Wait for the window the server names and read once more, so the
         // owner sees the saved figures instead of a stale "may be out of date" view.
         if(!(e instanceof BudgetApiError&&e.code==='rate_limited'&&e.retryAfter&&e.retryAfter<=READ_RETRY_LIMIT_SECONDS))throw e
+        if(!mounted.current||generation!==sequence.current)return
+        setRefreshRateLimit({retryAfter:e.retryAfter})
         await new Promise(r=>setTimeout(r,e.retryAfter!*1000+250))
         if(!mounted.current||generation!==sequence.current)return
         first=await load()
@@ -155,10 +159,12 @@ function BudgetSession({children,identity,tenantId,owner,guardResolver,requestNa
       }
       if(!mounted.current||generation!==sequence.current)return
       if(next.tenant_id!==tenantId)throw new Error('Your workspace changed. Sign in again before continuing.')
-      setDraft(nextDraft);setFailure(null)
+      setDraft(nextDraft);setFailure(null);setRefreshRateLimit(undefined)
       if(isPreparing(next)){setPreparation(next.preparation);setReadState('preparing');return}
       setSnapshot(next as Snapshot);setPreparation(null);setReadState('ready')
-    }catch(e){if(mounted.current&&generation===sequence.current){setReadState('failed');setFailure({kind:'read',message:checkingHistory&&!(e instanceof BudgetApiError&&(e.definitive||e.code==='unreachable'))?'We couldn’t finish checking your history. Completed batches are saved. Continue loading when the connection is ready.':e instanceof Error?e.message:'Budget could not load.'})}}
+    }catch(e){if(mounted.current&&generation===sequence.current){
+      setRefreshRateLimit(e instanceof BudgetApiError&&e.code==='rate_limited'?{retryAfter:e.retryAfter}:undefined)
+      setReadState('failed');setFailure({kind:'read',message:checkingHistory&&!(e instanceof BudgetApiError&&(e.definitive||e.code==='unreachable'))?'We couldn’t finish checking your history. Completed batches are saved. Continue loading when the connection is ready.':e instanceof Error?e.message:'Budget could not load.'})}}
     finally{if(mounted.current&&generation===sequence.current)setLoading(false)}
   },[identity,owner,tenantId,selectedPeriod])
   // Load only when the Budget page requests it, not on every authenticated route.
@@ -208,7 +214,7 @@ function BudgetSession({children,identity,tenantId,owner,guardResolver,requestNa
     try{return await prepareImpact<T>(body,b=>invoke<T|ImpactPreparation>('query-budget',b),p=>{if(mounted.current)setImpactPreparation(p)},()=>mounted.current&&generation===sequence.current)}
     catch(e){if(e instanceof BudgetApiError&&!e.definitive)throw Error('We couldn’t finish checking the budget effects. Completed checks are saved. Review the effects again to continue; no budget change has been saved.');throw e}
   }
-  return <BudgetContext.Provider value={{snapshot,draft,editing,setEditing,loading,busy,error:failure?.message??'',errorKind:failure?.kind,notice,pending,readState,preparation,impactPreparation,canWrite:BUDGET_ENABLED&&owner&&!!snapshot?.write_enabled&&!pending&&!preparation&&!busy&&!loading,
+  return <BudgetContext.Provider value={{snapshot,draft,editing,setEditing,loading,busy,error:failure?.message??'',errorKind:failure?.kind,refreshRateLimit,notice,pending,readState,preparation,impactPreparation,canWrite:BUDGET_ENABLED&&owner&&!!snapshot?.write_enabled&&!pending&&!preparation&&!busy&&!loading,
     refresh,run,sources,coverage,accountActivity,
     months:async({refreshSource=false}={})=>{
       if(!snapshot?.plan||!snapshot.period||pending||preparation||loading)return null

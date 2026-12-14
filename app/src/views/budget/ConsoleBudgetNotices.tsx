@@ -10,15 +10,21 @@ export function ConsoleBudgetNotices({ workspace, unavailable }: {
   unavailable: string | false
 }) {
   const { budget, tenantId, refreshMembership, role } = workspace
-  const { snapshot, loading, busy, error, notice, pending, errorKind, preparation, impactPreparation } = budget
+  const { snapshot, loading, busy, error, notice, pending, errorKind, preparation, impactPreparation, refreshRateLimit } = budget
   const editorSaveFailed = !!budget.editing && errorKind === 'save' && !pending
   const refreshing = loading && !preparation
+  const retrySeconds = Math.ceil(refreshRateLimit?.retryAfter ?? 0)
+  const retryWhen = retrySeconds
+    ? `Try again in about ${retrySeconds} second${retrySeconds === 1 ? '' : 's'}.`
+    : 'Wait a moment, then refresh.'
   return <>
     {!tenantId && <ConsoleModule title="Your workspace isn’t available yet">
       <ConsoleWarning>We haven’t loaded a workspace membership, so no Budget information has been read or changed.</ConsoleWarning>
       <ConsoleButton onClick={() => void refreshMembership()}>Retry workspace connection</ConsoleButton>
     </ConsoleModule>}
-    {refreshing && (snapshot
+    {loading && refreshRateLimit
+      ? <p role="status" className="console-plan-note">Budget refresh is temporarily limited. Budget will retry automatically.</p>
+      : refreshing && (snapshot
       ? <p role="status" className="console-plan-note">Loading your saved budget. Reading your saved plan and account scope.</p>
       : <WorkflowSkeleton label="Loading your saved budget" />)}
     {preparation && <ConsoleModule title="Preparing budget history">
@@ -30,7 +36,7 @@ export function ConsoleBudgetNotices({ workspace, unavailable }: {
       </div>
     </ConsoleModule>}
     {unavailable ? <div role="alert" className="console-budget-actions">
-      <ConsoleWarning>{unavailable}{snapshot && ' Previously loaded figures may be out of date.'}</ConsoleWarning>
+      <ConsoleWarning>{refreshRateLimit ? `Budget refresh is temporarily limited. ${retryWhen}` : unavailable}{snapshot && ' Previously loaded figures may be out of date.'}</ConsoleWarning>
       <ConsoleDialogButton className="console-budget-retry" disabled={loading || busy} onClick={() => void budget.refresh()}>Refresh</ConsoleDialogButton>
     </div> : error && !editorSaveFailed && <ConsoleWarning role="alert">
       {errorKind === 'save' && 'Budget changes could not be saved. '}{error}

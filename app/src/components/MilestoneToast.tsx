@@ -11,7 +11,7 @@ export interface ToastData extends ToastInput {
   id: number
 }
 
-export default function MilestoneToast({ toast }: { toast: ToastData | null }) {
+export default function MilestoneToast({ toast, consoleStyle = false }: { toast: ToastData | null; consoleStyle?: boolean }) {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[72px] z-50 flex justify-center" aria-live="polite">
       <AnimatePresence>
@@ -33,7 +33,7 @@ export default function MilestoneToast({ toast }: { toast: ToastData | null }) {
               </svg>
             </span>
             <div>
-              <div data-console-label className="micro text-accent-ink">Milestone reached</div>
+              <div data-console-label className={consoleStyle ? 'text-xs font-bold text-accent-ink' : 'micro text-accent-ink'}>Milestone reached</div>
               <div className="font-display text-[15px] font-bold">{toast.title}</div>
               <div className="text-[12px] text-muted">{toast.sub}</div>
             </div>

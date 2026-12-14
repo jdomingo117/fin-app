@@ -229,7 +229,7 @@ function AppFrame({
         <ThemeToggle onConsole={view === 'dashboard' && session ? () => setTheme('console') : undefined} />
       )}
       {!entryLoading && session && <ProviderSyncNotice />}
-      <MilestoneToast toast={toast} />
+      <MilestoneToast toast={toast} consoleStyle={consoleDocument} />
     </ViewBridge>
   )
 }

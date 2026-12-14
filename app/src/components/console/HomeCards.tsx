@@ -7,6 +7,7 @@ import { consoleMoney } from './ConsoleHub'
 import { FocusRing } from './FocusRing'
 import { FocusRow } from './FocusRow'
 import { GlassSurface } from './GlassSurface'
+import { IconChip, budgetCategoryLook, goalLook } from './IconChip'
 
 const budgetMessages: Record<Exclude<BudgetHomeCards['state'], 'cards'>, string> = {
   cold: 'Open Budget to see this period’s category limits.',
@@ -36,7 +37,10 @@ export function BudgetCategoryCards({ budget, redacted, onOpen }: { budget: Budg
           return <GlassSurface as="button" material="activity" key={card.id} className="console-activity-card console-budget-card"
             data-console-row-item data-budget-home-card={card.categoryId} data-over={card.over || undefined} onClick={onOpen}>
             <FocusRing layer="sweep" />
-            <span className="console-card-title">{card.name}</span>
+            <span className="console-card-head">
+              <IconChip look={budgetCategoryLook(card.name)} />
+              <span className="console-card-title">{card.name}</span>
+            </span>
             {redacted ? <strong>Amount hidden</strong> : spent.availability === 'known'
               ? <strong className="tabular-nums">{consoleMoney(spent.cents)}</strong>
               : <strong className="console-card-unavailable">Unavailable</strong>}
@@ -115,7 +119,10 @@ export function GoalHomeCards({ state, goals, redacted, onOpen }: {
           return <GlassSurface as="button" material="activity" key={goal.id} className="console-activity-card console-budget-card"
             data-console-row-item data-goal-home-card={goal.id} onClick={onOpen}>
             <FocusRing layer="sweep" />
-            <span className="console-card-title">{goal.name}</span>
+            <span className="console-card-head">
+              <IconChip look={goalLook} />
+              <span className="console-card-title">{goal.name}</span>
+            </span>
             {redacted ? <strong>Amount hidden</strong> : progress
               ? <strong className="tabular-nums">{consoleMoney(progress.valueCents)}</strong>
               : <strong className="console-card-unavailable">Unavailable</strong>}
@@ -149,7 +156,7 @@ export function BillHomeCards({ state, bills, today, redacted, onOpen }: {
         {cards.map(series => <GlassSurface as="button" material="activity" key={series.id} className="console-activity-card"
           data-console-row-item data-bill-home-card={series.id} onClick={onOpen}>
           <FocusRing layer="sweep" />
-          <span className="console-card-emblem"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v15H5zM5 10h14M9 3v4m6-4v4" /></svg></span>
+          <IconChip look={budgetCategoryLook(series.cat)} />
           <span className="console-card-category">{billWhen(series.nextExpected, today)}</span>
           {redacted ? <strong>Amount hidden</strong> : <strong className="tabular-nums">{billAmount(series)}</strong>}
           <span className="console-card-title">{series.label}</span>

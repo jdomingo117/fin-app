@@ -175,7 +175,7 @@ async function captureLedgerDialogs(page: Page, directory: string, width: number
   const select = ledger.getByRole('checkbox', { name: 'Select Market grocer on 21 Nov' })
   if (!await select.isChecked()) await select.check()
   await captureSheet(page, directory, width + '-dialog-correct-categories', ledger.getByRole('button', { name: 'Correct categories (1)' }),
-    page.getByRole('dialog', { name: 'Correct 1 transactions' }), 'Close bulk correction', async () => {
+    page.getByRole('dialog', { name: 'Correct 1 transaction' }), 'Close bulk correction', async () => {
       await page.getByRole('combobox', { name: 'Bulk category' }).selectOption('Transfer')
       await page.getByRole('combobox', { name: 'Bulk subcategory' }).selectOption('')
       await expect(page.getByRole('region', { name: 'Impact preview' })).toContainText('Expense reporting decreases')
@@ -190,9 +190,9 @@ async function captureLedgerDialogs(page: Page, directory: string, width: number
   await captureSheet(page, directory, width + '-dialog-review-preview', ledger.getByRole('button', { name: 'Review selected (1)' }),
     page.getByRole('dialog', { name: 'Review with categorisation engine' }), 'Close preview',
     () => expect(page.getByRole('button', { name: 'Apply accepted (1)' })).toBeVisible())
-  await captureSheet(page, directory, width + '-dialog-rules', ledger.getByRole('button', { name: /^Manage category rules/ }),
-    page.getByRole('dialog', { name: 'Rules & review policy' }), 'Close rules and review policy',
-    () => expect(page.getByRole('dialog', { name: 'Rules & review policy' })).toContainText('used 4 times'))
+  await captureSheet(page, directory, width + '-dialog-rules', ledger.getByRole('button', { name: /^Category rules and review policy/ }),
+    page.getByRole('dialog', { name: 'Category rules and review policy' }), 'Close category rules and review policy',
+    () => expect(page.getByRole('dialog', { name: 'Category rules and review policy' })).toContainText('used 4 times'))
 }
 
 const selectedRoutes = (process.env.CONSOLE_CAPTURE_ROUTE || 'overview').split(',')

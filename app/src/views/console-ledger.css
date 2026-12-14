@@ -24,6 +24,13 @@
 .console-ledger-select input:disabled { opacity: .4; cursor: not-allowed; }
 .console-ledger-columns, .console-ledger-cell { display: none; }
 .console-ledger-rows .console-row-amount { margin-inline-start: auto; }
+@container (max-width: 340px) {
+  .console-ledger-rows .console-row { gap: 8px; }
+  .console-ledger-rows .console-row-text > span:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
 
 /* Wide: Date, Transaction, Account, Category and Amount columns, as the prototype's ledger table. */
 @container (min-width: 740px) {

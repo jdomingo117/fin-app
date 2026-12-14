@@ -159,7 +159,14 @@ async function matrix(page: Page, touch: boolean) {
     if (ready === 'Import into' || ready === 'Effects tier') await expect(layer.getByRole('combobox', { name: ready })).toBeVisible()
     else if (ready === 'Ledger transactions') {
       await expect(layer.getByRole('list', { name: ready })).toBeVisible()
-      await expect(layer.getByRole('button', { name: new RegExp(longMerchant) }).first()).toBeVisible()
+      const merchantRow = layer.getByRole('button', { name: new RegExp(longMerchant) }).first()
+      await expect(merchantRow).toBeVisible()
+      if ((page.viewportSize()?.width ?? 0) === 320) {
+        const merchant = merchantRow.getByText(longMerchant, { exact: true })
+        await expect(merchant).toHaveCSS('white-space', 'normal')
+        await expect.poll(() => merchant.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+        await expect(merchantRow.locator('.console-ledger-meta').getByText(/^[0-9]{1,2} Nov$/)).toHaveCSS('white-space', 'nowrap')
+      }
       const categories = layer.getByRole('combobox', { name: 'Filter ledger by category' })
       await expect(categories).toHaveValue('')
       await expect(categories.getByRole('option', { name: 'All categories', exact: true })).toHaveText('Categories')

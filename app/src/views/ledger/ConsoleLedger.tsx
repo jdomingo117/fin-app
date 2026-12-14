@@ -36,8 +36,8 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
   const { accounts } = useData()
   const redacted = useRedactBalances()
 
-  const rulesAction = <ConsoleButton variant="link" className="whitespace-nowrap" onClick={() => setRulesOpen(true)}>
-    Manage category rules <span aria-hidden="true">↗</span>
+  const rulesAction = <ConsoleButton variant="link" onClick={() => setRulesOpen(true)}>
+    Category rules and review policy <span aria-hidden="true">↗</span>
   </ConsoleButton>
   // The last page read stays on screen while the next loads, so the skeleton covers only the first load and focus stays put.
   const [held, setHeld] = useState(activity.data)
@@ -159,7 +159,8 @@ export default function ConsoleLedger({ tenant }: { tenant: string }) {
               const row = ledgerRow(transaction)
               const checked = selectedIds.has(row.id)
               return <ConsoleRow key={row.id} recordLabel lead={{ look: transactionLook(transaction) }}
-                name={row.name} meta={row.meta} metaClassName="console-ledger-meta"
+                name={row.name} metaClassName="console-ledger-meta"
+                meta={<>{row.account && <>{row.account} · </>}<span className="whitespace-nowrap">{row.date}</span> · {row.category}</>}
                 detail={row.notes && <small className="console-ledger-notes">{row.notes}</small>}
                 trailing={<>
                   <span className="console-ledger-cell" data-column="date">{row.date}</span>

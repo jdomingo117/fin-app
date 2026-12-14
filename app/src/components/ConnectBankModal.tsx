@@ -10,7 +10,7 @@ import { runDetectRecurrenceHints } from '../lib/detectRecurrenceHints'
 import { Button } from './Controls'
 import { OperationStatusPanel } from './OperationStatus'
 import { fmtCents, type Account } from '../data'
-import { ConsoleSelect, ConsoleSwitch, consoleButtonClass } from './console/ConsoleControls'
+import { ConsoleDialogButton, ConsoleSelect, ConsoleSwitch, consoleButtonClass } from './console/ConsoleControls'
 import { ConsolePills } from './console/ConsolePills'
 import './console/glass-surface.css'
 import { useRedactBalances } from '../hooks/useRedactBalances'
@@ -87,6 +87,8 @@ function resolvePreset(preset: HistoryPreset, upAccount: UpAccountOption, noOver
 
 export default function ConnectBankModal({ isOpen, onClose }: Props) {
   const consoleStyle = useView().theme === 'console'
+  const Action = consoleStyle ? ConsoleDialogButton : Button
+  const fieldLabel = consoleStyle ? 'text-[12px] font-semibold text-ink2' : 'text-[12px] font-semibold tracking-wide text-ink2 uppercase'
   const dialog = useDialogFocus({ active: consoleStyle && isOpen })
   const redacted = useRedactBalances() && consoleStyle
   const { accounts, refreshData } = useData()
@@ -348,7 +350,7 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
                   </div>
 
                   <label className="mt-5 flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">Personal access token</span>
+                    <span className={fieldLabel}>Personal access token</span>
                     <input
                       type="password"
                       value={token}
@@ -367,9 +369,9 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
                     <button type="button" onClick={handleClose} className={consoleStyle ? consoleButtonClass() : 'px-4 py-2 text-[13px] font-semibold text-muted hover:text-ink transition cursor-pointer'}>
                       Cancel
                     </button>
-                    <Button onClick={submitToken} disabled={busy || !token.trim()}>
+                    <Action onClick={submitToken} disabled={busy || !token.trim()}>
                       {busy ? 'Validating…' : 'Connect'}
-                    </Button>
+                    </Action>
                   </div>
                 </>
               )}
@@ -463,7 +465,7 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
 
                               {(c.mode === 'new' || c.existingAccountId) && (
                                 <label className="grid gap-1">
-                                  <span className="text-[11px] font-semibold tracking-wide text-ink2 uppercase">History to import</span>
+                                  <span className={consoleStyle ? 'text-[11px] font-semibold text-ink2' : 'text-[11px] font-semibold tracking-wide text-ink2 uppercase'}>History to import</span>
                                   {consoleStyle ? <ConsoleSelect value={c.historyPreset} onChange={value => pickHistoryPreset(a.provider_account_id, value as HistoryPreset)}>
                                     {(c.mode === 'new' ? NEW_ACCOUNT_PRESETS : EXISTING_ACCOUNT_PRESETS).map((p) => (
                                       <option key={p.value} value={p.value}>{p.label}</option>
@@ -526,14 +528,14 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
                       Cancel
                     </button>
                     {allSelectedMapped ? (
-                      <Button onClick={goToBackfill}>Continue</Button>
+                      <Action onClick={goToBackfill}>Continue</Action>
                     ) : (
-                      <Button
+                      <Action
                         onClick={() => void submitMappings()}
                         disabled={busy || selectedList.length === 0 || (anyBlockedOnOverlap && selectedList.some((a) => configs[a.provider_account_id]?.floorDate && !configs[a.provider_account_id]?.acknowledgeOverlap))}
                       >
                         {busy ? 'Linking…' : `Link ${selectedList.filter((a) => !configs[a.provider_account_id]?.mapped).length} account${selectedList.length === 1 ? '' : 's'}`}
-                      </Button>
+                      </Action>
                     )}
                   </div>
                 </>
@@ -577,7 +579,7 @@ export default function ConnectBankModal({ isOpen, onClose }: Props) {
                     </p>
                   )}
                   <div className="mt-5 flex items-center justify-end gap-3 border-t border-[var(--hair-soft)] pt-5">
-                    <Button onClick={handleClose}>Done</Button>
+                    <Action onClick={handleClose}>Done</Action>
                   </div>
                 </>
               )}

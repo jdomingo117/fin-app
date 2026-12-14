@@ -53,6 +53,7 @@ function ReviewSetup({ unresolvedCount, eligibleCount, hasActiveFilters, hasSele
     return Array.from({ length: Math.ceil(count / MAX_CATEGORIZATION_REVIEW_ROWS) }, (_, index) => Math.min(MAX_CATEGORIZATION_REVIEW_ROWS, count - index * MAX_CATEGORIZATION_REVIEW_ROWS))
   }
   const sizes = sizesFor(scope)
+  const candidateCount = sizes.reduce((sum, size) => sum + size, 0)
   const index = Math.min(batchIndex, Math.max(0, sizes.length - 1))
   const scopes = [
     { id: 'unresolved' as const, title: 'Review unclassified', description: 'Find categories for transactions that haven’t been classified yet.' },
@@ -78,7 +79,7 @@ function ReviewSetup({ unresolvedCount, eligibleCount, hasActiveFilters, hasSele
           </label>
         })}
       </fieldset>
-      {sizes.length > 0 ? <div className="mt-6"><div className="flex flex-wrap items-baseline justify-between gap-2"><label htmlFor="category-review-batch" className={consoleStyle ? 'text-[14px] font-medium' : 'text-[14px] font-semibold text-ink'}>Choose a batch</label><span className={consoleStyle ? 'console-dialog-note' : 'text-[13px] text-muted'}>{sizes.reduce((sum, size) => sum + size, 0)} candidates · {sizes.length} batch{sizes.length === 1 ? '' : 'es'}</span></div>
+      {sizes.length > 0 ? <div className="mt-6"><div className="flex flex-wrap items-baseline justify-between gap-2"><label htmlFor="category-review-batch" className={consoleStyle ? 'text-[14px] font-medium' : 'text-[14px] font-semibold text-ink'}>Choose a batch</label><span className={consoleStyle ? 'console-dialog-note' : 'text-[13px] text-muted'}>{candidateCount} {consoleStyle && candidateCount === 1 ? 'candidate' : 'candidates'} · {sizes.length} batch{sizes.length === 1 ? '' : 'es'}</span></div>
         {consoleStyle ? <ConsoleSelect id="category-review-batch" className="mt-2" value={String(index)} onChange={(value) => setBatchIndex(Number(value))}>
           {sizes.map((size, batch) => <option key={batch} value={batch}>Batch {batch + 1} of {sizes.length} · {size} transaction{size === 1 ? '' : 's'}{session?.scope === scope && session.previewed.includes(batch) ? ' · previewed' : ''}</option>)}
         </ConsoleSelect> : <select id="category-review-batch" value={index} onChange={(event) => setBatchIndex(Number(event.target.value))} className="mt-2 min-h-12 w-full rounded-lg border border-[var(--workflow-control-border)] bg-surface px-3 text-[14px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">

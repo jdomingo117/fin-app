@@ -109,7 +109,7 @@ export default function BulkCategoryDialog({
         <div className="flex items-start justify-between gap-4">
           <div>
             {!consoleStyle && <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">Selected transactions</p>}
-            <h2 id="bulk-category-title" className={consoleStyle ? undefined : 'mt-1 font-display text-[24px] font-black text-ink'}>Correct {transactions.length} transactions</h2>
+            <h2 id="bulk-category-title" className={consoleStyle ? undefined : 'mt-1 font-display text-[24px] font-black text-ink'}>Correct {transactions.length} {consoleStyle && transactions.length === 1 ? 'transaction' : 'transactions'}</h2>
           </div>
           <button type="button" onClick={close} aria-label={updated !== null && updated > 0 ? 'Close bulk correction and clear selection' : 'Close bulk correction'} className={consoleStyle ? consoleButtonClass('button', 'min-w-11') : 'grid min-h-11 min-w-11 place-items-center rounded-lg border border-[var(--hair)]'}>×</button>
         </div>

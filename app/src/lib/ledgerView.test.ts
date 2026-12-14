@@ -36,7 +36,7 @@ describe('ledgerRow', () => {
   it('reads as merchant, then account, date and category, with the amount kept in cents', () => {
     const row = ledgerRow({ ...base, subcat: 'Supermarket' })
     expect(row).toMatchObject({ name: 'Market grocer', date: '21 Nov', account: 'Everyday', category: 'Groceries · Supermarket',
-      meta: 'Everyday · 21 Nov · Groceries · Supermarket', cents: -31_500, selectLabel: 'Select Market grocer on 21 Nov' })
+      cents: -31_500, selectLabel: 'Select Market grocer on 21 Nov' })
     expect(row.notes).toBe('Category source: Bank')
   })
 

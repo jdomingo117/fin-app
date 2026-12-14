@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabaseClient'
 import { useData } from '../contexts/DataContext'
 import { Button } from './Controls'
-import { ConsoleSelect, consoleButtonClass } from './console/ConsoleControls'
+import { ConsoleDialogButton, ConsoleSelect, consoleButtonClass } from './console/ConsoleControls'
 import './console/glass-surface.css'
 import { InlineActivity } from './OperationStatus'
 
@@ -29,6 +29,8 @@ const TYPE_DESCRIPTIONS: Record<AccountType, string> = {
 
 export default function AddAccountModal({ isOpen, onClose }: Props) {
   const consoleStyle = useView().theme === 'console'
+  const Action = consoleStyle ? ConsoleDialogButton : Button
+  const fieldLabel = consoleStyle ? 'text-[12px] font-semibold text-ink2' : 'text-[12px] font-semibold tracking-wide text-ink2 uppercase'
   const dialog = useDialogFocus({ active: consoleStyle && isOpen })
   const { refreshData } = useData()
   const [name, setName] = useState('')
@@ -134,7 +136,7 @@ export default function AddAccountModal({ isOpen, onClose }: Props) {
 
               <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5">
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">Account name</span>
+                  <span className={fieldLabel}>Account name</span>
                   <input
                     type="text"
                     value={name}
@@ -146,7 +148,7 @@ export default function AddAccountModal({ isOpen, onClose }: Props) {
                 </label>
 
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">Account type</span>
+                  <span className={fieldLabel}>Account type</span>
                   {consoleStyle ? <ConsoleSelect value={type} onChange={value => setType(value as AccountType)}>
                     {TYPES.map(value => <option key={value} value={value}>{value}</option>)}
                   </ConsoleSelect> : <select
@@ -162,7 +164,7 @@ export default function AddAccountModal({ isOpen, onClose }: Props) {
                 </label>
 
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">{type === 'Invest' ? 'Initial valuation' : 'Initial balance ($)'}</span>
+                  <span className={fieldLabel}>{type === 'Invest' ? 'Initial valuation' : 'Initial balance ($)'}</span>
                   <input
                     type="number"
                     step="0.01"
@@ -182,7 +184,7 @@ export default function AddAccountModal({ isOpen, onClose }: Props) {
 
                 {type === 'Credit Card' && (
                   <label className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">Credit limit ($) (optional)</span>
+                    <span className={fieldLabel}>Credit limit ($) (optional)</span>
                     <input
                       type="number"
                       step="0.01"
@@ -195,7 +197,7 @@ export default function AddAccountModal({ isOpen, onClose }: Props) {
                 )}
 
                 {type !== 'Invest' && <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold tracking-wide text-ink2 uppercase">Last 4 digits (optional)</span>
+                  <span className={fieldLabel}>Last 4 digits (optional)</span>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -224,9 +226,9 @@ export default function AddAccountModal({ isOpen, onClose }: Props) {
                   >
                     Cancel
                   </button>
-                  <Button type="submit" disabled={loading || !name.trim()}>
+                  <Action type="submit" disabled={loading || !name.trim()}>
                     {loading && <InlineActivity label="Adding account" size="compact" />} {loading ? 'Adding account…' : 'Add account'}
-                  </Button>
+                  </Action>
                 </div>
               </form>
             </div>
